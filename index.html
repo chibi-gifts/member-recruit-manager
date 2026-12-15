@@ -1,1026 +1,555 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#fff0f6">
-<title>Member Room ♡</title>
-
+<title>Member Room ♡ メンバー募集管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-* {
-  box-sizing: border-box;
-  font-family: 'M PLUS Rounded 1c', sans-serif;
-}
-
-:root {
-  --pink: #ef9fc5;
-  --dark-pink: #b96d91;
-  --cream: #fff7f5;
-  --text: #966d7d;
-}
-
+* { box-sizing: border-box;}
+html { -webkit-text-size-adjust: 100%;}
 body {
-  margin: 0;
-  padding: 0 15px 82px;
-  min-height: 100svh;
-  font-family: -apple-system, BlinkMacSystemFont,
-    "Hiragino Kaku Gothic ProN", sans-serif;
-  color: var(--text);
-  background:
-    radial-gradient(ellipse at 50% 20%, #fffdfb, transparent 65%),
-    linear-gradient(145deg, #ffe5f0, #fff6f4 55%, #fceafa);
-  overflow-x: hidden;
+margin: 0;
+min-height: 100svh;
+overflow-x: clip;
+padding: 0 14px calc(96px + env(safe-area-inset-bottom));
+font-family: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", sans-serif;
+color: #7c5568;
+background:
+radial-gradient(circle at 12% 8%, rgba(255,255,255,.95) 0 70px, transparent 72px),
+radial-gradient(circle at 92% 22%, rgba(255,214,232,.75) 0 90px, transparent 92px),
+linear-gradient(155deg, #ffe3ef 0%, #fff7f3 48%, #fde9f7 100%);
 }
-
-.container {
-  width: 100%;
-  max-width: 520px;
-  margin: auto;
-  position: relative;
-}
-
-/* 上部の雲形フリル */
-
+button, input, select, textarea { font: inherit;}
+button { -webkit-tap-highlight-color: transparent;}
+.hidden { display: none!important;}
+.wrap { min-width: 0; overflow-wrap: anywhere; word-break: break-word;}
+.container { position: relative; width: 100%; max-width: 560px; margin: 0 auto;}
 .cloud-frill {
-  position: absolute;
-  top: 0;
-  left: -25px;
-  right: -25px;
-  height: 55px;
-  background:
-    radial-gradient(ellipse 45px 35px at 45px 0, #f9c8df 95%, transparent),
-    radial-gradient(ellipse 55px 42px at 125px 0, #f9c8df 95%, transparent),
-    radial-gradient(ellipse 55px 42px at 220px 0, #f9c8df 95%, transparent),
-    radial-gradient(ellipse 55px 42px at 320px 0, #f9c8df 95%, transparent),
-    radial-gradient(ellipse 55px 42px at 420px 0, #f9c8df 95%, transparent);
-  background-size: 520px 65px;
-  background-color: #f9c8df;
-  border-radius: 0 0 45% 45%;
-  box-shadow: 0 5px 12px #d98eae55;
-  z-index: 0;
+position: absolute; z-index: 0; top: 0; left: -24px; right: -24px; height: 58px;
+border-radius: 0 0 48% 48%;
+background:
+radial-gradient(ellipse 48px 34px at 42px 0, #f8c3da 96%, transparent),
+radial-gradient(ellipse 58px 42px at 128px 0, #f8c3da 96%, transparent),
+radial-gradient(ellipse 58px 42px at 226px 0, #f8c3da 96%, transparent),
+radial-gradient(ellipse 58px 42px at 326px 0, #f8c3da 96%, transparent),
+radial-gradient(ellipse 58px 42px at 426px 0, #f8c3da 96%, transparent),
+#f8c3da;
+background-size: 520px 66px;
+box-shadow: 0 6px 14px rgba(190,105,145,.28);
+pointer-events: none;
 }
-
-/* 飾り */
-
-.decoration {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-  filter: drop-shadow(0 5px 5px #d68eaa55);
+.decoration { position: absolute; z-index: 1; pointer-events: none; filter: drop-shadow(0 5px 5px rgba(190,105,145,.35));}
+.ribbon { top: 24px; left: -2px; font-size: 58px; transform: rotate(-12deg);}
+.heart-one { top: 92px; right: 2px; font-size: 32px;}
+.heart-two { top: 178px; left: -6px; font-size: 25px;}
+header.app-header { position: relative; z-index: 2; text-align: center; padding: 34px 54px 8px;}
+.crown { font-size: 42px; line-height: 1; filter: drop-shadow(0 5px 4px rgba(190,130,30,.35));}
+h1.logo {
+margin: 2px 0 8px;
+font-size: clamp(34px, 9vw, 46px);
+line-height: 1.08;
+font-weight: 800;
+letter-spacing: -.04em;
+color: #ef7fae;
+text-shadow: 0 2px 0 #fff, 0 4px 0 #f7b8d0, 0 7px 8px rgba(176,82,124,.35);
 }
-
-.ribbon {
-  top: 23px;
-  left: 2px;
-  font-size: 65px;
-  transform: rotate(-12deg);
-}
-
-.heart-one {
-  top: 85px;
-  right: 0;
-  font-size: 35px;
-}
-
-.heart-two {
-  top: 165px;
-  left: -7px;
-  font-size: 28px;
-}
-
-.heart-three {
-  top: 190px;
-  right: 8px;
-  font-size: 28px;
-}
-
-/* タイトル */
-
-header {
-  position: relative;
-  z-index: 2;
-  text-align: center;
-  padding: 35px 5px 8px;
-}
-
-.crown {
-  font-size: 34px;
-  line-height: 1;
-  filter: drop-shadow(0 4px 3px #d99c4266);
-}
-
-header h1 {
-  font-size: clamp(29px, 7vw, 37px);
-  font-weight: 900;
-  letter-spacing: -1px;
-  margin: 2px 0 6px;
-  color: #ed83b2;
-  text-shadow:
-    0 3px 0 #fff,
-    0 5px 5px #c76e9a66;
-}
-
 .subtitle {
-  display: inline-block;
-  padding: 6px 18px;
-  border-radius: 30px;
-  background: linear-gradient(180deg, #fffaff, #f7c9df);
-  border: 2px solid #f9d9e9;
-  box-shadow: 0 5px 8px #c982a344,
-              inset 0 3px 5px #ffffff;
-  font-size: 13px;
-  font-weight: bold;
-  color: #a85e83;
+display: inline-block; padding: 7px 20px; border: 2px solid rgba(255,255,255,.9); border-radius: 999px;
+background: linear-gradient(180deg, #fffafd, #f8c9de);
+box-shadow: 0 5px 9px rgba(176,82,124,.22), inset 0 3px 5px #fff, inset 0 -3px 5px rgba(190,105,145,.18);
+color: #a85e83; font-size: 14px; font-weight: 800;
 }
-
-.crown {
-  font-size: 43px;
-  line-height: 1;
-  filter: drop-shadow(0 4px 3px #d99c4266);
+.role-row { position: relative; z-index: 3; display: flex; justify-content: center; align-items: center; gap: 8px; margin: 12px 0 4px; flex-wrap: wrap;}
+.role-badge {
+padding: 6px 13px; border-radius: 999px; background: rgba(255,255,255,.82); border: 2px solid #fff;
+box-shadow: 0 4px 8px rgba(176,82,124,.16), inset 0 2px 4px #fff; color: #a85e83; font-size: 13px; font-weight: 800;
 }
-
-header h1 {
-  font-size: clamp(32px, 8vw, 43px);
-  font-weight: 900;
-  letter-spacing: -1px;
-  margin: 2px 0 9px;
-  color: #ed83b2;
-  text-shadow:
-    0 3px 0 #fff,
-    0 5px 5px #c76e9a66;
+.small-button,.back-button {
+border: 2px solid #fff; border-radius: 999px; padding: 7px 14px; background: linear-gradient(180deg,#fff,#ffe7f1);
+color: #b96d91; font-weight: 800; cursor: pointer;
+box-shadow: 0 5px 0 #edb7cd, 0 8px 12px rgba(176,82,124,.18), inset 0 3px 5px #fff;
+transition: transform.18s cubic-bezier(.34,1.8,.64,1), box-shadow.18s;
 }
-
-.subtitle {
-  display: inline-block;
-  padding: 8px 24px;
-  border-radius: 30px;
-  background: linear-gradient(180deg, #fffaff, #f7c9df);
-  border: 2px solid #f9d9e9;
-  box-shadow: 0 5px 8px #c982a344,
-              inset 0 3px 5px #ffffff;
-  font-size: 15px;
-  font-weight: bold;
-  color: #a85e83;
+.small-button:active,.back-button:active { transform: translateY(4px) scale(.97); box-shadow: 0 1px 0 #edb7cd, 0 4px 7px rgba(176,82,124,.18), inset 0 2px 4px #fff;}
+main { position: relative; z-index: 2;}
+.view { animation: view-in.22s ease-out;}
+@keyframes view-in { from { opacity: 0; transform: translateY(5px);} to { opacity: 1; transform: none;}}
+.section-title { margin: 18px 0 10px; text-align: center; color: #bd7896; font-size: 16px; font-weight: 800;}
+.view-title { margin: 18px 0 6px; text-align: center; color: #d979a5; font-size: 25px; font-weight: 800; text-shadow: 0 2px 0 #fff;}
+.view-lead { margin: 0 8px 16px; text-align: center; color: #a77b91; font-size: 13px; font-weight: 700;}
+.total-card {
+display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 92px; margin-top: 12px;
+padding: 12px 16px; border: 2px solid rgba(255,255,255,.92); border-radius: 28px;
+background: linear-gradient(145deg, #e2fff3, #93e7c6);
+box-shadow: 0 9px 16px rgba(70,150,118,.20), inset 0 5px 8px rgba(255,255,255,.9), inset 0 -7px 10px rgba(40,130,95,.13);
 }
-
-/* 人数表示 */
-
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 5px 0 10px;
+.total-icon { font-size: 46px; filter: drop-shadow(0 5px 4px rgba(70,120,95,.28));}
+.total-number { color: #218f6d; font-size: 43px; line-height: 1; font-weight: 800; text-shadow: 0 2px 0 rgba(255,255,255,.85);}
+.total-label { margin-top: 5px; color: #4d7d6b; font-size: 13px; font-weight: 800; text-align: center;}
+.due-notice {
+margin-top: 12px; padding: 12px 14px; border: 2px solid #fff; border-radius: 22px;
+background: linear-gradient(145deg,#fff8d9,#ffe49a); color: #8a6420; font-weight: 800; text-align: center;
+box-shadow: 0 7px 13px rgba(170,125,35,.18), inset 0 4px 7px #fff;
 }
-
-.stat {
-  min-height: 78px;
-  border-radius: 23px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 5px;
-  box-shadow:
-    0 8px 12px #b77e9940,
-    inset 0 4px 7px #ffffffcc,
-    inset 0 -5px 8px #0000000c;
-  border: 2px solid #ffffffa8;
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px;}
+.puffy-button {
+min-width: 0; min-height: 104px; padding: 12px 6px; border: 2px solid rgba(255,255,255,.92); border-radius: 27px;
+display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+color: #7c5568; font-size: 16px; font-weight: 800; cursor: pointer;
+box-shadow: 0 8px 0 var(--edge, #e5a9c4), 0 14px 18px rgba(150,80,115,.20), inset 0 6px 9px rgba(255,255,255,.9), inset 0 -8px 11px rgba(120,60,90,.10);
+transition: transform.2s cubic-bezier(.34,1.9,.64,1), box-shadow.2s;
 }
-
-.stat.green {
-  background: linear-gradient(145deg, #d6fff0, #8de5c2);
+.puffy-button:active { transform: translateY(6px) scale(.96); box-shadow: 0 2px 0 var(--edge, #e5a9c4), 0 7px 10px rgba(150,80,115,.20), inset 0 4px 7px rgba(255,255,255,.85), inset 0 -4px 7px rgba(120,60,90,.12);}
+.puffy-icon { font-size: 38px; line-height: 1.1; filter: drop-shadow(0 5px 4px rgba(120,70,95,.28));}
+.color-pink { --edge:#e58db4; background: linear-gradient(145deg,#ffe0ef,#f49ac2);}
+.color-mint { --edge:#79cda9; background: linear-gradient(145deg,#ddfff1,#91e4c2);}
+.color-yellow { --edge:#e8bd55; background: linear-gradient(145deg,#fff5c4,#ffd96f);}
+.color-blue { --edge:#82bde4; background: linear-gradient(145deg,#def4ff,#a3d8f7);}
+.color-purple { --edge:#b995df; background: linear-gradient(145deg,#f1e4ff,#cdaaef);}
+.color-peach { --edge:#efa07c; background: linear-gradient(145deg,#ffe7d6,#ffb58e);}
+.panel {
+margin: 12px 0; padding: 15px; border: 2px solid rgba(255,255,255,.94); border-radius: 26px;
+background: linear-gradient(145deg, rgba(255,255,255,.96), rgba(255,240,246,.94));
+box-shadow: 0 9px 17px rgba(176,82,124,.15), inset 0 4px 7px #fff;
 }
-
-.stat.pink {
-  background: linear-gradient(145deg, #ffe1ed, #f5a9c5);
-}
-
-.stat-icon {
-  font-size: 42px;
-  filter: drop-shadow(0 4px 3px #9a718044);
-}
-
-.stat-info {
-  text-align: center;
-}
-
-.stat-number {
-  font-size: 39px;
-  line-height: 1.1;
-  font-weight: 900;
-  color: #299d7c;
-  text-shadow: 0 2px #ffffffaa;
-}
-
-.pink .stat-number {
-  color: #d875a0;
-}
-
-.stat-label {
-  font-size: 13px;
-  font-weight: bold;
-  margin-top: 6px;
-}
-
-/* メニュー */
-
-.section-title {
-  text-align: center;
-  color: #bd7896;
-  font-size: 15px;
-  font-weight: 900;
-  margin: 7px 0 7px;
-}
-
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.menu-button {
-  min-width: 0;
-  min-height: 91px;
-  padding: 6px 3px;
-  border: 2px solid #ffffffb8;
-  border-radius: 21px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: #956879;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 900;
-  box-shadow:
-    0 8px 12px #b77e9935,
-    inset 0 5px 8px #ffffffc9,
-    inset 0 -5px 8px #0000000c;
-  cursor: pointer;
-  transition: transform .15s;
-}
-
-.menu-button:active {
-  transform: scale(.96);
-}
-
-.menu-icon {
-  font-size: 34px;
-  line-height: 1.1;
-  filter: drop-shadow(0 4px 3px #98718b44);
-}
-
-.menu-button span:last-child {
-  white-space: nowrap;
-}
-
-.menu-pink {
-  background: linear-gradient(145deg, #ffd8ee, #f29acb);
-}
-
-.menu-green {
-  background: linear-gradient(145deg, #dcfff0, #9be9c8);
-}
-
-.menu-yellow {
-  background: linear-gradient(145deg, #fff3bd, #ffd96f);
-}
-
-.menu-blue {
-  background: linear-gradient(145deg, #d9f2ff, #a0d7f7);
-}
-
-.menu-purple {
-  background: linear-gradient(145deg, #f0e2ff, #c9a9ef);
-}
-
-.menu-orange {
-  background: linear-gradient(145deg, #ffe0c9, #ffb58e);
-}
-
-/* 最近の登録 */
-
-.recent {
-  margin: 12px 0 8px;
-  position: relative;
-  padding-top: 10px;
-}
-
 .recent-title {
-  position: relative;
-  z-index: 1;
-  width: 72%;
-  margin: auto;
-  text-align: center;
-  padding: 7px 8px;
-  border-radius: 25px;
-  background: linear-gradient(180deg, #fff, #f9d8e8);
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 7px #bd819a44;
-  font-size: 16px;
-  font-weight: 900;
-  color: #b96f91;
+width: min(78%, 330px); margin: 0 auto -8px; position: relative; z-index: 1; padding: 8px 10px; text-align: center;
+border: 2px solid #fff; border-radius: 999px; background: linear-gradient(180deg,#fff,#f9d8e8);
+box-shadow: 0 5px 9px rgba(176,82,124,.20), inset 0 3px 5px #fff; color: #b96f91; font-weight: 800;
 }
-
-.recent-content {
-  min-height: 65px;
-  margin-top: -6px;
-  border-radius: 25px;
-  border: 2px solid #ffffff;
-  background: linear-gradient(145deg, #fffdfd, #fff0f5);
-  box-shadow:
-    0 7px 12px #c68da044,
-    inset 0 4px 8px #ffffff;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 12px 10px;
-  text-align: center;
+.member-card {
+position: relative; width: 100%; min-width: 0; margin: 10px 0; padding: 14px 15px; text-align: left;
+border: 2px solid #fff; border-radius: 24px; background: linear-gradient(145deg,#fffefe,#fff0f6);
+box-shadow: 0 7px 14px rgba(176,82,124,.14), inset 0 4px 7px #fff, inset 0 -5px 8px rgba(190,105,145,.07);
+cursor: pointer; transition: transform.18s cubic-bezier(.34,1.8,.64,1), box-shadow.18s;
 }
-
-.empty-message {
-  font-size: 18px;
-  font-weight: bold;
-  color: #c17e9d;
+.member-card:active { transform: translateY(3px) scale(.985); box-shadow: 0 3px 8px rgba(176,82,124,.16), inset 0 3px 6px #fff;}
+.member-card.due { border-color: #ffd28a; background: linear-gradient(145deg,#fffef7,#fff3d6);}
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-width: 0;}
+.member-name { min-width: 0; color: #8d4f6e; font-size: 18px; font-weight: 800; overflow-wrap: anywhere;}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0;}
+.chip { max-width: 100%; padding: 4px 10px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.95); font-size: 12px; font-weight: 800; overflow-wrap: anywhere; box-shadow: inset 0 2px 4px rgba(255,255,255,.9), 0 3px 6px rgba(130,80,105,.12);}
+.chip-0 { background:#ffe0ef; color:#a94f7d;}.chip-1 { background:#dcfff0; color:#28795e;}
+.chip-2 { background:#fff3bd; color:#8a6420;}.chip-3 { background:#d9f2ff; color:#39749c;}
+.chip-4 { background:#f0e2ff; color:#74539d;}.chip-5 { background:#ffe0c9; color:#9a5a35;}
+.due-badge { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; background: linear-gradient(180deg,#fff,#ffb85c); color:#7c4a08; font-size:12px; font-weight:800; box-shadow:0 4px 8px rgba(170,110,30,.22), inset 0 2px 4px #fff;}
+.card-line { margin-top: 4px; color: #8a6a79; font-size: 13px; font-weight: 700; overflow-wrap: anywhere;}
+.card-memo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;}
+.edit-card-button {
+margin-top: 11px; width: 100%; padding: 11px; border: 2px solid #fff; border-radius: 17px;
+background: linear-gradient(145deg,#f1e4ff,#cdaaef); color:#65478f; font-weight:800; cursor:pointer;
+box-shadow: 0 5px 0 #b995df, 0 8px 12px rgba(110,75,155,.18), inset 0 4px 6px rgba(255,255,255,.9);
+transition: transform.18s cubic-bezier(.34,1.8,.64,1), box-shadow.18s;
 }
-
-/* 下部ナビ */
-
+.edit-card-button:active { transform: translateY(4px) scale(.98); box-shadow: 0 1px 0 #b995df, 0 4px 7px rgba(110,75,155,.18), inset 0 3px 5px rgba(255,255,255,.9);}
+.empty-message { padding: 24px 12px; text-align: center; color:#c17e9d; font-weight:800;}
+.filter-grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:10px;}
+.field { min-width:0; margin: 12px 0; padding:14px; border:2px solid #f7d5e4; border-radius:21px; background:#fff9fc; box-shadow:0 4px 9px rgba(220,150,180,.14), inset 0 3px 5px #fff;}
+.field label,.filter-field label { display:block; margin-bottom:8px; color:#b96f91; font-size:14px; font-weight:800;}
+.required { color:#e05283;}
+input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], input[type="search"], select, textarea {
+display:block; width:100%; max-width:100%; min-width:0; padding:12px; border:2px solid #f4d5e2; border-radius:15px;
+background:#fff; color:#6f4b5d; font-size:16px; outline:none; box-shadow: inset 0 3px 6px rgba(190,105,145,.08);
+}
+input[type="date"] { padding: 11px 7px; font-size: 15px; -webkit-appearance:none; appearance:none;}
+textarea { min-height: 96px; resize: vertical; line-height: 1.55;}
+input:focus, select:focus, textarea:focus { border-color:#e9a8c5; box-shadow:0 0 0 4px #fce8f1, inset 0 3px 6px rgba(190,105,145,.08);}
+.two-col { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+.two-col.field { margin:0;}
+.form-stack { display:grid; gap:12px;}
+.primary-button,.danger-button,.secondary-button {
+width:100%; padding:15px 12px; border:2px solid #fff; border-radius:21px; font-weight:800; cursor:pointer;
+transition: transform.2s cubic-bezier(.34,1.9,.64,1), box-shadow.2s;
+}
+.primary-button { background:linear-gradient(145deg,#ffb9d4,#ef82ae); color:#fff; text-shadow:0 1px 2px rgba(150,60,100,.35); box-shadow:0 7px 0 #d96f9c,0 12px 17px rgba(190,90,135,.24),inset 0 5px 8px rgba(255,255,255,.75),inset 0 -6px 9px rgba(160,60,105,.16);}
+.danger-button { background:linear-gradient(145deg,#ffd9d9,#f29a9a); color:#8d3434; box-shadow:0 7px 0 #d97777,0 12px 17px rgba(180,80,80,.20),inset 0 5px 8px rgba(255,255,255,.8);}
+.secondary-button { background:linear-gradient(180deg,#fff,#ffe7f1); color:#b96d91; box-shadow:0 6px 0 #edb7cd,0 10px 14px rgba(176,82,124,.17),inset 0 4px 6px #fff;}
+.primary-button:active,.danger-button:active,.secondary-button:active { transform:translateY(5px) scale(.975); box-shadow:0 2px 0 rgba(190,105,145,.45),0 6px 9px rgba(176,82,124,.18),inset 0 3px 6px rgba(255,255,255,.75);}
+button:disabled { opacity:.58; cursor:wait;}
+.button-stack { display:grid; gap:13px; margin:18px 0;}
+.message { margin:12px 0; padding:12px 14px; border-radius:18px; font-weight:800; line-height:1.55; overflow-wrap:anywhere;}
+.message-error { background:#fff0f0; border:2px solid #ffc7c7; color:#a13d4d;}
+.message-warn { background:#fff8d9; border:2px solid #ffe49a; color:#7c5a12;}
+.message-info { background:#e8f7ff; border:2px solid #bde7ff; color:#39749c;}
+.detail-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+.detail-item { min-width:0; padding:13px; border:2px solid #fff; border-radius:20px; background:linear-gradient(145deg,#fffefe,#fff0f6); box-shadow:0 5px 11px rgba(176,82,124,.12),inset 0 3px 6px #fff;}
+.detail-item.full { grid-column:1 / -1;}
+.detail-label { margin-bottom:6px; color:#b96f91; font-size:12px; font-weight:800;}
+.detail-value { color:#6f4b5d; font-weight:700; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere;}
+.x-link { color:#39749c; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere;}
+.status-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;}
+.status-button { min-height:112px;}
+.status-count { font-size:34px; line-height:1; font-weight:800; color:#8d4f6e; text-shadow:0 2px 0 rgba(255,255,255,.85);}
+.option-row { display:flex; align-items:center; gap:10px; min-width:0; margin:9px 0; padding:11px 12px; border:2px solid #fff; border-radius:18px; background:linear-gradient(145deg,#fff,#fff0f6); box-shadow:0 4px 9px rgba(176,82,124,.12),inset 0 3px 5px #fff;}
+.option-name { flex:1; min-width:0; font-weight:800; overflow-wrap:anywhere;}
+.option-used { flex:0 0 auto; color:#a77b91; font-size:12px; font-weight:800;}
+.delete-option { flex:0 0 auto; border:2px solid #fff; border-radius:999px; padding:7px 11px; background:linear-gradient(180deg,#fff,#ffd9d9); color:#a13d4d; font-weight:800; cursor:pointer; box-shadow:0 4px 0 #e3a3a3,inset 0 3px 5px #fff; transition:transform.18s cubic-bezier(.34,1.8,.64,1),box-shadow.18s;}
+.delete-option:active { transform:translateY(3px) scale(.96); box-shadow:0 1px 0 #e3a3a3,inset 0 2px 4px #fff;}
+.add-option-row { display:flex; gap:9px; align-items:stretch; margin-top:12px;}
+.add-option-row input { flex:1;}
+.add-option-row button { flex:0 0 auto; padding:0 17px; border:2px solid #fff; border-radius:16px; background:linear-gradient(145deg,#ddfff1,#91e4c2); color:#28795e; font-weight:800; cursor:pointer; box-shadow:0 5px 0 #79cda9,inset 0 4px 6px rgba(255,255,255,.9); transition:transform.18s cubic-bezier(.34,1.8,.64,1),box-shadow.18s;}
+.add-option-row button:active { transform:translateY(4px) scale(.97); box-shadow:0 1px 0 #79cda9,inset 0 3px 5px rgba(255,255,255,.9);}
+.summary-preview { min-height:190px; font-size:14px;}
 .bottom-nav {
-  position: fixed;
-  z-index: 10;
-  bottom: 6px;
-  left: 10px;
-  right: 10px;
-  max-width: 520px;
-  margin: auto;
-  height: 65px;
-  border-radius: 25px;
-  border: 2px solid #ffffff;
-  background: linear-gradient(145deg, #fff9fc, #f7d4e7);
-  box-shadow:
-    0 7px 16px #b97b9c55,
-    inset 0 4px 8px #ffffff;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+position:fixed; z-index:20; left:10px; right:10px; bottom:calc(7px + env(safe-area-inset-bottom));
+max-width:540px; margin:auto; min-height:68px; padding:6px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px;
+border:2px solid #fff; border-radius:27px; background:linear-gradient(145deg,rgba(255,250,252,.97),rgba(247,212,231,.97));
+box-shadow:0 10px 22px rgba(150,80,115,.28),inset 0 4px 7px #fff;
 }
-
-.nav-button {
-  border: none;
-  background: transparent;
-  color: #b96d91;
-  font-family: inherit;
-  font-weight: bold;
-  font-size: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  cursor: pointer;
+.nav-button { min-width:0; border:0; border-radius:21px; background:transparent; color:#b96d91; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; font-size:12px; font-weight:800; cursor:pointer; transition:transform.18s cubic-bezier(.34,1.8,.64,1),background.18s,box-shadow.18s;}
+.nav-button:active { transform:translateY(3px) scale(.94);}
+.nav-button.active { background:linear-gradient(145deg,#fff,#ffc9dd); box-shadow:0 4px 0 #e5a9c4,inset 0 3px 5px #fff; color:#9d4f76;}
+.nav-icon { font-size:23px; line-height:1.1; filter:drop-shadow(0 3px 3px rgba(150,80,115,.25));}
+.center-screen { min-height:82svh; display:flex; align-items:center; justify-content:center; padding:28px 4px;}
+.login-card { width:100%; max-width:390px; padding:34px 24px 28px; text-align:center; border:2px solid #ffe0ed; border-radius:32px; background:linear-gradient(145deg,#fffafd,#fff0f6); box-shadow:0 14px 28px rgba(190,105,145,.22),inset 0 5px 9px #fff;}
+.login-card.crown { font-size:46px;}
+.login-card h1 { margin:4px 0 8px;}
+.login-card p { color:#a77b91; font-weight:700; line-height:1.6;}
+.login-card input { margin:12px 0;}
+.loading-heart { font-size:52px; animation:pulse 1s ease-in-out infinite alternate;}
+@keyframes pulse { from { transform:scale(.92);} to { transform:scale(1.08);}}
+.toast {
+position:fixed; z-index:60; left:50%; bottom:calc(92px + env(safe-area-inset-bottom)); transform:translate(-50%,16px);
+width:min(92vw,480px); padding:13px 16px; border:2px solid #fff; border-radius:20px; text-align:center;
+background:linear-gradient(145deg,#fff,#ffe7f1); color:#8d4f6e; font-weight:800; line-height:1.5;
+box-shadow:0 12px 24px rgba(150,80,115,.28),inset 0 4px 7px #fff; opacity:0; pointer-events:none; transition:.22s ease;
 }
-
-.nav-button + .nav-button {
-  border-left: 2px solid #edc1d7;
+.toast.show { opacity:1; transform:translate(-50%,0);}
+.modal-backdrop { position:fixed; z-index:70; inset:0; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(100,55,80,.38); backdrop-filter:blur(3px);}
+.modal-card { width:100%; max-width:420px; padding:24px 20px; border:2px solid #fff; border-radius:28px; background:linear-gradient(145deg,#fffafd,#fff0f6); box-shadow:0 18px 36px rgba(90,45,75,.32),inset 0 5px 9px #fff; text-align:center;}
+.modal-card h2 { margin:0 0 10px; color:#b96d91; font-size:21px;}
+.modal-card p { margin:0 0 18px; line-height:1.65; font-weight:700; white-space:pre-wrap; overflow-wrap:anywhere;}
+footer { margin:24px 0 4px; text-align:center; color:#c79bad; font-size:11px; font-weight:700;}
+@media (max-width: 430px) {
+body { padding-left:10px; padding-right:10px;}
+header.app-header { padding-left:38px; padding-right:38px;}
+.ribbon { font-size:46px;}
+.home-grid,.status-grid { gap:10px;}
+.puffy-button { min-height:96px; font-size:15px;}
+.puffy-icon { font-size:34px;}
+.filter-grid { grid-template-columns:1fr;}
+.detail-grid { grid-template-columns:1fr;}
+.detail-item.full { grid-column:auto;}
 }
-
-.nav-icon {
-  font-size: 25px;
-  filter: drop-shadow(0 3px 3px #ba779644);
-}
-
-footer {
-  text-align: center;
-  font-size: 11px;
-  color: #c79bad;
-  margin: 20px 0;
-}
-
-@media (max-width: 390px) {
-  body {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-
-  .menu-grid {
-    gap: 7px;
-  }
-
-  .menu-button {
-    min-height: 85px;
-    font-size: 12px;
-  }
-
-  .menu-icon {
-    font-size: 30px;
-  }
-
-  .stat-icon {
-    font-size: 30px;
-  }
-
-  .stat-number {
-    font-size: 32px;
-  }
-}
-/* 新規登録画面 */
-#registerScreen {
-  padding: 15px 5px 100px;
-}
-
-#registerScreen h2 {
-  color: #d979a5;
-  text-align: center;
-  font-size: 23px;
-  margin: 22px 0 8px;
-}
-
-#registerScreen p {
-  color: #a77b91;
-  text-align: center;
-  font-size: 13px;
-  margin-bottom: 25px;
-}
-
-#backHomeButton {
-  background: #fff;
-  color: #d979a5;
-  border: 2px solid #f5c5da;
-  border-radius: 20px;
-  padding: 10px 17px;
-  font-size: 13px;
-  font-weight: bold;
-  box-shadow: 0 3px 7px #e9b9cd;
-}
-
-.form-group {
-  background: #fff9fc;
-  border: 2px solid #f7d5e4;
-  border-radius: 20px;
-  padding: 14px;
-  margin: 13px 0;
-  box-shadow: 0 4px 9px #f3dce7;
-}
-
-.form-group label {
-  display: block;
-  color: #b96f91;
-  font-size: 14px;
-  font-weight: bold;
-  margin-bottom: 9px;
-}
-
-.form-group input {
-  width: 100%;
-  box-sizing: border-box;
-  border: 2px solid #f4d5e2;
-  border-radius: 13px;
-  background: #fff;
-  padding: 12px;
-  font-size: 16px;
-  color: #775568;
-  outline: none;
-}
-
-.form-group input:focus {
-  border-color: #e9a8c5;
-  box-shadow: 0 0 0 3px #fce8f1;
-}
-/* 日付入力欄のはみ出し防止 */
-.form-group input[type="date"] {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 10px 4px;
-  font-size: 14px;
-  -webkit-appearance: none;
-  appearance: none;
-}
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  box-sizing: border-box;
-  border: 2px solid #f4d5e2;
-  border-radius: 13px;
-  background: #fff;
-  padding: 12px;
-  font-size: 15px;
-  color: #775568;
-  outline: none;
-  font-family: inherit;
-}
-
-.form-group select:focus,
-.form-group textarea:focus {
-  border-color: #e9a8c5;
-  box-shadow: 0 0 0 3px #fce8f1;
-}
-
-.form-group textarea {
-  resize: vertical;
-  min-height: 90px;
-}
-/* 入力内容の確認画面 */
-#confirmScreen {
-  padding: 15px 5px 100px;
-}
-
-#confirmScreen h2 {
-  color: #d979a5;
-  text-align: center;
-  font-size: 23px;
-  margin: 22px 0 8px;
-}
-
-#confirmScreen p {
-  color: #a77b91;
-  text-align: center;
-  font-size: 13px;
-  margin-bottom: 25px;
-}
-
-/* 確認画面の戻るボタン */
-#backRegisterButton,
-#editRegisterButton {
-  background: #fff;
-  color: #d979a5;
-  border: 2px solid #f5c5da;
-  border-radius: 20px;
-  padding: 12px 18px;
-  font-size: 14px;
-  font-weight: bold;
-  box-shadow: 0 3px 7px #e9b9cd;
-}
-
-/* 登録確定ボタン */
-#submitRegisterButton {
-  display: block;
-  width: 100%;
-  margin-top: 18px;
-  padding: 16px 10px;
-  background: linear-gradient(135deg, #f6b8d2, #e995bb);
-  color: #fff;
-  border: none;
-  border-radius: 20px;
-  font-size: 16px;
-  font-weight: bold;
-  box-shadow: 0 4px 9px #e9b9cd;
-}
-/* 確認画面の入力内容カード */
-.confirm-item {
-  background: #fff9fc;
-  border: 2px solid #f7d5e4;
-  border-radius: 17px;
-  padding: 13px 15px;
-  margin: 10px 0;
-  box-shadow: 0 3px 7px #f3dce7;
-}
-
-.confirm-item strong {
-  display: block;
-  color: #b96f91;
-  font-size: 13px;
-  margin-bottom: 7px;
-}
-
-.confirm-item p {
-  color: #775568 !important;
-  text-align: left !important;
-  font-size: 15px !important;
-  margin: 0 !important;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-/* 確認画面を2列にする */
-#confirmContent {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-/* 確認カードの余白調整 */
-#confirmContent .confirm-item {
-  margin: 0;
-  padding: 12px 10px;
-  min-width: 0;
-}
-
-/* メモ・備考だけ横幅いっぱい */
-#confirmContent .confirm-item:last-child {
-  grid-column: 1 / -1;
-}
-/* 確認画面へ進むボタン */
-#goConfirmButton {
-  display: block;
-  width: 100%;
-  margin: 22px 0;
-  padding: 16px 10px;
-  background: linear-gradient(135deg, #f6b8d2, #e995bb);
-  color: #fff;
-  border: none;
-  border-radius: 20px;
-  font-size: 16px;
-  font-weight: bold;
-  box-shadow: 0 4px 9px #e9b9cd;
-}
-/* ログイン画面 */
-#loginScreen {
-  min-height: 80vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 25px 15px;
-}
-
-.login-card {
-  width: 100%;
-  max-width: 360px;
-  padding: 35px 25px;
-  background: linear-gradient(145deg, #fffafd, #fff0f6);
-  border: 2px solid #ffe0ed;
-  border-radius: 28px;
-  box-shadow: 0 8px 20px rgba(230, 150, 180, 0.15);
-  text-align: center;
-}
-
-.login-crown {
-  font-size: 42px;
-  margin-bottom: 8px;
-}
-
-.login-card h2 {
-  color: #d77da3;
-  font-size: 25px;
-  margin: 5px 0 10px;
-}
-
-.login-card p {
-  color: #b9879d;
-  font-size: 14px;
-  margin-bottom: 22px;
-}
-
-.login-card input {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 15px;
-  margin-bottom: 14px;
-  border: 1px solid #f4c9dc;
-  border-radius: 15px;
-  background: #ffffff;
-  font-size: 15px;
-  outline: none;
-}
-
-.login-card button {
-  width: 100%;
-  padding: 16px;
-  margin-top: 8px;
-  border: none;
-  border-radius: 18px;
-  background: linear-gradient(135deg, #f5a9ca, #e98bb5);
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  box-shadow: 0 5px 12px rgba(220, 130, 170, 0.2);
-}
-
-#loginMessage {
-  margin-top: 15px;
-  margin-bottom: 0;
-  color: #d46b91;
-  font-size: 13px;
-}
-#logoutButton {
-  display: block;
-  margin: 15px auto;
-  padding: 9px 18px;
-  border: 1px solid #f4c9dc;
-  border-radius: 20px;
-  background: #fff;
-  color: #c77d9e;
-  font-size: 13px;
-  position: relative;
-  z-index: 9999;
+@media (max-width: 360px) {
+.two-col { grid-template-columns:1fr;}
+.total-icon { font-size:38px;}
+.total-number { font-size:37px;}
 }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
 </head>
-
 <body>
-
 <div class="container">
-
-<div id="loginScreen">
-
-  <div class="login-card">
-    <div class="login-crown">👑</div>
-    <h2>Member Room ♡</h2>
-    <p>ログインしてください♡</p>
-
-    <input
-      type="email"
-      id="loginEmail"
-      placeholder="メールアドレス"
-      autocomplete="username"
-    >
-
-    <input
-      type="password"
-      id="loginPassword"
-      placeholder="パスワード"
-      autocomplete="current-password"
-    >
-
-    <button id="loginButton" type="button">
-      💗 ログイン
-    </button>
-
-    <p id="loginMessage"></p>
-  </div>
-
+<section id="loadingScreen" class="center-screen" aria-live="polite">
+<div class="login-card">
+<div class="loading-heart">💗</div>
+<h1 class="logo">Member Room</h1>
+<p>読み込んでいます…</p>
 </div>
-
-<div id="homeScreen" style="display:none;">
-
-  <button id="logoutButton" type="button">
-    💗 ログアウト
-  </button>
-
-  <div class="cloud-frill"></div>
-
-  <div class="decoration ribbon">🎀</div>
-  <div class="decoration heart-one">💛</div>
-  <div class="decoration heart-two">💗</div>
-  <div class="decoration heart-three">💗</div>
-
-  <header>
-    <div class="crown">👑</div>
-    <h1>Member Room</h1>
-    <div class="subtitle">💗 メンバー募集管理 💗</div>
-  </header>
-
-  <!-- 人数表示 -->
-
-  <section class="stats">
-
-    <div class="stat green">
-      <div class="stat-icon">👥</div>
-      <div class="stat-info">
-        <div class="stat-number" id="totalCount">0</div>
-        <div class="stat-label">登録人数</div>
-      </div>
-    </div>
-
-    <div class="stat pink">
-      <div class="stat-icon">💭</div>
-      <div class="stat-info">
-        <div class="stat-number" id="pendingCount">0</div>
-        <div class="stat-label">検討中</div>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- 6つのメニュー -->
-
-  <h2 class="section-title">♡ MENU ♡</h2>
-
-  <section class="menu-grid">
-
-    <button class="menu-button menu-pink" type="button">
-      <span class="menu-icon">📝</span>
-      <span>検索</span>
-    </button>
-
-    <button id="newRegisterButton" class="menu-button menu-green" type="button">
-      <span class="menu-icon">📅</span>
-      <span>新規登録</span>
-    </button>
-
-    <button class="menu-button menu-yellow" type="button">
-      <span class="menu-icon">🔍</span>
-      <span>編集</span>
-    </button>
-
-    <button class="menu-button menu-blue" type="button">
-      <span class="menu-icon">💗</span>
-      <span>参加状況</span>
-    </button>
-
-    <button class="menu-button menu-purple" type="button">
-      <span class="menu-icon">🔗</span>
-      <span>リンク対応</span>
-    </button>
-
-    <button class="menu-button menu-orange" type="button">
-      <span class="menu-icon">📒</span>
-      <span>ちびメモ</span>
-    </button>
-
-  </section>
-
-  <!-- 最近の登録 -->
-
-  <section class="recent">
-
-    <div class="recent-title">
-      💗 最近の登録 💗
-    </div>
-
-    <div class="recent-content">
-      <div class="empty-message">
-        まだ登録されていません ♡
-      </div>
-    </div>
-
-  </section>
-
-  <footer>
-    Member Room ♡
-  </footer>
-</div>
-<section id="registerScreen" style="display:none;">
-
-  <button id="backHomeButton" type="button">
-    ♡ ホームに戻る
-  </button>
-
-  <h2>💗 新規登録 💗</h2>
-  <p>新しいメンバーの情報を登録します♡</p>
-
-  <div class="form-group">
-    <label for="contactDate">📅 声かけ日 *</label>
-    <input
-      type="date"
-      id="contactDate"
-      required
-    >
-  </div>
-
-  <div class="form-group">
-    <label for="xAccount">𝕏 Xアカウント</label>
-    <input
-      type="text"
-      id="xAccount"
-      placeholder="例：@xxxxx"
-    >
-  </div>
-
-  <div class="form-group">
-    <label for="memberName">💗 お名前 *</label>
-    <input
-      type="text"
-      id="memberName"
-      placeholder="お名前を入力してください"
-      required
-    >
-  </div>
-  <div class="form-group">
-    <label for="activityStatus">🌷 現在の活動状況</label>
-    <select id="activityStatus">
-      <option value="">選択してください</option>
-      <option value="個人で売り">個人で売り</option>
-      <option value="個人でイベント参加">個人でイベント参加</option>
-      <option value="他チーム所属">他チーム所属</option>
-      <option value="未経験">未経験</option>
-      <option value="その他・不明">その他・不明</option>
-    </select>
-  </div>
-
-  <div class="form-group">
-    <label for="accountCount">🎀 持ち垢数</label>
-    <input
-      type="number"
-      id="accountCount"
-      min="0"
-      step="1"
-      placeholder="例：5"
-    >
-  </div>
-
-  <div class="form-group">
-    <label for="linkAccountCount">💗 リンク対応垢数</label>
-    <input
-      type="number"
-      id="linkAccountCount"
-      min="0"
-      step="1"
-      placeholder="例：3"
-    >
-  </div>
-  <div class="form-group">
-    <label for="participationStatus">💌 参加状況</label>
-    <select id="participationStatus">
-      <option value="">選択してください</option>
-      <option value="返事待ち">返事待ち</option>
-      <option value="検討中">検討中</option>
-      <option value="前向き">前向き</option>
-      <option value="参加確定">参加確定</option>
-      <option value="辞退">辞退</option>
-      <option value="不明">不明</option>
-    </select>
-  </div>
-
-  <div class="form-group">
-    <label for="lastContactDate">📅 最終連絡日</label>
-    <input
-      type="date"
-      id="lastContactDate"
-    >
-  </div>
-
-  <div class="form-group">
-    <label for="nextContactDate">🌸 次回声かけ予定日</label>
-    <input
-      type="date"
-      id="nextContactDate"
-    >
-  </div>
-
-  <div class="form-group">
-    <label for="memberMemo">📝 メモ・備考</label>
-    <textarea
-      id="memberMemo"
-      rows="4"
-      placeholder="気になることや連絡内容などを入力できます♡"
-    ></textarea>
-  </div>
-  <button id="goConfirmButton" type="button">
-    💗 入力内容を確認する
-  </button>
 </section>
-  <!-- 入力内容の確認画面 -->
-<section id="confirmScreen" style="display:none;">
 
-  <button id="backRegisterButton" type="button">
-    ♡ 入力画面に戻る
-  </button>
-
-  <h2>💗 登録内容の確認 💗</h2>
-
-  <p>入力した内容に間違いがないか確認してください♡</p>
-
-  <div id="confirmContent">
-    <!-- 入力内容をここに表示します -->
-  </div>
-
-  <button id="editRegisterButton" type="button">
-    ♡ 修正する
-  </button>
-
-  <button id="submitRegisterButton" type="button">
-    💗 この内容で登録する
-  </button>
-
+<section id="loginScreen" class="center-screen hidden">
+<form id="loginForm" class="login-card">
+<div class="crown" aria-hidden="true">👑</div>
+<h1 class="logo">Member Room</h1>
+<div class="subtitle">💗 メンバー募集管理 💗</div>
+<p>ログインしてください♡</p>
+<label class="hidden" for="loginEmail">メールアドレス</label>
+<input id="loginEmail" type="email" placeholder="メールアドレス" autocomplete="username" required>
+<label class="hidden" for="loginPassword">パスワード</label>
+<input id="loginPassword" type="password" placeholder="パスワード" autocomplete="current-password" required>
+<div id="loginMessage" class="message message-error hidden" role="alert"></div>
+<button id="loginButton" class="primary-button" type="submit">💗 ログイン</button>
+</form>
 </section>
+
+<section id="deniedScreen" class="center-screen hidden">
+<div class="login-card">
+<div class="crown" aria-hidden="true">🔐</div>
+<h1 class="logo">Member Room</h1>
+<p id="deniedMessage">このアカウントでは開けませんでした。</p>
+<button id="deniedLogoutButton" class="secondary-button" type="button">ログアウトする</button>
+</div>
+</section>
+
+<div id="appScreen" class="hidden">
+<div class="cloud-frill" aria-hidden="true"></div>
+<div class="decoration ribbon" aria-hidden="true">🎀</div>
+<div class="decoration heart-one" aria-hidden="true">💛</div>
+<div class="decoration heart-two" aria-hidden="true">💗</div>
+<header class="app-header">
+<div class="crown" aria-hidden="true">👑</div>
+<h1 class="logo">Member Room</h1>
+<div class="subtitle">💗 メンバー募集管理 💗</div>
+</header>
+<div class="role-row">
+<span id="roleBadge" class="role-badge"></span>
+<button id="logoutButton" class="small-button" type="button">ログアウト</button>
+</div>
+<div id="appMessage" class="message message-error hidden" role="alert"></div>
+
+<main>
+<section id="view-home" class="view">
+<div class="total-card" aria-label="登録人数">
+<div class="total-icon" aria-hidden="true">👥</div>
+<div>
+<div id="totalCount" class="total-number">0</div>
+<div class="total-label">登録人数</div>
+</div>
+</div>
+<div id="dueNotice" class="due-notice hidden"></div>
+<h2 class="section-title">♡ メニュー ♡</h2>
+<div id="homeButtons" class="home-grid"></div>
+<h2 class="section-title">♡ 最近の登録 ♡</h2>
+<div class="recent-title">💗 最近の登録 💗</div>
+<div class="panel" style="margin-top:0; padding-top:22px;">
+<div id="recentList"></div>
+</div>
+</section>
+
+<section id="view-list" class="view hidden">
+<h2 id="listTitle" class="view-title">メンバー一覧</h2>
+<p class="view-lead">人をタップすると、詳しい内容が見られます。</p>
+<div class="panel">
+<div class="filter-field">
+<label for="listSearch">🔍 名前・Xアカウント・メモで検索</label>
+<input id="listSearch" type="search" placeholder="検索したい言葉を入力">
+</div>
+<div class="filter-grid" style="margin-top:12px;">
+<div class="filter-field">
+<label for="listParticipationFilter">参加状況</label>
+<select id="listParticipationFilter"></select>
+</div>
+<div class="filter-field">
+<label for="listActivityFilter">現在の活動状況</label>
+<select id="listActivityFilter"></select>
+</div>
+<div class="filter-field">
+<label for="listSort">並び替え</label>
+<select id="listSort">
+<option value="createdDesc">登録が新しい順</option>
+<option value="contactDesc">声かけ日が新しい順</option>
+<option value="contactAsc">声かけ日が古い順</option>
+<option value="nextAsc">次回声かけ予定日が近い順</option>
+<option value="nameAsc">お名前順</option>
+</select>
+</div>
+<div class="filter-field">
+<label aria-hidden="true">&nbsp;</label>
+<button id="clearListFilters" class="secondary-button" type="button" style="padding:11px;">絞り込みをリセット</button>
+</div>
+</div>
+</div>
+<p id="listCount" class="view-lead"></p>
+<div id="memberList"></div>
+</section>
+
+<section id="view-editList" class="view hidden">
+<h2 class="view-title">✏️ 編集する人を選ぶ</h2>
+<p class="view-lead">カードをタップすると、直接編集画面へ進みます。</p>
+<div class="panel">
+<div class="filter-field">
+<label for="editSearch">🔍 名前・Xアカウント・メモで検索</label>
+<input id="editSearch" type="search" placeholder="検索したい言葉を入力">
+</div>
+<div class="filter-grid" style="margin-top:12px;">
+<div class="filter-field">
+<label for="editParticipationFilter">参加状況</label>
+<select id="editParticipationFilter"></select>
+</div>
+<div class="filter-field">
+<label for="editActivityFilter">現在の活動状況</label>
+<select id="editActivityFilter"></select>
+</div>
+<div class="filter-field">
+<label for="editSort">並び替え</label>
+<select id="editSort">
+<option value="createdDesc">登録が新しい順</option>
+<option value="contactDesc">声かけ日が新しい順</option>
+<option value="contactAsc">声かけ日が古い順</option>
+<option value="nextAsc">次回声かけ予定日が近い順</option>
+<option value="nameAsc">お名前順</option>
+</select>
+</div>
+<div class="filter-field">
+<label aria-hidden="true">&nbsp;</label>
+<button id="clearEditFilters" class="secondary-button" type="button" style="padding:11px;">絞り込みをリセット</button>
+</div>
+</div>
+</div>
+<p id="editCount" class="view-lead"></p>
+<div id="editMemberList"></div>
+</section>
+
+<section id="view-detail" class="view hidden">
+<button class="back-button" type="button" data-back-list>‹ 一覧へ戻る</button>
+<h2 id="detailTitle" class="view-title">メンバー詳細</h2>
+<div id="detailContent" class="detail-grid"></div>
+<div id="detailActions" class="button-stack"></div>
+</section>
+
+<section id="view-form" class="view hidden">
+<button id="cancelFormTop" class="back-button" type="button">‹ 戻る</button>
+<h2 id="formTitle" class="view-title">新規登録</h2>
+<p class="view-lead">声かけ日とお名前は必須です。</p>
+<div id="formError" class="message message-error hidden" role="alert"></div>
+<div class="form-stack">
+<div class="field">
+<label for="f-contactDate">📅 声かけ日 <span class="required">*</span></label>
+<input id="f-contactDate" type="date" required>
+</div>
+<div class="field">
+<label for="f-xAccount">𝕏 Xアカウント</label>
+<input id="f-xAccount" type="text" placeholder="例：@xxxxx" autocomplete="off">
+</div>
+<div class="field">
+<label for="f-memberName">💗 お名前 <span class="required">*</span></label>
+<input id="f-memberName" type="text" placeholder="お名前を入力してください" autocomplete="off" required>
+</div>
+<div class="field">
+<label for="f-activityStatus">🌷 現在の活動状況</label>
+<select id="f-activityStatus"></select>
+</div>
+<div class="two-col">
+<div class="field">
+<label for="f-accountCount">🎀 持ち垢数</label>
+<input id="f-accountCount" type="number" min="0" step="1" inputmode="numeric" placeholder="例：5">
+</div>
+<div class="field">
+<label for="f-linkAccountCount">💗 リンク対応垢数</label>
+<input id="f-linkAccountCount" type="number" min="0" step="1" inputmode="numeric" placeholder="例：3">
+</div>
+</div>
+<div class="field">
+<label for="f-participationStatus">💌 参加状況</label>
+<select id="f-participationStatus"></select>
+</div>
+<div class="two-col">
+<div class="field">
+<label for="f-lastContactDate">📅 最終連絡日</label>
+<input id="f-lastContactDate" type="date">
+</div>
+<div class="field">
+<label for="f-nextContactDate">🌸 次回声かけ予定日</label>
+<input id="f-nextContactDate" type="date">
+</div>
+</div>
+<div class="field">
+<label for="f-memberMemo">📝 メモ・備考</label>
+<textarea id="f-memberMemo" placeholder="気になることや連絡内容などを入力できます♡"></textarea>
+</div>
+</div>
+<div class="button-stack">
+<button id="goConfirmButton" class="primary-button" type="button">💗 入力内容を確認する</button>
+<button id="deleteInFormButton" class="danger-button hidden" type="button">この人を削除する</button>
+<button id="cancelFormButton" class="secondary-button" type="button">キャンセル</button>
+</div>
+</section>
+
+<section id="view-confirm" class="view hidden">
+<button id="backToFormTop" class="back-button" type="button">‹ 入力画面へ戻る</button>
+<h2 class="view-title">登録内容の確認</h2>
+<p class="view-lead">間違いがないか確認してください。</p>
+<div id="duplicateWarning" class="message message-warn hidden" role="alert"></div>
+<div id="confirmError" class="message message-error hidden" role="alert"></div>
+<div id="confirmContent" class="detail-grid"></div>
+<div class="button-stack">
+<button id="saveMemberButton" class="primary-button" type="button">💗 この内容で保存する</button>
+<button id="backToFormButton" class="secondary-button" type="button">修正する</button>
+</div>
+</section>
+
+<section id="view-status" class="view hidden">
+<h2 class="view-title">💌 参加状況</h2>
+<p class="view-lead">人数をタップすると、その状態の人だけの一覧が見られます。</p>
+<div id="statusGrid" class="status-grid"></div>
+</section>
+
+<section id="view-export" class="view hidden">
+<h2 class="view-title">📋 データ出力</h2>
+<p class="view-lead">CSVの保存と、隊長さんへ送りやすい要約文のコピーができます。</p>
+<div class="panel">
+<h3 class="section-title" style="margin-top:0;">CSVダウンロード</h3>
+<button id="csvButton" class="primary-button" type="button">⬇️ CSVをダウンロード</button>
+</div>
+<div class="panel">
+<h3 class="section-title" style="margin-top:0;">隊長さんへの要約文</h3>
+<label class="hidden" for="summaryPreview">要約文</label>
+<textarea id="summaryPreview" class="summary-preview" readonly></textarea>
+<div class="button-stack" style="margin-bottom:0;">
+<button id="refreshSummaryButton" class="secondary-button" type="button">要約文を最新にする</button>
+<button id="copySummaryButton" class="primary-button" type="button">📋 要約文をコピー</button>
+</div>
+<div id="exportMessage" class="message message-info hidden" role="status"></div>
+</div>
+</section>
+
+<section id="view-settings" class="view hidden">
+<h2 class="view-title">⚙️ 設定</h2>
+<p class="view-lead">活動状況と参加状況の選択肢を追加・削除できます。</p>
+<div id="settingsMessage" class="message message-info hidden" role="status"></div>
+<div class="panel">
+<h3 class="section-title" style="margin-top:0;">🌷 現在の活動状況</h3>
+<div id="activityOptionsList"></div>
+<div class="add-option-row">
+<label class="hidden" for="newActivityOption">新しい活動状況</label>
+<input id="newActivityOption" type="text" placeholder="新しい選択肢">
+<button id="addActivityOption" type="button">追加</button>
+</div>
+</div>
+<div class="panel">
+<h3 class="section-title" style="margin-top:0;">💌 参加状況</h3>
+<div id="participationOptionsList"></div>
+<div class="add-option-row">
+<label class="hidden" for="newParticipationOption">新しい参加状況</label>
+<input id="newParticipationOption" type="text" placeholder="新しい選択肢">
+<button id="addParticipationOption" type="button">追加</button>
+</div>
+</div>
+</section>
+</main>
+<footer>Member Room ♡</footer>
+<nav id="bottomNav" class="bottom-nav" aria-label="メインメニュー"></nav>
+</div>
 </div>
 
-<!-- 下部ナビゲーション -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<div class="modal-card">
+<h2 id="modalTitle"></h2>
+<p id="modalMessage"></p>
+<div class="button-stack" style="margin:0;">
+<button id="modalOkButton" class="primary-button" type="button">はい</button>
+<button id="modalCancelButton" class="secondary-button" type="button">キャンセル</button>
+</div>
+</div>
+</div>
 
-<nav class="bottom-nav" style="display:none;">
-
-  <button class="nav-button" type="button">
-    <span class="nav-icon">🏠</span>
-    <span>ホーム</span>
-  </button>
-
-  <button class="nav-button" type="button">
-    <span class="nav-icon">☷</span>
-    <span>一覧</span>
-  </button>
-
-  <button class="nav-button" type="button">
-    <span class="nav-icon">📋</span>
-    <span>出力</span>
-  </button>
-
-</nav>
 <script type="module">
-
-// Firebase SDKを読み込む
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+import { initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {
-  doc,
-  getDoc,
-  collection,
-  addDoc,
-  getDocs,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
-import {
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
+getAuth,
+onAuthStateChanged,
+signInWithEmailAndPassword,
+signOut
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+import {
+addDoc,
+collection,
+deleteDoc,
+doc,
+getDoc,
+getFirestore,
+onSnapshot,
+serverTimestamp,
+setDoc,
+updateDoc
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// Firebaseの接続設定
 const firebaseConfig = {
   apiKey: "AIzaSyCyoFlwJxJeZaphLEyMV-VBImqE6nlsJfg",
   authDomain: "member-room.firebaseapp.com",
@@ -1030,401 +559,1123 @@ const firebaseConfig = {
   appId: "1:220941237317:web:f7076f563d357d3599372c"
 };
 
-// Firebaseを初期化
 const app = initializeApp(firebaseConfig);
-
-// 認証とデータベースを準備
 const auth = getAuth(app);
 const db = getFirestore(app);
-// Firestoreからメンバー情報を読み込んでホーム画面に表示
-async function loadHomeData() {
-  try {
-    const snapshot = await getDocs(collection(db, 'members'));
 
-    const members = snapshot.docs.map(memberDoc => ({
-      id: memberDoc.id,
-      ...memberDoc.data()
-    }));
+const DEFAULT_ACTIVITY_STATUSES = ["個人で売り", "個人でイベント参加", "他チーム所属", "未経験", "その他・不明"];
+const DEFAULT_PARTICIPATION_STATUSES = ["返事待ち", "検討中", "前向き", "参加確定", "辞退", "不明"];
+const BLANK_FILTER = "__blank__";
+const FIELD_DEFS = [
+["contactDate", "📅 声かけ日"],
+["xAccount", "𝕏 Xアカウント"],
+["memberName", "💗 お名前"],
+["activityStatus", "🌷 現在の活動状況"],
+["accountCount", "🎀 持ち垢数"],
+["linkAccountCount", "💗 リンク対応垢数"],
+["participationStatus", "💌 参加状況"],
+["lastContactDate", "📅 最終連絡日"],
+["nextContactDate", "🌸 次回声かけ予定日"],
+["memberMemo", "📝 メモ・備考"]
+];
 
-    // 登録人数
-    document.getElementById('totalCount').textContent = members.length;
-
-    // 検討中の人数
-    const pendingMembers = members.filter(member =>
-      member.participationStatus === '検討中'
-    );
-
-    document.getElementById('pendingCount').textContent = pendingMembers.length;
-
-    // 最近の登録
-    const recentContent = document.querySelector('.recent-content');
-    recentContent.replaceChildren();
-    recentContent.style.display = 'block';
-    recentContent.style.textAlign = 'left';
-
-    members.sort((a, b) => {
-      const aTime = a.createdAt?.toDate ? a.createdAt.toDate().getTime() : 0;
-      const bTime = b.createdAt?.toDate ? b.createdAt.toDate().getTime() : 0;
-      return bTime - aTime;
-    });
-
-    const recentMembers = members.slice(0, 3);
-
-    if (recentMembers.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'empty-message';
-      empty.textContent = 'まだ登録されていません ♡';
-      recentContent.appendChild(empty);
-    } else {
-      recentMembers.forEach((member, index) => {
-        const item = document.createElement('div');
-        item.style.padding = '8px 4px';
-        item.style.borderBottom = index === recentMembers.length - 1
-          ? 'none'
-          : '1px solid #f4d5e2';
-        item.style.color = '#a85e83';
-        item.style.fontWeight = 'bold';
-        item.textContent = `${member.memberName || '名前未設定'}　${member.contactDate || ''}`;
-        recentContent.appendChild(item);
-      });
-    }
-
-  } catch (error) {
-    console.error(error);
-    alert('メンバー情報を読み込めませんでした。');
-  }
-}
-// ログイン画面・アプリ画面の切り替え
-const loginScreen = document.getElementById('loginScreen');
-const homeScreen = document.getElementById('homeScreen');
-const registerScreen = document.getElementById('registerScreen');
-const confirmScreen = document.getElementById('confirmScreen');
-const bottomNav = document.querySelector('.bottom-nav');
-
-const loginButton = document.getElementById('loginButton');
-const loginEmail = document.getElementById('loginEmail');
-const loginPassword = document.getElementById('loginPassword');
-const loginMessage = document.getElementById('loginMessage');
-
-// 画面をログイン状態に合わせて切り替える
-function showLoginScreen() {
-  loginScreen.style.display = 'flex';
-  homeScreen.style.display = 'none';
-  registerScreen.style.display = 'none';
-  confirmScreen.style.display = 'none';
-  if (bottomNav) bottomNav.style.display = 'none';
-}
-
-function showAppScreen() {
-  loginScreen.style.display = 'none';
-  homeScreen.style.display = 'block';
-  if (bottomNav) bottomNav.style.display = 'grid';
-}
-
-// ログイン状態とユーザー権限を確認
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    showLoginScreen();
-    return;
-  }
-
-  try {
-    const roleDoc = await getDoc(doc(db, 'roles', user.uid));
-
-    if (!roleDoc.exists()) {
-      await signOut(auth);
-      loginMessage.textContent = 'このアカウントは登録されていません。';
-      showLoginScreen();
-      return;
-    }
-
-    const role = roleDoc.data().role;
-
-    if (role !== 'admin' && role !== 'captain') {
-      await signOut(auth);
-      loginMessage.textContent = 'ログイン権限がありません。';
-      showLoginScreen();
-      return;
-    }
-
-  console.log('ログイン成功・ホーム画面表示');
-showAppScreen();
-await loadHomeData();
-
-  } catch (error) {
-    console.error(error);
-    await signOut(auth);
-    loginMessage.textContent = '権限の確認に失敗しました。';
-    showLoginScreen();
-  }
-});
-// ログインボタンを押したとき
-loginButton.addEventListener('click', async () => {
-  const email = loginEmail.value.trim();
-  const password = loginPassword.value;
-
-  loginMessage.textContent = '';
-
-  if (!email || !password) {
-    loginMessage.textContent = 'メールアドレスとパスワードを入力してください♡';
-    return;
-  }
-
-  loginButton.disabled = true;
-  loginButton.textContent = 'ログイン中...';
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (error) {
-    console.error(error);
-    loginMessage.textContent =
-      'ログインできませんでした。入力内容を確認してください。';
-  } finally {
-    loginButton.disabled = false;
-    loginButton.textContent = '💗 ログイン';
-  }
-});
-// ログアウトボタン
-const logoutButton = document.getElementById('logoutButton');
-
-logoutButton.addEventListener('click', async () => {
-  const confirmed = confirm('ログアウトしますか？');
-
-  if (!confirmed) return;
-
-  try {
-    await signOut(auth);
-  } catch (error) {
-    console.error(error);
-    alert('ログアウトできませんでした。もう一度お試しください。');
-  }
-});
-const newRegisterButton = document.getElementById('newRegisterButton');
-const backHomeButton = document.getElementById('backHomeButton');
-// 確認画面の要素
-const backRegisterButton = document.getElementById('backRegisterButton');
-const editRegisterButton = document.getElementById('editRegisterButton');
-const submitRegisterButton = document.getElementById('submitRegisterButton');
-const confirmContent = document.getElementById('confirmContent');
-
-// 入力画面の要素
-const registerInputs = {
-  contactDate: document.getElementById('contactDate'),
-  xAccount: document.getElementById('xAccount'),
-  memberName: document.getElementById('memberName'),
-  activityStatus: document.getElementById('activityStatus'),
-  accountCount: document.getElementById('accountCount'),
-  linkAccountCount: document.getElementById('linkAccountCount'),
-  participationStatus: document.getElementById('participationStatus'),
-  lastContactDate: document.getElementById('lastContactDate'),
-  nextContactDate: document.getElementById('nextContactDate'),
-  memberMemo: document.getElementById('memberMemo')
+const $ = (id) => document.getElementById(id);
+const state = {
+user: null,
+role: null,
+members: [],
+options: {
+activityStatuses: [...DEFAULT_ACTIVITY_STATUSES],
+participationStatuses: [...DEFAULT_PARTICIPATION_STATUSES]
+},
+currentView: "home",
+currentNav: "home",
+detailId: null,
+editingId: null,
+pendingData: null,
+unsubscribers: [],
+authGeneration: 0,
+listFilters: { query: "", participation: "", activity: "", sort: "createdDesc"},
+editFilters: { query: "", participation: "", activity: "", sort: "createdDesc"}
 };
-  // 確認画面に入力内容を表示する
-function showConfirmContent() {
 
-  const labels = {
-    contactDate: '📅 声かけ日',
-    xAccount: '𝕏 Xアカウント',
-    memberName: '💗 お名前',
-    activityStatus: '🌷 現在の活動状況',
-    accountCount: '🎀 持ち垢数',
-    linkAccountCount: '💗 リンク対応垢数',
-    participationStatus: '💌 参加状況',
-    lastContactDate: '📅 最終連絡日',
-    nextContactDate: '🌸 次回声かけ予定日',
-    memberMemo: '📝 メモ・備考'
-  };
+let toastTimer = null;
+let modalResolve = null;
 
-  confirmContent.replaceChildren();
+function isAdmin() { return state.role === "admin";}
+function isCaptain() { return state.role === "captain";}
+function canView() { return isAdmin() || isCaptain();}
 
-  Object.keys(registerInputs).forEach(key => {
-
-    const item = document.createElement('div');
-    item.className = 'confirm-item';
-
-    const label = document.createElement('strong');
-    label.textContent = labels[key];
-
-    const value = document.createElement('p');
-    value.textContent = registerInputs[key].value.trim() || '未入力';
-
-    item.appendChild(label);
-    item.appendChild(value);
-
-    confirmContent.appendChild(item);
-  });
-}
-// 確認画面へ進むボタン
-const goConfirmButton = document.getElementById('goConfirmButton');
-
-goConfirmButton.addEventListener('click', () => {
-
-  // 必須項目の確認
-  if (!registerInputs.contactDate.value) {
-    alert('声かけ日を入力してください♡');
-    registerInputs.contactDate.focus();
-    return;
-  }
-
-  if (!registerInputs.memberName.value.trim()) {
-    alert('お名前を入力してください♡');
-    registerInputs.memberName.focus();
-    return;
-  }
-
-  // 垢数の確認
-  if (
-    registerInputs.accountCount.value !== '' &&
-    (
-      !Number.isInteger(Number(registerInputs.accountCount.value)) ||
-      Number(registerInputs.accountCount.value) < 0
-    )
-  ) {
-    alert('持ち垢数は0以上の整数で入力してください♡');
-    registerInputs.accountCount.focus();
-    return;
-  }
-
-  if (
-    registerInputs.linkAccountCount.value !== '' &&
-    (
-      !Number.isInteger(Number(registerInputs.linkAccountCount.value)) ||
-      registerInputs.accountCount.value === '' ||
-      Number(registerInputs.linkAccountCount.value) >
-      Number(registerInputs.accountCount.value) ||
-      Number(registerInputs.linkAccountCount.value) < 0
-    )
-  ) {
-    alert('リンク対応垢数を確認してください♡');
-    registerInputs.linkAccountCount.focus();
-    return;
-  }
-
-  // 確認画面を表示
-  showConfirmContent();
-  homeScreen.style.display = 'none';
-  registerScreen.style.display = 'none';
-  confirmScreen.style.display = 'block';
-  window.scrollTo(0, 0);
-});
-// 確認画面から入力画面に戻る
-function backToRegister() {
-  confirmScreen.style.display = 'none';
-  registerScreen.style.display = 'block';
-  window.scrollTo(0, 0);
+function showToast(message) {
+const toast = $("toast");
+toast.textContent = message;
+toast.classList.add("show");
+window.clearTimeout(toastTimer);
+toastTimer = window.setTimeout(() => toast.classList.remove("show"), 3200);
 }
 
-// 修正するボタン
-editRegisterButton.addEventListener('click', backToRegister);
-
-// 入力画面に戻るボタン
-backRegisterButton.addEventListener('click', backToRegister);
-// 声かけ日を最終連絡日に自動入力
-const contactDate = document.getElementById('contactDate');
-const lastContactDate = document.getElementById('lastContactDate');
-
-contactDate.addEventListener('change', () => {
-  if (lastContactDate.value === '') {
-    lastContactDate.value = contactDate.value;
-  }
-});
-// 持ち垢数とリンク対応垢数の入力チェック
-const accountCount = document.getElementById('accountCount');
-const linkAccountCount = document.getElementById('linkAccountCount');
-
-function checkAccountCount() {
-  const total = accountCount.value;
-  const link = linkAccountCount.value;
-
-  linkAccountCount.setCustomValidity('');
-
-  if (link === '') return;
-
-  if (total === '') {
-    linkAccountCount.setCustomValidity(
-      '先に持ち垢数を入力してください♡'
-    );
-  } else if (Number(link) > Number(total)) {
-    linkAccountCount.setCustomValidity(
-      'リンク対応垢数は持ち垢数以下にしてください♡'
-    );
-  }
-
-  if (!linkAccountCount.validity.valid) {
-    linkAccountCount.reportValidity();
-  }
+function setMessage(id, message, type = "error") {
+const box = $(id);
+if (!box) return;
+box.textContent = message || "";
+box.className = "message " + (type === "warn"? "message-warn": type === "info"? "message-info": "message-error") + (message? "": " hidden");
 }
 
-accountCount.addEventListener('input', checkAccountCount);
-linkAccountCount.addEventListener('input', checkAccountCount);
-// 新規登録画面を開く
-newRegisterButton.addEventListener('click', () => {
-  homeScreen.style.display = 'none';
-  registerScreen.style.display = 'block';
-  bottomNav.style.display = 'none';
-  window.scrollTo(0, 0);
+function friendlyError(error, fallback) {
+const code = error && error.code? String(error.code): "";
+if (code.includes("permission-denied")) return "権限がありません。Firestoreの権限設定を確認してください。";
+if (code.includes("unavailable") || code.includes("network")) return "通信できませんでした。電波やインターネット接続を確認して、もう一度お試しください。";
+if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) return "メールアドレスかパスワードが違うようです。もう一度確認してください。";
+if (code.includes("invalid-email")) return "メールアドレスの形を確認してください。";
+if (code.includes("too-many-requests")) return "ログインの試行が多すぎます。少し時間を置いてからお試しください。";
+return fallback;
+}
+
+function requireAdmin(actionLabel = "この操作") {
+if (isAdmin()) return true;
+showToast(actionLabel + "は管理者だけができます。");
+return false;
+}
+
+function makeElement(tag, className, text) {
+const element = document.createElement(tag);
+if (className) element.className = className;
+if (text!== undefined && text!== null) element.textContent = String(text);
+return element;
+}
+
+function clearElement(element) {
+if (element) element.replaceChildren();
+}
+
+function normalizeText(value) {
+if (value === null || value === undefined) return "";
+return String(value).trim();
+}
+
+function normalizeMember(id, data) {
+const source = data && typeof data === "object"? data: {};
+return {
+id,
+contactDate: normalizeText(source.contactDate),
+xAccount: normalizeText(source.xAccount),
+memberName: normalizeText(source.memberName),
+activityStatus: normalizeText(source.activityStatus),
+accountCount: source.accountCount === null || source.accountCount === undefined? "": source.accountCount,
+linkAccountCount: source.linkAccountCount === null || source.linkAccountCount === undefined? "": source.linkAccountCount,
+participationStatus: normalizeText(source.participationStatus),
+lastContactDate: normalizeText(source.lastContactDate),
+nextContactDate: normalizeText(source.nextContactDate),
+memberMemo: normalizeText(source.memberMemo),
+createdAt: source.createdAt || null,
+createdBy: normalizeText(source.createdBy),
+updatedAt: source.updatedAt || null,
+updatedBy: normalizeText(source.updatedBy)
+};
+}
+
+function timestampMillis(value) {
+if (!value) return 0;
+if (value instanceof Date) return value.getTime();
+if (typeof value.toDate === "function") {
+const date = value.toDate();
+return date instanceof Date? date.getTime(): 0;
+}
+if (typeof value.seconds === "number") return value.seconds * 1000;
+if (typeof value === "number") return value;
+const parsed = Date.parse(String(value));
+return Number.isNaN(parsed)? 0: parsed;
+}
+
+function formatDate(value) {
+const text = normalizeText(value);
+const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+if (match) return match[1] + "/" + match[2] + "/" + match[3];
+const millis = timestampMillis(value);
+if (!millis) return text || "—";
+const date = new Date(millis);
+return date.getFullYear() + "/" + String(date.getMonth() + 1).padStart(2, "0") + "/" + String(date.getDate()).padStart(2, "0");
+}
+
+function todayString() {
+const now = new Date();
+return now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+}
+
+function dueState(member) {
+const next = normalizeText(member.nextContactDate);
+if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return "";
+const today = todayString();
+if (next < today) return "overdue";
+if (next === today) return "today";
+return "";
+}
+
+function safeXUrl(value) {
+const text = normalizeText(value);
+if (!text) return "";
+const handleMatch = text.match(/^@?([A-Za-z0-9_]{1,30})$/);
+if (handleMatch) return "https://x.com/" + handleMatch[1];
+let candidate = text;
+if (/^(www\.)?(x\.com|twitter\.com)\//i.test(candidate)) candidate = "https://" + candidate;
+try {
+const url = new URL(candidate);
+const host = url.hostname.toLowerCase();
+if ((url.protocol === "https:" || url.protocol === "http:") &&
+(host === "x.com" || host === "www.x.com" || host === "twitter.com" || host === "www.twitter.com")) {
+url.protocol = "https:";
+return url.href;
+}
+} catch (_) {
+return "";
+}
+return "";
+}
+
+function canonicalX(value) {
+const text = normalizeText(value).toLowerCase();
+if (!text) return "";
+const url = safeXUrl(text);
+if (url) {
+try {
+const parts = new URL(url).pathname.split("/").filter(Boolean);
+if (parts.length) return parts[0].toLowerCase();
+} catch (_) { /* ignore */}
+}
+return text.replace(/^@/, "");
+}
+
+function appendXValue(container, value) {
+const text = normalizeText(value);
+if (!text) {
+container.textContent = "—";
+return;
+}
+const url = safeXUrl(text);
+if (!url) {
+container.textContent = text;
+return;
+}
+const link = makeElement("a", "x-link wrap", text);
+link.href = url;
+link.target = "_blank";
+link.rel = "noopener noreferrer";
+container.appendChild(link);
+}
+
+function uniqueStrings(values) {
+const seen = new Set();
+const result = [];
+for (const value of values || []) {
+const text = normalizeText(value);
+if (!text || seen.has(text)) continue;
+seen.add(text);
+result.push(text);
+}
+return result;
+}
+
+function optionValues(kind) {
+return kind === "activity"? state.options.activityStatuses: state.options.participationStatuses;
+}
+
+function valuesWithMembers(kind) {
+const field = kind === "activity"? "activityStatus": "participationStatus";
+return uniqueStrings([...optionValues(kind),...state.members.map((member) => member[field])]);
+}
+
+function chipClass(value, kind) {
+const values = valuesWithMembers(kind);
+const index = Math.max(0, values.indexOf(value));
+return "chip chip-" + (index % 6);
+}
+
+function showScreen(name) {
+$("loadingScreen").classList.toggle("hidden", name!== "loading");
+$("loginScreen").classList.toggle("hidden", name!== "login");
+$("deniedScreen").classList.toggle("hidden", name!== "denied");
+$("appScreen").classList.toggle("hidden", name!== "app");
+}
+
+function navigate(view, navKey) {
+if (!canView()) return;
+const adminOnly = ["editList", "form", "confirm", "export", "settings"];
+if (adminOnly.includes(view) &&!requireAdmin("この画面の操作")) {
+view = "home";
+navKey = "home";
+}
+state.currentView = view;
+state.currentNav = navKey || view;
+for (const name of ["home", "list", "editList", "detail", "form", "confirm", "status", "export", "settings"]) {
+$("view-" + name).classList.toggle("hidden", name!== view);
+}
+renderBottomNav();
+window.scrollTo({ top: 0, behavior: "smooth"});
+}
+
+function navItems() {
+if (isAdmin()) {
+return [
+["home", "🏠", "ホーム"],
+["editList", "✏️", "編集"],
+["list", "☷", "一覧"],
+["export", "📋", "出力"]
+];
+}
+return [
+["home", "🏠", "ホーム"],
+["list", "☷", "一覧"],
+["search", "🔍", "検索"],
+["status", "💌", "参加状況"]
+];
+}
+
+function renderBottomNav() {
+const nav = $("bottomNav");
+clearElement(nav);
+for (const [key, icon, label] of navItems()) {
+const button = makeElement("button", "nav-button" + (state.currentNav === key? " active": ""));
+button.type = "button";
+button.appendChild(makeElement("span", "nav-icon", icon));
+button.appendChild(makeElement("span", "", label));
+button.addEventListener("click", () => {
+if (key === "search") { openSearch(); } else if (key === "list") { openList(); } else { navigate(key, key); }
+});
+nav.appendChild(button);
+}
+}
+
+function resetListFilters() {
+  state.listFilters = { query: "", participation: "", activity: "", sort: "createdDesc" };
+  $("listSearch").value = "";
+  $("listSort").value = "createdDesc";
+  $("listTitle").textContent = "メンバー一覧";
+  renderLists();
+}
+
+function openList() {
+  resetListFilters();
+  navigate("list", "list");
+}
+
+function openSearch() {
+  resetListFilters();
+  navigate("list", "search");
+  window.setTimeout(() => $("listSearch").focus(), 80);
+}
+
+function puffyButton(icon, label, colorClass, onClick) {
+const button = makeElement("button", "puffy-button " + colorClass);
+button.type = "button";
+button.appendChild(makeElement("span", "puffy-icon", icon));
+button.appendChild(makeElement("span", "wrap", label));
+button.addEventListener("click", onClick);
+return button;
+}
+
+function renderHome() {
+$("totalCount").textContent = String(state.members.length);
+const dueCount = state.members.filter((member) => dueState(member)).length;
+const dueNotice = $("dueNotice");
+dueNotice.textContent = dueCount? "🌸 今日までに声かけ予定の人が " + dueCount + " 人います": "";
+dueNotice.classList.toggle("hidden",!dueCount);
+
+const buttons = $("homeButtons");
+clearElement(buttons);
+if (isAdmin()) {
+buttons.appendChild(puffyButton("📝", "新規登録", "color-pink", () => openForm()));
+buttons.appendChild(puffyButton("🔍", "検索", "color-blue", openSearch));
+buttons.appendChild(puffyButton("💌", "参加状況", "color-yellow", () => navigate("status", "status")));
+buttons.appendChild(puffyButton("⚙️", "設定", "color-purple", () => navigate("settings", "settings")));
+} else {
+buttons.appendChild(puffyButton("🔍", "検索", "color-blue", openSearch));
+buttons.appendChild(puffyButton("💌", "参加状況", "color-yellow", () => navigate("status", "status")));
+}
+
+const recent = [...state.members]
+.sort((a, b) => timestampMillis(b.createdAt) - timestampMillis(a.createdAt) || b.contactDate.localeCompare(a.contactDate))
+.slice(0, 5);
+const recentList = $("recentList");
+clearElement(recentList);
+if (!recent.length) {
+recentList.appendChild(makeElement("div", "empty-message", "まだ登録されていません ♡"));
+return;
+}
+for (const member of recent) recentList.appendChild(memberCard(member, "detail"));
+}
+
+function memberCard(member, mode) {
+const due = dueState(member);
+const card = makeElement("article", "member-card" + (due? " due": ""));
+card.tabIndex = 0;
+card.setAttribute("role", "button");
+card.setAttribute("aria-label", (member.memberName || "名前なし") + (mode === "edit"? "を編集": "の詳細"));
+
+const top = makeElement("div", "card-top");
+top.appendChild(makeElement("div", "member-name", member.memberName || "（お名前なし）"));
+if (due) top.appendChild(makeElement("span", "due-badge", due === "today"? "🌸 今日声かけ": "⏰ 声かけ予定過ぎ"));
+card.appendChild(top);
+
+const chips = makeElement("div", "chips");
+if (member.participationStatus) chips.appendChild(makeElement("span", chipClass(member.participationStatus, "participation"), member.participationStatus));
+if (member.activityStatus) chips.appendChild(makeElement("span", chipClass(member.activityStatus, "activity"), member.activityStatus));
+if (chips.childNodes.length) card.appendChild(chips);
+
+if (member.xAccount) card.appendChild(makeElement("div", "card-line wrap", "𝕏 " + member.xAccount));
+const accountText = [];
+if (member.accountCount!== "") accountText.push("持ち垢 " + member.accountCount);
+if (member.linkAccountCount!== "") accountText.push("リンク対応 " + member.linkAccountCount);
+if (accountText.length) card.appendChild(makeElement("div", "card-line", "🎀 " + accountText.join(" ／ ")));
+if (member.nextContactDate) card.appendChild(makeElement("div", "card-line", "🌸 次回声かけ予定日：" + formatDate(member.nextContactDate)));
+else if (member.contactDate) card.appendChild(makeElement("div", "card-line", "📅 声かけ日：" + formatDate(member.contactDate)));
+if (member.memberMemo) card.appendChild(makeElement("div", "card-line card-memo wrap", "📝 " + member.memberMemo));
+
+const open = () => {
+if (mode === "edit") openForm(member.id);
+else openDetail(member.id);
+};
+card.addEventListener("click", open);
+card.addEventListener("keydown", (event) => {
+if (event.key === "Enter" || event.key === " ") {
+event.preventDefault();
+open();
+}
 });
 
-// ホーム画面に戻る
-backHomeButton.addEventListener('click', () => {
-  registerScreen.style.display = 'none';
-  homeScreen.style.display = 'block';
-  bottomNav.style.display = 'grid';
-  window.scrollTo(0, 0);
+if (mode === "edit") {
+const editButton = makeElement("button", "edit-card-button", "✏️ この人を編集する");
+editButton.type = "button";
+editButton.addEventListener("click", (event) => {
+event.stopPropagation();
+openForm(member.id);
 });
-// 登録確定・Firestoreに保存
-submitRegisterButton.addEventListener('click', async () => {
+card.appendChild(editButton);
+}
+return card;
+}
 
-  submitRegisterButton.disabled = true;
-  submitRegisterButton.textContent = '保存中…♡';
-
-  try {
-    const memberData = {
-      contactDate: registerInputs.contactDate.value,
-      xAccount: registerInputs.xAccount.value.trim(),
-      memberName: registerInputs.memberName.value.trim(),
-      activityStatus: registerInputs.activityStatus.value,
-      accountCount: registerInputs.accountCount.value === ''
-        ? null
-        : Number(registerInputs.accountCount.value),
-      linkAccountCount: registerInputs.linkAccountCount.value === ''
-        ? null
-        : Number(registerInputs.linkAccountCount.value),
-      participationStatus: registerInputs.participationStatus.value,
-      lastContactDate: registerInputs.lastContactDate.value,
-      nextContactDate: registerInputs.nextContactDate.value,
-      memberMemo: registerInputs.memberMemo.value.trim(),
-      createdAt: serverTimestamp(),
-      createdBy: auth.currentUser.uid
-    };
-
-    await addDoc(collection(db, 'members'), memberData);
-
-await loadHomeData();
-
-alert('💗 メンバーを登録しました！');
-
-    Object.values(registerInputs).forEach(input => {
-      input.value = '';
-    });
-
-    confirmScreen.style.display = 'none';
-    registerScreen.style.display = 'none';
-    homeScreen.style.display = 'block';
-    bottomNav.style.display = 'grid';
-
-    window.scrollTo(0, 0);
-
-  } catch (error) {
-    console.error(error);
-    alert('登録できませんでした。もう一度お試しください。');
-
-  } finally {
-    submitRegisterButton.disabled = false;
-    submitRegisterButton.textContent = '💗 この内容で登録する';
-  }
+function filteredMembers(filters) {
+const query = normalizeText(filters.query).toLowerCase();
+const result = state.members.filter((member) => {
+if (query) {
+const haystack = [member.memberName, member.xAccount, member.memberMemo].join(" ").toLowerCase();
+if (!haystack.includes(query)) return false;
+}
+if (filters.participation === BLANK_FILTER && member.participationStatus) return false;
+if (filters.participation && filters.participation!== BLANK_FILTER && member.participationStatus!== filters.participation) return false;
+if (filters.activity === BLANK_FILTER && member.activityStatus) return false;
+if (filters.activity && filters.activity!== BLANK_FILTER && member.activityStatus!== filters.activity) return false;
+return true;
 });
+result.sort((a, b) => {
+if (filters.sort === "contactDesc") return b.contactDate.localeCompare(a.contactDate) || timestampMillis(b.createdAt) - timestampMillis(a.createdAt);
+if (filters.sort === "contactAsc") return a.contactDate.localeCompare(b.contactDate) || timestampMillis(a.createdAt) - timestampMillis(b.createdAt);
+if (filters.sort === "nextAsc") {
+if (!a.nextContactDate &&!b.nextContactDate) return a.memberName.localeCompare(b.memberName, "ja");
+if (!a.nextContactDate) return 1;
+if (!b.nextContactDate) return -1;
+return a.nextContactDate.localeCompare(b.nextContactDate);
+}
+if (filters.sort === "nameAsc") return a.memberName.localeCompare(b.memberName, "ja");
+return timestampMillis(b.createdAt) - timestampMillis(a.createdAt) || b.contactDate.localeCompare(a.contactDate);
+});
+return result;
+}
+
+function fillFilterSelect(select, kind, selected) {
+clearElement(select);
+const all = makeElement("option", "", "すべて");
+all.value = "";
+select.appendChild(all);
+for (const value of valuesWithMembers(kind)) {
+const option = makeElement("option", "", value);
+option.value = value;
+select.appendChild(option);
+}
+const field = kind === "activity"? "activityStatus": "participationStatus";
+if (state.members.some((member) =>!member[field])) {
+const blank = makeElement("option", "", "未設定");
+blank.value = BLANK_FILTER;
+select.appendChild(blank);
+}
+select.value = [...select.options].some((option) => option.value === selected)? selected: "";
+return select.value;
+}
+
+function renderLists() {
+state.listFilters.participation = fillFilterSelect($("listParticipationFilter"), "participation", state.listFilters.participation);
+state.listFilters.activity = fillFilterSelect($("listActivityFilter"), "activity", state.listFilters.activity);
+state.editFilters.participation = fillFilterSelect($("editParticipationFilter"), "participation", state.editFilters.participation);
+state.editFilters.activity = fillFilterSelect($("editActivityFilter"), "activity", state.editFilters.activity);
+
+const listMembers = filteredMembers(state.listFilters);
+$("listCount").textContent = listMembers.length + " 人を表示しています（全 " + state.members.length + " 人）";
+const memberList = $("memberList");
+clearElement(memberList);
+if (!listMembers.length) memberList.appendChild(makeElement("div", "empty-message panel", "条件に合う人はいませんでした。"));
+for (const member of listMembers) memberList.appendChild(memberCard(member, "detail"));
+
+const editMembers = filteredMembers(state.editFilters);
+$("editCount").textContent = editMembers.length + " 人を表示しています（全 " + state.members.length + " 人）";
+const editList = $("editMemberList");
+clearElement(editList);
+if (!editMembers.length) editList.appendChild(makeElement("div", "empty-message panel", "条件に合う人はいませんでした。"));
+for (const member of editMembers) editList.appendChild(memberCard(member, "edit"));
+}
+
+function detailItem(label, value, options = {}) {
+const item = makeElement("div", "detail-item" + (options.full? " full": ""));
+item.appendChild(makeElement("div", "detail-label", label));
+const valueBox = makeElement("div", "detail-value wrap");
+if (options.xAccount) appendXValue(valueBox, value);
+else valueBox.textContent = value === "" || value === null || value === undefined? "—": String(value);
+item.appendChild(valueBox);
+return item;
+}
+
+function displayFieldValue(data, field) {
+if (field === "contactDate" || field === "lastContactDate" || field === "nextContactDate") {
+return data[field]? formatDate(data[field]): "";
+}
+return data[field];
+}
+
+function openDetail(id) {
+const member = state.members.find((item) => item.id === id);
+if (!member) {
+showToast("その人のデータが見つかりませんでした。");
+openList();
+return;
+}
+state.detailId = id;
+renderDetail();
+navigate("detail", isAdmin()? "list": "list");
+}
+
+function renderDetail() {
+const member = state.members.find((item) => item.id === state.detailId);
+const content = $("detailContent");
+const actions = $("detailActions");
+clearElement(content);
+clearElement(actions);
+if (!member) {
+$("detailTitle").textContent = "メンバー詳細";
+content.appendChild(makeElement("div", "empty-message panel", "データが見つかりませんでした。"));
+return;
+}
+$("detailTitle").textContent = member.memberName || "メンバー詳細";
+for (const [field, label] of FIELD_DEFS) {
+content.appendChild(detailItem(label, displayFieldValue(member, field), {
+full: field === "xAccount" || field === "memberMemo",
+xAccount: field === "xAccount"
+}));
+}
+if (member.createdAt) content.appendChild(detailItem("登録日時", formatDate(member.createdAt)));
+if (member.updatedAt) content.appendChild(detailItem("更新日時", formatDate(member.updatedAt)));
+
+if (isAdmin()) {
+const editButton = makeElement("button", "primary-button", "✏️ この人を編集する");
+editButton.type = "button";
+editButton.addEventListener("click", () => openForm(member.id));
+const deleteButton = makeElement("button", "danger-button", "この人を削除する");
+deleteButton.type = "button";
+deleteButton.addEventListener("click", () => deleteMember(member));
+actions.appendChild(editButton);
+actions.appendChild(deleteButton);
+}
+}
+
+function fillFormSelect(select, kind, selected) {
+clearElement(select);
+const blank = makeElement("option", "", "選択してください");
+blank.value = "";
+select.appendChild(blank);
+const values = uniqueStrings([...optionValues(kind), selected]);
+for (const value of values) {
+const option = makeElement("option", "", optionValues(kind).includes(value)? value: value + "（現在の値）");
+option.value = value;
+select.appendChild(option);
+}
+select.value = selected || "";
+}
+
+function openForm(id = null) {
+if (!requireAdmin(id? "編集": "新規登録")) return;
+const member = id? state.members.find((item) => item.id === id): null;
+if (id &&!member) {
+showToast("編集するデータが見つかりませんでした。");
+return;
+}
+state.editingId = id;
+state.pendingData = null;
+$("formTitle").textContent = id? "✏️ メンバーを編集": "📝 新規登録";
+setMessage("formError", "");
+$("f-contactDate").value = member? member.contactDate: todayString();
+$("f-xAccount").value = member? member.xAccount: "";
+$("f-memberName").value = member? member.memberName: "";
+fillFormSelect($("f-activityStatus"), "activity", member? member.activityStatus: "");
+$("f-accountCount").value = member && member.accountCount!== ""? String(member.accountCount): "";
+$("f-linkAccountCount").value = member && member.linkAccountCount!== ""? String(member.linkAccountCount): "";
+fillFormSelect($("f-participationStatus"), "participation", member? member.participationStatus: "");
+$("f-lastContactDate").value = member? member.lastContactDate: "";
+$("f-nextContactDate").value = member? member.nextContactDate: "";
+$("f-memberMemo").value = member? member.memberMemo: "";
+$("deleteInFormButton").classList.toggle("hidden",!id);
+navigate("form", id? "editList": "home");
+}
+
+function parseCount(value, label) {
+const text = normalizeText(value);
+if (!text) return "";
+if (!/^\d+$/.test(text)) throw new Error(label + "は0以上の整数で入力してください。");
+return Number(text);
+}
+
+function collectFormData() {
+const data = {
+contactDate: $("f-contactDate").value,
+xAccount: normalizeText($("f-xAccount").value),
+memberName: normalizeText($("f-memberName").value),
+activityStatus: $("f-activityStatus").value,
+accountCount: parseCount($("f-accountCount").value, "持ち垢数"),
+linkAccountCount: parseCount($("f-linkAccountCount").value, "リンク対応垢数"),
+participationStatus: $("f-participationStatus").value,
+lastContactDate: $("f-lastContactDate").value,
+nextContactDate: $("f-nextContactDate").value,
+memberMemo: normalizeText($("f-memberMemo").value)
+};
+if (!data.contactDate) throw new Error("声かけ日を入力してください。");
+if (!data.memberName) throw new Error("お名前を入力してください。");
+if (data.accountCount!== "" && data.linkAccountCount!== "" && data.linkAccountCount > data.accountCount) {
+throw new Error("リンク対応垢数は、持ち垢数以下にしてください。");
+}
+return data;
+}
+
+function duplicateMembers(data) {
+const name = data.memberName.toLowerCase();
+const x = canonicalX(data.xAccount);
+return state.members.filter((member) => {
+if (state.editingId && member.id === state.editingId) return false;
+const sameName = name && member.memberName.toLowerCase() === name;
+const sameX = x && canonicalX(member.xAccount) === x;
+return sameName || sameX;
+});
+}
+
+function openConfirm() {
+if (!requireAdmin("保存")) return;
+let data;
+try {
+data = collectFormData();
+} catch (error) {
+setMessage("formError", error.message);
+window.scrollTo({ top: 0, behavior: "smooth"});
+return;
+}
+state.pendingData = data;
+setMessage("formError", "");
+setMessage("confirmError", "");
+const duplicates = duplicateMembers(data);
+if (duplicates.length) {
+const names = duplicates.map((member) => member.memberName || "（お名前なし）").join("、");
+setMessage("duplicateWarning", "⚠️ 同じお名前、または同じXアカウントの人がすでに登録されています（" + names + "）。二重登録ではないか確認してください。", "warn");
+} else {
+setMessage("duplicateWarning", "", "warn");
+}
+const content = $("confirmContent");
+clearElement(content);
+for (const [field, label] of FIELD_DEFS) {
+content.appendChild(detailItem(label, displayFieldValue(data, field), {
+full: field === "xAccount" || field === "memberMemo",
+xAccount: field === "xAccount"
+}));
+}
+navigate("confirm", state.editingId? "editList": "home");
+}
+
+async function saveMember() {
+if (!requireAdmin("保存")) return;
+if (!state.pendingData ||!state.user) {
+setMessage("confirmError", "保存する内容がありません。入力画面からやり直してください。");
+return;
+}
+const button = $("saveMemberButton");
+button.disabled = true;
+button.textContent = "保存しています…";
+setMessage("confirmError", "");
+try {
+if (state.editingId) {
+await updateDoc(doc(db, "members", state.editingId), {
+...state.pendingData,
+updatedAt: serverTimestamp(),
+updatedBy: state.user.uid
+});
+showToast("編集内容を保存しました♡");
+state.detailId = state.editingId;
+state.pendingData = null;
+state.editingId = null;
+renderDetail();
+navigate("detail", "list");
+} else {
+const created = await addDoc(collection(db, "members"), {
+...state.pendingData,
+createdAt: serverTimestamp(),
+createdBy: state.user.uid
+});
+showToast("新しく登録しました♡");
+state.detailId = created.id;
+state.pendingData = null;
+openList();
+}
+} catch (error) {
+setMessage("confirmError", friendlyError(error, "保存できませんでした。少し待ってから、もう一度お試しください。"));
+} finally {
+button.disabled = false;
+button.textContent = "💗 この内容で保存する";
+}
+}
+
+function confirmModal(title, message, okLabel = "はい") {
+$("modalTitle").textContent = title;
+$("modalMessage").textContent = message;
+$("modalOkButton").textContent = okLabel;
+$("modalBackdrop").classList.remove("hidden");
+return new Promise((resolve) => { modalResolve = resolve;});
+}
+
+function closeModal(result) {
+$("modalBackdrop").classList.add("hidden");
+if (modalResolve) modalResolve(result);
+modalResolve = null;
+}
+
+async function deleteMember(member) {
+if (!requireAdmin("削除")) return;
+const ok = await confirmModal(
+"削除しますか？",
+"「" + (member.memberName || "お名前なし") + "」さんの登録を削除します。\n削除すると元に戻せません。",
+"削除する"
+);
+if (!ok) return;
+try {
+await deleteDoc(doc(db, "members", member.id));
+showToast("削除しました。");
+state.detailId = null;
+state.editingId = null;
+openList();
+} catch (error) {
+showToast(friendlyError(error, "削除できませんでした。もう一度お試しください。"));
+}
+}
+
+function renderStatus() {
+const grid = $("statusGrid");
+clearElement(grid);
+const values = valuesWithMembers("participation");
+const colors = ["color-pink", "color-yellow", "color-mint", "color-blue", "color-purple", "color-peach"];
+values.forEach((value, index) => {
+const count = state.members.filter((member) => member.participationStatus === value).length;
+const button = makeElement("button", "puffy-button status-button " + colors[index % colors.length]);
+button.type = "button";
+button.appendChild(makeElement("span", "wrap", value));
+button.appendChild(makeElement("span", "status-count", count + " 人"));
+button.addEventListener("click", () => {
+state.listFilters.participation = value;
+$("listTitle").textContent = value + " の人";
+renderLists();
+navigate("list", "list");
+});
+grid.appendChild(button);
+});
+const blankCount = state.members.filter((member) =>!member.participationStatus).length;
+if (blankCount) {
+const button = makeElement("button", "puffy-button status-button color-peach");
+button.type = "button";
+button.appendChild(makeElement("span", "wrap", "未設定"));
+button.appendChild(makeElement("span", "status-count", blankCount + " 人"));
+button.addEventListener("click", () => {
+state.listFilters.participation = BLANK_FILTER;
+$("listTitle").textContent = "参加状況が未設定の人";
+renderLists();
+navigate("list", "list");
+});
+grid.appendChild(button);
+}
+if (!grid.childNodes.length) grid.appendChild(makeElement("div", "empty-message panel", "参加状況の選択肢がありません。"));
+}
+
+function csvCell(value) {
+let text = value === null || value === undefined? "": String(value);
+if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function downloadCsv() {
+if (!requireAdmin("CSV出力")) return;
+const headers = FIELD_DEFS.map(([, label]) => label.replace(/^[^\p{L}\p{N}]+/u, "").trim());
+const rows = [...state.members]
+.sort((a, b) => timestampMillis(b.createdAt) - timestampMillis(a.createdAt))
+.map((member) => FIELD_DEFS.map(([field]) => csvCell(member[field])).join(","));
+const csv = "\uFEFF" + [headers.map(csvCell).join(","),...rows].join("\r\n");
+const blob = new Blob([csv], { type: "text/csv;charset=utf-8"});
+const url = URL.createObjectURL(blob);
+const link = document.createElement("a");
+link.href = url;
+link.download = "member-room-" + todayString() + ".csv";
+document.body.appendChild(link);
+link.click();
+link.remove();
+window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+setMessage("exportMessage", "CSVをダウンロードしました。", "info");
+}
+
+function buildSummary() {
+const lines = [];
+lines.push("" + formatDate(todayString()));
+lines.push("登録人数：" + state.members.length + "人");
+lines.push("");
+lines.push("■ 参加状況");
+for (const value of valuesWithMembers("participation")) {
+const count = state.members.filter((member) => member.participationStatus === value).length;
+lines.push("・" + value + "：" + count + "人");
+}
+const blankCount = state.members.filter((member) =>!member.participationStatus).length;
+if (blankCount) lines.push("・未設定：" + blankCount + "人");
+
+const dueMembers = state.members
+.filter((member) => dueState(member))
+.sort((a, b) => a.nextContactDate.localeCompare(b.nextContactDate));
+lines.push("");
+lines.push("■ 今日までに声かけ予定");
+if (!dueMembers.length) lines.push("・なし");
+for (const member of dueMembers) {
+lines.push("・" + (member.memberName || "お名前なし") + "（" + formatDate(member.nextContactDate) + "／" + (member.participationStatus || "参加状況未設定") + "）");
+}
+
+const recent = [...state.members]
+.sort((a, b) => timestampMillis(b.createdAt) - timestampMillis(a.createdAt))
+.slice(0, 5);
+lines.push("");
+lines.push("■ 最近の登録");
+if (!recent.length) lines.push("・なし");
+for (const member of recent) {
+lines.push("・" + (member.memberName || "お名前なし") + "（" + (member.participationStatus || "参加状況未設定") + "）");
+}
+return lines.join("\n");
+}
+
+function refreshSummary() {
+if (!isAdmin()) return;
+$("summaryPreview").value = buildSummary();
+}
+
+async function copySummary() {
+if (!requireAdmin("要約文コピー")) return;
+refreshSummary();
+const text = $("summaryPreview").value;
+try {
+if (navigator.clipboard && window.isSecureContext) {
+await navigator.clipboard.writeText(text);
+} else {
+const area = $("summaryPreview");
+area.focus();
+area.select();
+if (!document.execCommand("copy")) throw new Error("copy failed");
+}
+setMessage("exportMessage", "要約文をコピーしました。隊長さんへ貼り付けて送れます♡", "info");
+} catch (_) {
+setMessage("exportMessage", "自動でコピーできませんでした。要約文を長押ししてコピーしてください。", "warn");
+}
+}
+
+function usedOptionCount(kind, value) {
+const field = kind === "activity"? "activityStatus": "participationStatus";
+return state.members.filter((member) => member[field] === value).length;
+}
+
+async function saveOptions(nextOptions, successMessage) {
+if (!requireAdmin("設定の変更")) return false;
+try {
+await setDoc(doc(db, "settings", "options"), {
+activityStatuses: nextOptions.activityStatuses,
+participationStatuses: nextOptions.participationStatuses,
+updatedAt: serverTimestamp(),
+updatedBy: state.user.uid
+}, { merge: true});
+state.options = {
+activityStatuses: [...nextOptions.activityStatuses],
+participationStatuses: [...nextOptions.participationStatuses]
+};
+renderAll();
+setMessage("settingsMessage", successMessage, "info");
+return true;
+} catch (error) {
+setMessage("settingsMessage", friendlyError(error, "設定を保存できませんでした。もう一度お試しください。"));
+return false;
+}
+}
+
+async function addOption(kind) {
+if (!requireAdmin("設定の変更")) return;
+const input = kind === "activity"? $("newActivityOption"): $("newParticipationOption");
+const value = normalizeText(input.value);
+if (!value) {
+setMessage("settingsMessage", "追加したい選択肢を入力してください。", "warn");
+return;
+}
+const key = kind === "activity"? "activityStatuses": "participationStatuses";
+if (state.options[key].includes(value)) {
+setMessage("settingsMessage", "その選択肢はすでにあります。", "warn");
+return;
+}
+const next = {
+activityStatuses: [...state.options.activityStatuses],
+participationStatuses: [...state.options.participationStatuses]
+};
+next[key].push(value);
+if (await saveOptions(next, "「" + value + "」を追加しました。")) input.value = "";
+}
+
+async function deleteOption(kind, value) {
+if (!requireAdmin("設定の変更")) return;
+const used = usedOptionCount(kind, value);
+const message = used
+? "「" + value + "」は現在 " + used + " 人が使っています。\n選択肢から消しても、その人の登録内容は消えません。編集画面では現在の値として残ります。\n削除しますか？"
+: "「" + value + "」を選択肢から削除しますか？";
+const ok = await confirmModal("選択肢を削除しますか？", message, "削除する");
+if (!ok) return;
+const key = kind === "activity"? "activityStatuses": "participationStatuses";
+const next = {
+activityStatuses: [...state.options.activityStatuses],
+participationStatuses: [...state.options.participationStatuses]
+};
+next[key] = next[key].filter((item) => item!== value);
+await saveOptions(next, "「" + value + "」を削除しました。");
+}
+
+function renderSettings() {
+if (!isAdmin()) return;
+const renderList = (containerId, kind) => {
+const container = $(containerId);
+clearElement(container);
+const values = optionValues(kind);
+if (!values.length) container.appendChild(makeElement("div", "empty-message", "選択肢がありません。"));
+for (const value of values) {
+const row = makeElement("div", "option-row");
+row.appendChild(makeElement("span", "option-name", value));
+row.appendChild(makeElement("span", "option-used", usedOptionCount(kind, value) + "人"));
+const button = makeElement("button", "delete-option", "削除");
+button.type = "button";
+button.addEventListener("click", () => deleteOption(kind, value));
+row.appendChild(button);
+container.appendChild(row);
+}
+};
+renderList("activityOptionsList", "activity");
+renderList("participationOptionsList", "participation");
+}
+
+function renderAll() {
+if (!canView()) return;
+$("roleBadge").textContent = isAdmin()? "👑 管理者：登録・編集できます": "💗 隊長：見るだけ";
+renderHome();
+renderLists();
+renderStatus();
+renderSettings();
+refreshSummary();
+if (state.currentView === "detail") renderDetail();
+renderBottomNav();
+}
+
+function stopListeners() {
+for (const unsubscribe of state.unsubscribers) {
+try { unsubscribe();} catch (_) { /* ignore */}
+}
+state.unsubscribers = [];
+}
+
+function startListeners() {
+stopListeners();
+setMessage("appMessage", "");
+const membersUnsubscribe = onSnapshot(
+collection(db, "members"),
+(snapshot) => {
+state.members = snapshot.docs.map((item) => normalizeMember(item.id, item.data()));
+setMessage("appMessage", "");
+renderAll();
+if (state.currentView === "detail" && state.detailId &&!state.members.some((member) => member.id === state.detailId)) {
+showToast("表示していたデータが削除されました。");
+openList();
+}
+},
+(error) => {
+setMessage("appMessage", friendlyError(error, "メンバー情報を読み込めませんでした。ページを開き直してください。"));
+}
+);
+const optionsUnsubscribe = onSnapshot(
+doc(db, "settings", "options"),
+(snapshot) => {
+if (snapshot.exists()) {
+const data = snapshot.data() || {};
+state.options = {
+activityStatuses: Array.isArray(data.activityStatuses)? uniqueStrings(data.activityStatuses): [...DEFAULT_ACTIVITY_STATUSES],
+participationStatuses: Array.isArray(data.participationStatuses)? uniqueStrings(data.participationStatuses): [...DEFAULT_PARTICIPATION_STATUSES]
+};
+} else {
+state.options = {
+activityStatuses: [...DEFAULT_ACTIVITY_STATUSES],
+participationStatuses: [...DEFAULT_PARTICIPATION_STATUSES]
+};
+}
+renderAll();
+},
+(error) => {
+setMessage("appMessage", friendlyError(error, "選択肢の設定を読み込めませんでした。初期の選択肢で表示しています。"));
+}
+);
+state.unsubscribers = [membersUnsubscribe, optionsUnsubscribe];
+}
+
+async function handleAuthUser(user) {
+const generation = ++state.authGeneration;
+stopListeners();
+state.user = user;
+state.role = null;
+state.members = [];
+state.detailId = null;
+state.editingId = null;
+state.pendingData = null;
+
+if (!user) {
+showScreen("login");
+return;
+}
+
+showScreen("loading");
+try {
+const roleSnapshot = await getDoc(doc(db, "roles", user.uid));
+if (generation!== state.authGeneration) return;
+const role = roleSnapshot.exists()? normalizeText((roleSnapshot.data() || {}).role): "";
+if (role!== "admin" && role!== "captain") {
+$("deniedMessage").textContent = "このアカウントには、Member Roomを見る権限が設定されていません。管理者に確認してください。";
+showScreen("denied");
+return;
+}
+state.role = role;
+showScreen("app");
+state.currentView = "home";
+state.currentNav = "home";
+navigate("home", "home");
+renderAll();
+startListeners();
+} catch (error) {
+if (generation!== state.authGeneration) return;
+$("deniedMessage").textContent = friendlyError(error, "権限を確認できませんでした。通信状態を確認して、もう一度ログインしてください。");
+showScreen("denied");
+}
+}
+
+function bindFilter(prefix, filters) {
+$(prefix + "Search").addEventListener("input", (event) => {
+filters.query = event.target.value;
+renderLists();
+});
+$(prefix + "ParticipationFilter").addEventListener("change", (event) => {
+filters.participation = event.target.value;
+if (prefix === "list") $("listTitle").textContent = "メンバー一覧";
+renderLists();
+});
+$(prefix + "ActivityFilter").addEventListener("change", (event) => {
+filters.activity = event.target.value;
+renderLists();
+});
+$(prefix + "Sort").addEventListener("change", (event) => {
+filters.sort = event.target.value;
+renderLists();
+});
+$("clear" + (prefix === "list"? "List": "Edit") + "Filters").addEventListener("click", () => {
+filters.query = "";
+filters.participation = "";
+filters.activity = "";
+filters.sort = "createdDesc";
+$(prefix + "Search").value = "";
+$(prefix + "Sort").value = "createdDesc";
+if (prefix === "list") $("listTitle").textContent = "メンバー一覧";
+renderLists();
+});
+}
+
+function bindEvents() {
+$("loginForm").addEventListener("submit", async (event) => {
+event.preventDefault();
+const button = $("loginButton");
+button.disabled = true;
+button.textContent = "ログインしています…";
+setMessage("loginMessage", "");
+try {
+await signInWithEmailAndPassword(auth, normalizeText($("loginEmail").value), $("loginPassword").value);
+} catch (error) {
+setMessage("loginMessage", friendlyError(error, "ログインできませんでした。メールアドレスとパスワードを確認してください。"));
+} finally {
+button.disabled = false;
+button.textContent = "💗 ログイン";
+}
+});
+
+const logout = async () => {
+try {
+await signOut(auth);
+showToast("ログアウトしました。");
+} catch (_) {
+showToast("ログアウトできませんでした。もう一度お試しください。");
+}
+};
+$("logoutButton").addEventListener("click", logout);
+$("deniedLogoutButton").addEventListener("click", logout);
+
+bindFilter("list", state.listFilters);
+bindFilter("edit", state.editFilters);
+
+document.querySelector("[data-back-list]").addEventListener("click", openList);
+$("goConfirmButton").addEventListener("click", openConfirm);
+$("saveMemberButton").addEventListener("click", saveMember);
+$("backToFormButton").addEventListener("click", () => navigate("form", state.editingId? "editList": "home"));
+$("backToFormTop").addEventListener("click", () => navigate("form", state.editingId? "editList": "home"));
+const cancelForm = () => {
+const wasEditing = Boolean(state.editingId);
+state.pendingData = null;
+navigate(wasEditing? "editList": "home", wasEditing? "editList": "home");
+};
+$("cancelFormButton").addEventListener("click", cancelForm);
+$("cancelFormTop").addEventListener("click", cancelForm);
+$("deleteInFormButton").addEventListener("click", () => {
+const member = state.members.find((item) => item.id === state.editingId);
+if (member) deleteMember(member);
+});
+
+$("csvButton").addEventListener("click", downloadCsv);
+$("refreshSummaryButton").addEventListener("click", () => {
+if (!requireAdmin("要約文の作成")) return;
+refreshSummary();
+setMessage("exportMessage", "要約文を最新にしました。", "info");
+});
+$("copySummaryButton").addEventListener("click", copySummary);
+
+$("addActivityOption").addEventListener("click", () => addOption("activity"));
+$("addParticipationOption").addEventListener("click", () => addOption("participation"));
+$("newActivityOption").addEventListener("keydown", (event) => { if (event.key === "Enter") addOption("activity");});
+$("newParticipationOption").addEventListener("keydown", (event) => { if (event.key === "Enter") addOption("participation");});
+
+$("modalOkButton").addEventListener("click", () => closeModal(true));
+$("modalCancelButton").addEventListener("click", () => closeModal(false));
+$("modalBackdrop").addEventListener("click", (event) => {
+if (event.target === $("modalBackdrop")) closeModal(false);
+});
+}
+
+bindEvents();
+onAuthStateChanged(auth, handleAuthUser);
 </script>
 </body>
 </html>

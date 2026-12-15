@@ -1,0 +1,52 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function rolePath() {
+      return /databases/$(database)/documents/roles/$(request.auth.uid);
+    }
+
+    function hasRole(role) {
+      return signedIn()
+        && exists(rolePath())
+        && get(rolePath()).data.role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isCaptain() {
+      return hasRole('captain');
+    }
+
+    function canView() {
+      return isAdmin() || isCaptain();
+    }
+
+    // Each user may read only their own role document.
+    // This rule deliberately does not call hasRole(), so role lookup is not recursive.
+    match /roles/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /members/{memberId} {
+      allow read: if canView();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /settings/options {
+      allow read: if canView();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
