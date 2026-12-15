@@ -288,6 +288,7 @@ header.app-header { padding-left:38px; padding-right:38px;}
 </header>
 <div class="role-row">
 <span id="roleBadge" class="role-badge"></span>
+<button id="passwordChangeButton" class="small-button" type="button">🔑 パスワード変更</button>
 <button id="logoutButton" class="small-button" type="button">ログアウト</button>
 </div>
 <div id="appMessage" class="message message-error hidden" role="alert"></div>
@@ -511,6 +512,30 @@ header.app-header { padding-left:38px; padding-right:38px;}
 </div>
 </div>
 </section>
+<section id="view-password" class="view hidden">
+<button id="cancelPasswordTop" class="back-button" type="button">‹ 戻る</button>
+<h2 class="view-title">🔑 パスワード変更</h2>
+<p class="view-lead">今のパスワードと、新しいパスワードを入力してください。</p>
+<form id="passwordForm" class="panel" autocomplete="off">
+<div id="passwordMessage" class="message message-error hidden" role="alert"></div>
+<div class="field">
+<label for="currentPassword">今のパスワード</label>
+<input id="currentPassword" type="password" autocomplete="current-password" placeholder="今のパスワード">
+</div>
+<div class="field">
+<label for="newPassword">新しいパスワード（6文字以上）</label>
+<input id="newPassword" type="password" autocomplete="new-password" placeholder="新しいパスワード">
+</div>
+<div class="field">
+<label for="newPasswordConfirm">新しいパスワード（確認）</label>
+<input id="newPasswordConfirm" type="password" autocomplete="new-password" placeholder="もう一度入力してください">
+</div>
+<div class="button-stack" style="margin-bottom:0;">
+<button id="submitPasswordButton" class="primary-button" type="submit">💗 パスワードを変更する</button>
+<button id="cancelPasswordButton" class="secondary-button" type="button">キャンセル</button>
+</div>
+</form>
+</section>
 </main>
 <footer>Member Room ♡</footer>
 <nav id="bottomNav" class="bottom-nav" aria-label="メインメニュー"></nav>
@@ -532,10 +557,13 @@ header.app-header { padding-left:38px; padding-right:38px;}
 <script type="module">
 import { initializeApp} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {
+EmailAuthProvider,
 getAuth,
 onAuthStateChanged,
+reauthenticateWithCredential,
 signInWithEmailAndPassword,
-signOut
+signOut,
+updatePassword
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 import {
 addDoc,
@@ -595,6 +623,8 @@ editingId: null,
 pendingData: null,
 unsubscribers: [],
 authGeneration: 0,
+passwordReturnView: "home",
+passwordReturnNav: "home",
 listFilters: { query: "", participation: "", activity: "", sort: "createdDesc"},
 editFilters: { query: "", participation: "", activity: "", sort: "createdDesc"}
 };
@@ -806,7 +836,7 @@ navKey = "home";
 }
 state.currentView = view;
 state.currentNav = navKey || view;
-for (const name of ["home", "list", "editList", "detail", "form", "confirm", "status", "export", "settings"]) {
+for (const name of ["home", "list", "editList", "detail", "form", "confirm", "status", "export", "settings", "password"]) {
 $("view-" + name).classList.toggle("hidden", name!== view);
 }
 renderBottomNav();
@@ -1606,6 +1636,68 @@ renderLists();
 });
 }
 
+function clearPasswordForm() {
+$("currentPassword").value = "";
+$("newPassword").value = "";
+$("newPasswordConfirm").value = "";
+}
+function openPasswordChange() {
+if (!canView() || !state.user) return;
+state.passwordReturnView = state.currentView === "password" ? "home" : state.currentView;
+state.passwordReturnNav = state.currentNav || "home";
+clearPasswordForm();
+setMessage("passwordMessage", "");
+navigate("password", state.passwordReturnNav);
+window.setTimeout(() => $("currentPassword").focus(), 80);
+}
+function closePasswordChange() {
+clearPasswordForm();
+setMessage("passwordMessage", "");
+navigate(state.passwordReturnView || "home", state.passwordReturnNav || "home");
+}
+function passwordErrorMessage(error) {
+const code = error && error.code ? String(error.code) : "";
+if (code.includes("wrong-password") || code.includes("invalid-credential")) return "今のパスワードが違うようです。もう一度確認してください。";
+if (code.includes("weak-password")) return "新しいパスワードは6文字以上にしてください。";
+if (code.includes("too-many-requests")) return "試行回数が多いため、少し時間を置いてからもう一度お試しください。";
+if (code.includes("requires-recent-login")) return "安全のため、もう一度ログインしてからパスワードを変更してください。";
+if (code.includes("network") || code.includes("unavailable")) return "通信できませんでした。電波やインターネット接続を確認して、もう一度お試しください。";
+return "パスワードを変更できませんでした。入力内容を確認して、もう一度お試しください。";
+}
+async function changePassword(event) {
+event.preventDefault();
+if (!canView() || !state.user || !state.user.email) {
+setMessage("passwordMessage", "ログイン状態を確認できませんでした。もう一度ログインしてください。");
+return;
+}
+const currentPassword = $("currentPassword").value;
+const newPassword = $("newPassword").value;
+const newPasswordConfirm = $("newPasswordConfirm").value;
+let validation = "";
+if (!currentPassword || !newPassword || !newPasswordConfirm) validation = "すべての欄を入力してください。";
+else if (newPassword.length < 6) validation = "新しいパスワードは6文字以上にしてください。";
+else if (newPassword !== newPasswordConfirm) validation = "新しいパスワードと確認欄が一致していません。";
+else if (newPassword === currentPassword) validation = "今のパスワードとは違うパスワードを入力してください。";
+if (validation) { setMessage("passwordMessage", validation); return; }
+const button = $("submitPasswordButton");
+button.disabled = true;
+button.textContent = "変更しています…";
+setMessage("passwordMessage", "");
+try {
+const credential = EmailAuthProvider.credential(state.user.email, currentPassword);
+await reauthenticateWithCredential(state.user, credential);
+await updatePassword(state.user, newPassword);
+clearPasswordForm();
+setMessage("passwordMessage", "パスワードを変更しました。次回からは新しいパスワードでログインしてください♡", "info");
+showToast("パスワードを変更しました♡");
+} catch (error) {
+setMessage("passwordMessage", passwordErrorMessage(error));
+} finally {
+button.disabled = false;
+button.textContent = "💗 パスワードを変更する";
+}
+}
+
 function bindEvents() {
 $("loginForm").addEventListener("submit", async (event) => {
 event.preventDefault();
@@ -1633,6 +1725,10 @@ showToast("ログアウトできませんでした。もう一度お試しくだ
 };
 $("logoutButton").addEventListener("click", logout);
 $("deniedLogoutButton").addEventListener("click", logout);
+$("passwordChangeButton").addEventListener("click", openPasswordChange);
+$("passwordForm").addEventListener("submit", changePassword);
+$("cancelPasswordButton").addEventListener("click", closePasswordChange);
+$("cancelPasswordTop").addEventListener("click", closePasswordChange);
 
 bindFilter("list", state.listFilters);
 bindFilter("edit", state.editFilters);
