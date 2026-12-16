@@ -471,8 +471,16 @@ header.app-header { padding-left:38px; padding-right:38px;}
 </section>
 
 <section id="view-export" class="view hidden">
-<h2 class="view-title">📋 データ出力</h2>
-<p class="view-lead">CSVの保存と、隊長さんへ送りやすい要約文のコピーができます。</p>
+<h2 class="view-title">📋 データの入出力</h2>
+<p class="view-lead">CSVからの取り込み、CSVの保存、隊長さんへ送りやすい要約文のコピーができます。</p>
+<div class="panel">
+<h3 class="section-title" style="margin-top:0;">CSVから取り込む</h3>
+<p class="view-lead">スプレッドシートから保存したCSVを選ぶと、入れる前に人数と重なっている人を確認できます。</p>
+<label class="hidden" for="importFile">取り込むCSVファイル</label>
+<input id="importFile" type="file" accept=".csv,text/csv">
+<div id="importPreview" class="message message-info hidden" role="status" style="margin-top:12px;"></div>
+<button id="importButton" class="primary-button" type="button" disabled style="margin-top:12px;">💗 重なっていない人を入れる</button>
+</div>
 <div class="panel">
 <h3 class="section-title" style="margin-top:0;">CSVダウンロード</h3>
 <button id="csvButton" class="primary-button" type="button">⬇️ CSVをダウンロード</button>
@@ -575,7 +583,8 @@ getFirestore,
 onSnapshot,
 serverTimestamp,
 setDoc,
-updateDoc
+updateDoc,
+writeBatch
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -621,6 +630,8 @@ currentNav: "home",
 detailId: null,
 editingId: null,
 pendingData: null,
+importRows: [],
+importDuplicates: [],
 unsubscribers: [],
 authGeneration: 0,
 passwordReturnView: "home",
@@ -849,7 +860,7 @@ return [
 ["home", "🏠", "ホーム"],
 ["editList", "✏️", "編集"],
 ["list", "☷", "一覧"],
-["export", "📋", "出力"]
+["export", "📋", "入出力"]
 ];
 }
 return [
@@ -1341,6 +1352,139 @@ if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
 return '"' + text.replace(/"/g, '""') + '"';
 }
 
+
+function parseCsv(text) {
+const rows = [];
+let row = [];
+let cell = "";
+let quoted = false;
+const source = String(text || "").replace(/^\uFEFF/, "");
+for (let i = 0; i < source.length; i++) {
+const char = source[i];
+if (quoted) {
+if (char === '"') {
+if (source[i + 1] === '"') { cell += '"'; i++; }
+else quoted = false;
+} else cell += char;
+} else if (char === '"') quoted = true;
+else if (char === ",") { row.push(cell); cell = ""; }
+else if (char === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+else if (char !== "\r") cell += char;
+}
+if (cell || row.length) { row.push(cell); rows.push(row); }
+return rows.filter((item) => item.some((value) => normalizeText(value)));
+}
+
+function normalizeImportDate(value) {
+const text = normalizeText(value).replace(/\//g, "-");
+const match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+if (!match) return "";
+return match[1] + "-" + match[2].padStart(2, "0") + "-" + match[3].padStart(2, "0");
+}
+
+function importDuplicateKey(data) {
+const x = canonicalX(data.xAccount);
+return x ? "x:" + x : "name:" + normalizeText(data.memberName).toLowerCase();
+}
+
+async function previewImportFile(event) {
+if (!requireAdmin("CSV取り込み")) return;
+const file = event.target.files && event.target.files[0];
+state.importRows = [];
+state.importDuplicates = [];
+$("importButton").disabled = true;
+if (!file) { setMessage("importPreview", "", "info"); return; }
+try {
+const rows = parseCsv(await file.text());
+if (rows.length < 2) throw new Error("取り込める行がありませんでした。");
+const headers = rows[0].map((value) => normalizeText(value).replace(/^[^一-龯ぁ-んァ-ヶA-Za-z0-9]+/, ""));
+const indexOf = (...names) => headers.findIndex((header) => names.includes(header));
+const indexes = {
+contactDate: indexOf("声かけ日"),
+xAccount: indexOf("Xアカウント"),
+memberName: indexOf("お名前"),
+activityStatus: indexOf("現在の活動状況"),
+accountCount: indexOf("持ち垢数"),
+linkAccountCount: indexOf("リンク対応垢数"),
+participationStatus: indexOf("参加状況", "参加意欲・検討状況"),
+lastContactDate: indexOf("最終連絡日"),
+nextContactDate: indexOf("次回声かけ予定日"),
+memberMemo: indexOf("メモ・備考")
+};
+if (indexes.contactDate < 0 || indexes.memberName < 0) throw new Error("「声かけ日」と「お名前」の列があるCSVを選んでください。");
+const existingKeys = new Set(state.members.map(importDuplicateKey));
+const seenKeys = new Set();
+const errors = [];
+for (let i = 1; i < rows.length; i++) {
+const row = rows[i];
+const value = (field) => indexes[field] >= 0 ? normalizeText(row[indexes[field]]) : "";
+const accountText = value("accountCount");
+const linkText = value("linkAccountCount");
+let memo = value("memberMemo");
+let accountCount = "";
+let linkAccountCount = "";
+if (/^\d+$/.test(accountText)) accountCount = Number(accountText);
+else if (accountText) memo = (memo ? memo + "\n" : "") + "持ち垢数：" + accountText;
+if (/^\d+$/.test(linkText)) linkAccountCount = Number(linkText);
+else if (linkText) memo = (memo ? memo + "\n" : "") + "リンク対応垢数：" + linkText;
+const data = {
+contactDate: normalizeImportDate(value("contactDate")),
+xAccount: value("xAccount"),
+memberName: value("memberName"),
+activityStatus: value("activityStatus"),
+accountCount,
+linkAccountCount,
+participationStatus: value("participationStatus"),
+lastContactDate: normalizeImportDate(value("lastContactDate")),
+nextContactDate: normalizeImportDate(value("nextContactDate")),
+memberMemo: memo
+};
+if (!data.contactDate || !data.memberName) { errors.push((i + 1) + "行目"); continue; }
+const key = importDuplicateKey(data);
+if (existingKeys.has(key) || seenKeys.has(key)) state.importDuplicates.push(data.memberName);
+else { state.importRows.push(data); seenKeys.add(key); }
+}
+const duplicateText = state.importDuplicates.length ? "重なっているため除く人：" + state.importDuplicates.length + "人（" + state.importDuplicates.join("、") + "）" : "重なっている人はいません。";
+const errorText = errors.length ? "\n読み取れなかった行：" + errors.join("、") : "";
+setMessage("importPreview", "新しく入れる人：" + state.importRows.length + "人\n" + duplicateText + errorText, "info");
+$("importButton").disabled = state.importRows.length === 0;
+} catch (error) {
+setMessage("importPreview", error.message || "CSVを読み取れませんでした。", "warn");
+}
+}
+
+async function importMembers() {
+if (!requireAdmin("CSV取り込み")) return;
+if (!state.importRows.length || !state.user) return;
+const button = $("importButton");
+button.disabled = true;
+button.textContent = "入れています…";
+try {
+for (let start = 0; start < state.importRows.length; start += 400) {
+const batch = writeBatch(db);
+for (const data of state.importRows.slice(start, start + 400)) {
+batch.set(doc(collection(db, "members")), {
+...data,
+createdAt: serverTimestamp(),
+createdBy: state.user.uid
+});
+}
+await batch.commit();
+}
+const count = state.importRows.length;
+state.importRows = [];
+state.importDuplicates = [];
+$("importFile").value = "";
+setMessage("importPreview", count + "人をMember Roomへ入れました♡", "info");
+showToast(count + "人を入れました♡");
+} catch (error) {
+setMessage("importPreview", friendlyError(error, "取り込みできませんでした。もう一度お試しください。"), "warn");
+button.disabled = false;
+} finally {
+button.textContent = "💗 重なっていない人を入れる";
+}
+}
+
 function downloadCsv() {
 if (!requireAdmin("CSV出力")) return;
 const headers = FIELD_DEFS.map(([, label]) => label.replace(/^[^\p{L}\p{N}]+/u, "").trim());
@@ -1751,6 +1895,8 @@ if (member) deleteMember(member);
 });
 
 $("csvButton").addEventListener("click", downloadCsv);
+$("importFile").addEventListener("change", previewImportFile);
+$("importButton").addEventListener("click", importMembers);
 $("refreshSummaryButton").addEventListener("click", () => {
 if (!requireAdmin("要約文の作成")) return;
 refreshSummary();
