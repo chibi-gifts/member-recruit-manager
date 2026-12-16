@@ -288,6 +288,7 @@ header.app-header { padding-left:38px; padding-right:38px;}
 </header>
 <div class="role-row">
 <span id="roleBadge" class="role-badge"></span>
+<button id="refreshButton" class="small-button" type="button">🔄 更新</button>
 <button id="passwordChangeButton" class="small-button" type="button">🔑 パスワード変更</button>
 <button id="logoutButton" class="small-button" type="button">ログアウト</button>
 </div>
@@ -1869,6 +1870,7 @@ showToast("ログアウトできませんでした。もう一度お試しくだ
 };
 $("logoutButton").addEventListener("click", logout);
 $("deniedLogoutButton").addEventListener("click", logout);
+$("refreshButton").addEventListener("click", () => window.location.reload());
 $("passwordChangeButton").addEventListener("click", openPasswordChange);
 $("passwordForm").addEventListener("submit", changePassword);
 $("cancelPasswordButton").addEventListener("click", closePasswordChange);
