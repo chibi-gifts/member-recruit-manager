@@ -45,6 +45,59 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // メンバー帳（member-book.html）
+    // 見るのは誰でもOK。作るのはログインした人（匿名ログイン含む）だけ。
+    // 直す・消すのは作った本人（ownerUidが同じ）か管理者だけ。
+    // 4桁の合言葉は画面側の軽い鍵で、ここではハッシュだけを保存する。
+    function optText(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 500);
+    }
+
+    function validMemberBook(data) {
+      return data.keys().hasOnly([
+          'name', 'oneWord', 'activeTime', 'liteHistory', 'hobbyNow', 'lastWord',
+          'manual', 'likes', 'dislikes', 'impulseBuy', 'recovery', 'reward',
+          'holidayType', 'holidayText', 'strengths', 'talkTopics', 'happyThing',
+          'workingOn', 'goodGenre', 'badGenre', 'recommendApp', 'pointUse',
+          'pointDream', 'pointArual', 'smallGoal',
+          'ownerUid', 'pinSalt', 'pinHash', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 50
+        && optText(data, 'oneWord') && optText(data, 'activeTime')
+        && optText(data, 'liteHistory') && optText(data, 'hobbyNow')
+        && optText(data, 'lastWord') && optText(data, 'manual')
+        && optText(data, 'likes') && optText(data, 'dislikes')
+        && optText(data, 'impulseBuy') && optText(data, 'recovery')
+        && optText(data, 'reward') && optText(data, 'holidayType')
+        && optText(data, 'holidayText') && optText(data, 'strengths')
+        && optText(data, 'talkTopics') && optText(data, 'happyThing')
+        && optText(data, 'workingOn') && optText(data, 'goodGenre')
+        && optText(data, 'badGenre') && optText(data, 'recommendApp')
+        && optText(data, 'pointUse') && optText(data, 'pointDream')
+        && optText(data, 'pointArual') && optText(data, 'smallGoal')
+        && data.ownerUid is string
+        && data.pinSalt is string
+        && data.pinSalt.size() >= 16 && data.pinSalt.size() <= 64
+        && data.pinHash is string && data.pinHash.size() == 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /memberBook/{cardId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && validMemberBook(request.resource.data);
+      allow update: if (isAdmin()
+          || (signedIn() && resource.data.ownerUid == request.auth.uid))
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validMemberBook(request.resource.data);
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

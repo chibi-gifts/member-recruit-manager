@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>メンバー帳</title>
+<style>
+  :root{
+    --bg:#fff0f5; --card:#fffafc; --ink:#5a3a4a; --sub:#9a7285;
+    --pink:#f78fb8; --pink-deep:#e56aa0; --pink-soft:#ffd9e8;
+    --mint:#8fd8c0; --peach:#ffc49b; --lav:#c9b3f2; --line:#f6c9da;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    padding:16px 14px 48px;}
+  .wrap{max-width:560px; margin:0 auto;}
+  h1{font-size:30px; margin:8px 0 2px; text-align:center; letter-spacing:.06em;}
+  .subtitle{text-align:center; color:var(--sub); font-size:13px; margin:0 0 14px;}
+  .hidden{display:none !important;}
+  .btn{display:inline-block; border:none; cursor:pointer; font-family:inherit; font-weight:700;
+    border-radius:999px; padding:13px 20px; font-size:15px; color:#fff;
+    background:linear-gradient(180deg,#ffa9cb,var(--pink) 55%,var(--pink-deep));
+    box-shadow:0 5px 0 #cf5b8f, 0 8px 14px rgba(229,106,160,.35), inset 0 2px 3px rgba(255,255,255,.8);
+    transition:transform .08s, box-shadow .08s;}
+  .btn:active{transform:translateY(4px); box-shadow:0 1px 0 #cf5b8f, inset 0 2px 3px rgba(255,255,255,.8);}
+  .btn:disabled{opacity:.55; pointer-events:none;}
+  .btn-peach{background:linear-gradient(180deg,#ffd3ae,var(--peach) 55%,#f5a56e);
+    box-shadow:0 5px 0 #dd8a4e, 0 8px 14px rgba(245,165,110,.35), inset 0 2px 3px rgba(255,255,255,.8);}
+  .btn-peach:active{box-shadow:0 1px 0 #dd8a4e, inset 0 2px 3px rgba(255,255,255,.8);}
+  .btn-mint{background:linear-gradient(180deg,#b2ecd8,var(--mint) 55%,#63c4a4);
+    box-shadow:0 5px 0 #4aa887, 0 8px 14px rgba(99,196,164,.35), inset 0 2px 3px rgba(255,255,255,.8);}
+  .btn-mint:active{box-shadow:0 1px 0 #4aa887, inset 0 2px 3px rgba(255,255,255,.8);}
+  .btn-soft{background:linear-gradient(180deg,#ffffff,#ffe6f0); color:var(--pink-deep);
+    box-shadow:0 4px 0 var(--line), inset 0 2px 3px #fff;}
+  .btn-soft:active{box-shadow:0 1px 0 var(--line);}
+  .btn-wide{width:100%; padding:16px; font-size:16px;}
+  .toolbar{display:flex; gap:10px; margin:14px 0;}
+  .toolbar .btn{flex:1;}
+  .count{text-align:center; color:var(--sub); font-size:13px; margin:4px 0 0;}
+  input[type="text"],input[type="search"],input[type="password"],select,textarea{
+    width:100%; font-family:inherit; font-size:16px; color:var(--ink);
+    background:#fff; border:2px solid var(--line); border-radius:16px; padding:12px 14px;}
+  textarea{min-height:64px; resize:vertical;}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--pink);}
+  .card{background:var(--card); border:2px solid var(--pink-soft); border-radius:22px;
+    padding:16px; margin:12px 0; box-shadow:0 4px 0 var(--pink-soft), 0 8px 18px rgba(229,106,160,.12);
+    cursor:pointer; overflow-wrap:anywhere;}
+  .card:active{transform:translateY(2px);}
+  .card-name{font-size:19px; font-weight:800;}
+  .card-one{color:var(--pink-deep); font-weight:700; margin-top:2px; overflow-wrap:anywhere;}
+  .card-meta{color:var(--sub); font-size:13px; margin-top:6px; overflow-wrap:anywhere;}
+  .empty,.notice{background:var(--card); border:2px dashed var(--line); border-radius:22px;
+    padding:26px 18px; text-align:center; color:var(--sub); margin:16px 0; line-height:1.7;}
+  .notice{border-style:solid; color:var(--ink);}
+  .section{background:var(--card); border:2px solid var(--pink-soft); border-radius:22px;
+    padding:16px; margin:14px 0; box-shadow:0 4px 0 var(--pink-soft);}
+  .section h2{font-size:17px; margin:0 0 12px; color:var(--pink-deep);}
+  .field{margin:0 0 14px;}
+  .field label{display:block; font-weight:700; font-size:14px; margin:0 0 6px;}
+  .opt{color:var(--sub); font-weight:400; font-size:12px;}
+  .req{color:var(--pink-deep); font-size:12px;}
+  .privacy{background:#fff7e8; border:2px solid #f3ddae; border-radius:18px;
+    padding:13px 15px; font-size:13px; line-height:1.7; margin:14px 0;}
+  .qa{margin:0 0 13px; overflow-wrap:anywhere;}
+  .qa-q{font-size:12px; color:var(--sub); font-weight:700;}
+  .qa-a{font-size:15px; margin-top:2px; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .detail-name{font-size:26px; font-weight:800; text-align:center; margin:10px 0 0; overflow-wrap:anywhere;}
+  .detail-one{text-align:center; color:var(--pink-deep); font-weight:700; margin:4px 0 6px; overflow-wrap:anywhere;}
+  .row{display:flex; gap:10px; margin:14px 0;}
+  .row .btn{flex:1;}
+  .msg{border-radius:16px; padding:12px 14px; font-size:14px; line-height:1.6; margin:12px 0;}
+  .msg-error{background:#ffe3e3; color:#9c3a3a;}
+  .msg-info{background:#e7f7f0; color:#2f6b55;}
+  .modal-back{position:fixed; inset:0; background:rgba(90,58,74,.45);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;}
+  .modal{background:var(--card); border-radius:24px; padding:22px; width:100%; max-width:400px;
+    box-shadow:0 12px 30px rgba(0,0,0,.25);}
+  .modal h2{font-size:18px; margin:0 0 8px; text-align:center;}
+  .modal p{font-size:14px; color:var(--sub); line-height:1.7; margin:0 0 14px; text-align:center;}
+  .pin-input{text-align:center; letter-spacing:.5em; font-size:22px !important;}
+  .toast{position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; border-radius:999px; padding:12px 22px; font-size:14px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:60; max-width:90vw; text-align:center;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .back{margin:6px 0 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ホーム -->
+  <div id="viewHome">
+    <h1>💗 メンバー帳 💗</h1>
+    <p class="subtitle">みんなのことを、もっと知ろう♩</p>
+    <p class="count" id="memberCount"></p>
+    <div class="toolbar">
+      <button class="btn btn-wide" id="createButton" type="button">✏️ 自分のカードを作る</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-peach" id="randomButton" type="button">🎲 ランダムで見る</button>
+    </div>
+    <input type="search" id="searchInput" placeholder="🔍 好きなもの・活動時間・ポイ活の話題で検索">
+    <div id="homeMessage"></div>
+    <div id="cardList"></div>
+  </div>
+
+  <!-- 詳細 -->
+  <div id="viewDetail" class="hidden">
+    <button class="btn btn-soft back" id="detailBack" type="button">‹ 一覧へ戻る</button>
+    <div class="detail-name" id="detailName"></div>
+    <div class="detail-one" id="detailOne"></div>
+    <div id="detailSections"></div>
+    <div class="row">
+      <button class="btn btn-mint" id="editButton" type="button">✏️ 直す</button>
+      <button class="btn btn-soft" id="deleteButton" type="button">🗑 消す</button>
+    </div>
+    <p class="subtitle">自分のカードは、作るときに決めた4桁の合言葉で直せます</p>
+  </div>
+
+  <!-- 入力フォーム -->
+  <div id="viewForm" class="hidden">
+    <button class="btn btn-soft back" id="formBack" type="button">‹ 戻る</button>
+    <h1 id="formTitle" style="font-size:24px;">自分のカードを作る</h1>
+    <div class="privacy">🌸 本名・住んでいる場所・年齢・お仕事・SNSのIDなど、個人が特定されるものは書かないでね。呼び名はオプで呼ばれている名前でOK。書きたくない質問は空欄で大丈夫です。</div>
+    <div id="formMessage"></div>
+    <form id="cardForm" novalidate>
+      <div id="formSections"></div>
+      <div class="section">
+        <h2>🔑 4桁の合言葉</h2>
+        <div class="field">
+          <label id="pinLabel">4桁の合言葉 <span class="req">（必須）</span></label>
+          <input type="password" id="pinInput" class="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
+        </div>
+        <div class="field">
+          <label>合言葉をもう一度</label>
+          <input type="password" id="pinConfirm" class="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
+        </div>
+        <p class="subtitle" id="pinNote" style="text-align:left;">あとで自分のカードを直すときに使います。忘れない数字にしてね。</p>
+      </div>
+      <button class="btn btn-wide" id="saveButton" type="submit">💗 保存する</button>
+    </form>
+  </div>
+</div>
+
+<div id="modalBack" class="modal-back hidden">
+  <div class="modal">
+    <h2 id="modalTitle"></h2>
+    <p id="modalMessage"></p>
+    <div class="field hidden" id="modalPinField">
+      <input type="password" id="modalPin" class="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
+    </div>
+    <div id="modalError"></div>
+    <div class="row">
+      <button class="btn btn-soft" id="modalCancel" type="button">やめる</button>
+      <button class="btn" id="modalOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCyoFlwJxJeZaphLEyMV-VBImqE6nlsJfg",
+  authDomain: "member-room.firebaseapp.com",
+  projectId: "member-room",
+  storageBucket: "member-room.firebasestorage.app",
+  messagingSenderId: "220941237317",
+  appId: "1:220941237317:web:f7076f563d357d3599372c"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// 質問の定義（3つのコーナー）
+const SECTIONS = [
+  { title: "🌸 まずはこれだけ", fields: [
+    ["name", "呼び名", "text", "オプで呼ばれている名前", true],
+    ["oneWord", "自分を一言で", "text", "例：夜ふかしポイ活職人", false],
+    ["activeTime", "よくいる時間帯", "text", "例：夜21時ごろ〜", false],
+    ["liteHistory", "TikTok Lite歴", "select", ["はじめたて","3ヶ月くらい","半年くらい","1年くらい","1年以上","ベテラン"], false],
+    ["hobbyNow", "最近ハマってること", "text", "なんでもOK♩", false],
+    ["lastWord", "最後に一言！", "textarea", "気軽に絡んでねー！", false],
+  ]},
+  { title: "🎀 もっと知りたい人向け", fields: [
+    ["manual", "自分の取扱説明書（一言で）", "text", "例：褒めると伸びます", false],
+    ["likes", "好きなもの", "textarea", "食べ物・趣味などなんでもOK", false],
+    ["dislikes", "苦手なもの（軽めでOK）", "textarea", "", false],
+    ["impulseBuy", "つい買っちゃうもの", "text", "", false],
+    ["recovery", "疲れたときの回復方法", "textarea", "", false],
+    ["reward", "自分へのごほうび", "text", "", false],
+    ["holidayType", "休日の過ごし方", "select", ["インドア派","アウトドア派","半々"], false],
+    ["holidayText", "休日はどう過ごす？", "textarea", "自由にどうぞ♩", false],
+    ["strengths", "得意なこと", "textarea", "自分の強みを教えてね", false],
+    ["talkTopics", "どんな話題でお話ししたい？", "textarea", "", false],
+    ["happyThing", "最近笑ったこと・うれしかった小さなこと", "textarea", "", false],
+  ]},
+  { title: "💰 ポイ活コーナー", fields: [
+    ["workingOn", "今頑張ってること", "textarea", "今やってる案件など", false],
+    ["goodGenre", "得意な案件のジャンル", "text", "", false],
+    ["badGenre", "苦手な案件", "text", "", false],
+    ["recommendApp", "おすすめアプリ・サービス", "textarea", "使って良かったものがあれば", false],
+    ["pointUse", "よく交換するポイントの使い道", "textarea", "", false],
+    ["pointDream", "ポイントをたくさんもらったら何に使いたい？", "textarea", "", false],
+    ["pointArual", "ポイ活あるある", "textarea", "", false],
+    ["smallGoal", "今の小さな目標", "text", "", false],
+  ]},
+];
+const ALL_FIELDS = SECTIONS.flatMap(s => s.fields);
+const FIELD_LABEL = Object.fromEntries(ALL_FIELDS.map(f => [f[0], f[1]]));
+
+const $ = id => document.getElementById(id);
+const state = { user: null, isAdmin: false, members: [], loaded: false, loadError: false,
+                detailId: null, editingId: null, query: "" };
+let toastTimer = null;
+
+function showToast(message){
+  const t = $("toast"); t.textContent = message; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function setMessage(id, message, type){
+  const box = $(id); box.textContent = "";
+  if (!message) return;
+  const div = document.createElement("div");
+  div.className = "msg " + (type === "info" ? "msg-info" : "msg-error");
+  div.textContent = message; box.appendChild(div);
+}
+function showView(name){
+  $("viewHome").classList.toggle("hidden", name !== "home");
+  $("viewDetail").classList.toggle("hidden", name !== "detail");
+  $("viewForm").classList.toggle("hidden", name !== "form");
+  window.scrollTo(0, 0);
+}
+function text(value){ return typeof value === "string" ? value.trim() : ""; }
+
+// ---- 合言葉（PIN）は軽い鍵。保存するのは塩+ハッシュだけ。本当の守りはFirestoreルールのownerUid ----
+function randomSalt(){
+  const bytes = new Uint8Array(16); crypto.getRandomValues(bytes);
+  return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function pinHash(salt, pin){
+  const data = new TextEncoder().encode(salt + ":" + pin);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function verifyPin(member, pin){
+  if (!member.pinSalt || !member.pinHash) return false;
+  return (await pinHash(member.pinSalt, pin)) === member.pinHash;
+}
+
+// ---- 認証 ----
+// 既にメールでログインしている人（ちびさん・隊長さん）のセッションはそのまま使う。
+// 匿名ログインは、カードを作る／直すときだけ行う（見るだけの人はログイン不要）。
+let authReadyResolve;
+const authReady = new Promise(r => authReadyResolve = r);
+let firstAuth = true;
+onAuthStateChanged(auth, async user => {
+  state.user = user;
+  state.isAdmin = false;
+  if (user && !user.isAnonymous){
+    try {
+      const snap = await getDoc(doc(db, "roles", user.uid));
+      state.isAdmin = snap.exists() && snap.data().role === "admin";
+    } catch(e) { state.isAdmin = false; }
+  }
+  if (firstAuth){ firstAuth = false; authReadyResolve(); }
+});
+async function ensureSignedIn(){
+  await authReady;
+  if (auth.currentUser) return auth.currentUser;
+  const cred = await signInAnonymously(auth);
+  return cred.user;
+}
+
+// ---- 一覧 ----
+function memberMatches(member, query){
+  if (!query) return true;
+  const q = query.toLowerCase();
+  return ALL_FIELDS.some(([key]) => text(member[key]).toLowerCase().includes(q));
+}
+function renderList(){
+  const list = $("cardList"); list.textContent = "";
+  $("memberCount").textContent = state.loaded ? "いま " + state.members.length + " 人のカードがあります" : "";
+  if (state.loadError){
+    const div = document.createElement("div"); div.className = "notice";
+    div.textContent = "カードを読み込めませんでした。少し待ってから開き直してみてね。";
+    list.appendChild(div); return;
+  }
+  if (!state.loaded){
+    const div = document.createElement("div"); div.className = "empty";
+    div.textContent = "読み込んでいます…"; list.appendChild(div); return;
+  }
+  const shown = state.members.filter(m => memberMatches(m, state.query));
+  if (state.members.length === 0){
+    const div = document.createElement("div"); div.className = "empty";
+    div.textContent = "まだカードがありません🌸 最初のカードを作ってみてね！";
+    list.appendChild(div); return;
+  }
+  if (shown.length === 0){
+    const div = document.createElement("div"); div.className = "empty";
+    div.textContent = "見つかりませんでした。別の言葉で探してみてね。";
+    list.appendChild(div); return;
+  }
+  for (const member of shown){
+    const card = document.createElement("div"); card.className = "card";
+    const name = document.createElement("div"); name.className = "card-name";
+    name.textContent = "💗 " + (text(member.name) || "（名前なし）");
+    card.appendChild(name);
+    if (text(member.oneWord)){
+      const one = document.createElement("div"); one.className = "card-one";
+      one.textContent = text(member.oneWord); card.appendChild(one);
+    }
+    const metaParts = [];
+    if (text(member.activeTime)) metaParts.push("🕐 " + text(member.activeTime));
+    if (text(member.hobbyNow)) metaParts.push("🌷 " + text(member.hobbyNow));
+    else if (text(member.lastWord)) metaParts.push("💌 " + text(member.lastWord));
+    if (metaParts.length){
+      const meta = document.createElement("div"); meta.className = "card-meta";
+      meta.textContent = metaParts.join("　"); card.appendChild(meta);
+    }
+    card.addEventListener("click", () => openDetail(member.id));
+    list.appendChild(card);
+  }
+}
+
+// ---- 詳細 ----
+function openDetail(id){
+  const member = state.members.find(m => m.id === id);
+  if (!member) return;
+  state.detailId = id;
+  $("detailName").textContent = "💗 " + (text(member.name) || "（名前なし）");
+  $("detailOne").textContent = text(member.oneWord);
+  const box = $("detailSections"); box.textContent = "";
+  for (const section of SECTIONS){
+    const answered = section.fields.filter(([key]) => key !== "name" && key !== "oneWord" && text(member[key]));
+    if (!answered.length) continue;
+    const sec = document.createElement("div"); sec.className = "section";
+    const h = document.createElement("h2"); h.textContent = section.title; sec.appendChild(h);
+    for (const [key, label] of answered){
+      const qa = document.createElement("div"); qa.className = "qa";
+      const q = document.createElement("div"); q.className = "qa-q"; q.textContent = label;
+      const a = document.createElement("div"); a.className = "qa-a"; a.textContent = text(member[key]);
+      qa.append(q, a); sec.appendChild(qa);
+    }
+    box.appendChild(sec);
+  }
+  if (!box.children.length){
+    const div = document.createElement("div"); div.className = "empty";
+    div.textContent = "まだ質問の答えはありません🌸"; box.appendChild(div);
+  }
+  showView("detail");
+}
+
+// ---- モーダル（合言葉・確認） ----
+let modalResolve = null;
+function openModal({ title, message, okLabel, needPin }){
+  $("modalTitle").textContent = title;
+  $("modalMessage").textContent = message;
+  $("modalOk").textContent = okLabel || "OK";
+  $("modalPinField").classList.toggle("hidden", !needPin);
+  $("modalPin").value = "";
+  setMessage("modalError", "");
+  $("modalBack").classList.remove("hidden");
+  if (needPin) setTimeout(() => $("modalPin").focus(), 50);
+  return new Promise(resolve => modalResolve = resolve);
+}
+function closeModal(value){
+  $("modalBack").classList.add("hidden");
+  if (modalResolve){ modalResolve(value); modalResolve = null; }
+}
+$("modalCancel").addEventListener("click", () => closeModal(null));
+$("modalOk").addEventListener("click", () => {
+  const needPin = !$("modalPinField").classList.contains("hidden");
+  if (needPin && !/^\d{4}$/.test($("modalPin").value)){
+    setMessage("modalError", "4桁の数字を入れてね。"); return;
+  }
+  closeModal(needPin ? $("modalPin").value : true);
+});
+
+// 自分のカードかどうか確かめる（管理者は合言葉なしでOK）
+async function authorizeMember(member, actionLabel){
+  if (state.isAdmin) return true;
+  const pin = await openModal({
+    title: "🔑 合言葉を入れてね",
+    message: "自分のカードを" + actionLabel + "には、作るときに決めた4桁の合言葉が必要です。",
+    okLabel: "進む", needPin: true
+  });
+  if (pin === null) return false;
+  if (!(await verifyPin(member, pin))){
+    showToast("合言葉が違うみたいです🥺"); return false;
+  }
+  // 合言葉が合っていても、作ったときと違うスマホ／ブラウザだとルールで止まります
+  await authReady;
+  if (!auth.currentUser || auth.currentUser.uid !== member.ownerUid){
+    showToast("このスマホからは直せません。ちびさんに相談してね🌸");
+    return false;
+  }
+  return true;
+}
+
+// ---- フォーム ----
+function buildForm(){
+  const box = $("formSections"); box.textContent = "";
+  for (const section of SECTIONS){
+    const sec = document.createElement("div"); sec.className = "section";
+    const h = document.createElement("h2"); h.textContent = section.title; sec.appendChild(h);
+    for (const [key, label, type, extra, required] of section.fields){
+      const field = document.createElement("div"); field.className = "field";
+      const lab = document.createElement("label"); lab.htmlFor = "f_" + key;
+      lab.textContent = label + " ";
+      const tag = document.createElement("span");
+      tag.className = required ? "req" : "opt";
+      tag.textContent = required ? "（必須）" : "（空欄OK）";
+      lab.appendChild(tag); field.appendChild(lab);
+      let input;
+      if (type === "select"){
+        input = document.createElement("select");
+        const blank = document.createElement("option");
+        blank.value = ""; blank.textContent = "選ばない（空欄）"; input.appendChild(blank);
+        for (const choice of extra){
+          const opt = document.createElement("option");
+          opt.value = choice; opt.textContent = choice; input.appendChild(opt);
+        }
+      } else if (type === "textarea"){
+        input = document.createElement("textarea");
+        if (extra) input.placeholder = extra;
+      } else {
+        input = document.createElement("input"); input.type = "text";
+        if (extra) input.placeholder = extra;
+      }
+      input.id = "f_" + key;
+      input.maxLength = key === "name" ? 50 : 500;
+      field.appendChild(input); sec.appendChild(field);
+    }
+    box.appendChild(sec);
+  }
+}
+function fillForm(member){
+  for (const [key] of ALL_FIELDS){
+    $("f_" + key).value = member ? text(member[key]) : "";
+  }
+  $("pinInput").value = ""; $("pinConfirm").value = "";
+  setMessage("formMessage", "");
+}
+function openCreateForm(){
+  state.editingId = null;
+  $("formTitle").textContent = "自分のカードを作る";
+  $("pinLabel").textContent = "4桁の合言葉 （必須）";
+  $("pinNote").textContent = "あとで自分のカードを直すときに使います。忘れない数字にしてね。";
+  fillForm(null);
+  showView("form");
+}
+function openEditForm(member){
+  state.editingId = member.id;
+  $("formTitle").textContent = "カードを直す";
+  $("pinLabel").textContent = "新しい合言葉 （変えたいときだけ）";
+  $("pinNote").textContent = "空欄のままなら、今の合言葉のままです。";
+  fillForm(member);
+  showView("form");
+}
+
+$("cardForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const answers = {};
+  for (const [key] of ALL_FIELDS) answers[key] = text($("f_" + key).value);
+  if (!answers.name){
+    setMessage("formMessage", "呼び名を入れてね🌸"); $("f_name").focus(); return;
+  }
+  const pin = $("pinInput").value, pin2 = $("pinConfirm").value;
+  const isCreate = !state.editingId;
+  if (isCreate || pin || pin2){
+    if (!/^\d{4}$/.test(pin)){
+      setMessage("formMessage", "合言葉は4桁の数字にしてね🔑"); $("pinInput").focus(); return;
+    }
+    if (pin !== pin2){
+      setMessage("formMessage", "合言葉が2つとも同じか、確かめてね🔑"); $("pinConfirm").focus(); return;
+    }
+  }
+  const saveButton = $("saveButton");
+  saveButton.disabled = true; saveButton.textContent = "保存しています…";
+  try {
+    const user = await ensureSignedIn();
+    if (isCreate){
+      const salt = randomSalt();
+      await addDoc(collection(db, "memberBook"), {
+        ...answers,
+        ownerUid: user.uid,
+        pinSalt: salt,
+        pinHash: await pinHash(salt, pin),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      showToast("カードを作りました💗");
+      showView("home");
+    } else {
+      const member = state.members.find(m => m.id === state.editingId);
+      const data = { ...answers, updatedAt: serverTimestamp() };
+      if (pin){
+        const salt = randomSalt();
+        data.pinSalt = salt;
+        data.pinHash = await pinHash(salt, pin);
+      }
+      await updateDoc(doc(db, "memberBook", state.editingId), data);
+      showToast("直しました💗");
+      if (member) openDetail(member.id); else showView("home");
+    }
+  } catch(e) {
+    console.error(e);
+    setMessage("formMessage", "保存できませんでした。少し待ってから、もう一度試してみてね。");
+  } finally {
+    saveButton.disabled = false; saveButton.textContent = "💗 保存する";
+  }
+});
+
+// ---- ボタン ----
+$("createButton").addEventListener("click", openCreateForm);
+$("randomButton").addEventListener("click", () => {
+  if (!state.members.length){ showToast("まだカードがありません🌸"); return; }
+  const pick = state.members[Math.floor(Math.random() * state.members.length)];
+  openDetail(pick.id);
+});
+$("searchInput").addEventListener("input", event => {
+  state.query = event.target.value.trim(); renderList();
+});
+$("detailBack").addEventListener("click", () => showView("home"));
+$("formBack").addEventListener("click", () => {
+  if (state.editingId) openDetail(state.editingId); else showView("home");
+});
+$("editButton").addEventListener("click", async () => {
+  const member = state.members.find(m => m.id === state.detailId);
+  if (!member) return;
+  if (await authorizeMember(member, "直す")) openEditForm(member);
+});
+$("deleteButton").addEventListener("click", async () => {
+  const member = state.members.find(m => m.id === state.detailId);
+  if (!member) return;
+  if (!(await authorizeMember(member, "消す"))) return;
+  const ok = await openModal({
+    title: "カードを消しますか？",
+    message: "「" + (text(member.name) || "このカード") + "」のカードを消します。元に戻せません。",
+    okLabel: "消す", needPin: false
+  });
+  if (!ok) return;
+  try {
+    await deleteDoc(doc(db, "memberBook", member.id));
+    showToast("消しました🌸");
+    showView("home");
+  } catch(e) {
+    console.error(e);
+    showToast("消せませんでした。少し待って試してみてね。");
+  }
+});
+
+// ---- データ読み込み（見るだけならログイン不要） ----
+buildForm();
+renderList();
+onSnapshot(collection(db, "memberBook"), snapshot => {
+  state.members = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  state.members.sort((a, b) => {
+    const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+    const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+    return tb - ta;
+  });
+  state.loaded = true; state.loadError = false;
+  renderList();
+  // 詳細を開いている最中に更新されたら表示も合わせる（フォーム入力中は触らない）
+  if (!$("viewDetail").classList.contains("hidden") && state.detailId &&
+      state.members.some(m => m.id === state.detailId)){
+    openDetail(state.detailId);
+  }
+}, error => {
+  console.error(error);
+  state.loaded = true; state.loadError = true;
+  renderList();
+});
+</script>
+</body>
+</html>
