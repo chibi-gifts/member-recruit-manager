@@ -554,9 +554,13 @@ function formatRowNumbers(rows){
   }
   return parts.join("、")+"行目";
 }
+function orderPreparedForImport(items){
+  return [...items.filter(item => !item.existing),
+          ...items.filter(item => item.existing)];
+}
 function importFailureCategory(error, stage){
   const code = String((error && (error.code || error.message || error.name)) || "").toUpperCase();
-  if (/TOO_MANY_REQUESTS|QUOTA|RESOURCE_EXHAUSTED|RATE_LIMIT|429/.test(code)) return "rate";
+  if (/TOO_MANY_REQUESTS|TOO_MANY_ATTEMPTS|QUOTA|RESOURCE_EXHAUSTED|RATE_LIMIT|429/.test(code)) return "rate";
   if (/PERMISSION_DENIED|PERMISSION-DENIED|UNAUTHENTICATED|UNAVAILABLE|DEADLINE|ABORTED|NETWORK|FAILED TO FETCH|LOAD FAILED|TYPEERROR/.test(code)) return "save";
   if (stage === "save") return "save";
   if (/EMAIL_EXISTS|INVALID_EMAIL|WEAK_PASSWORD|OPERATION_NOT_ALLOWED|USER_DISABLED|INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|VERSION-EXHAUSTED|API_KEY|INVALID_API_KEY/.test(code)) return "account";
@@ -813,15 +817,38 @@ async function identityToolkit(path, email, password){
   }
   return data.localId;
 }
-async function ensureGateAccount(name, pin, nameHash, startVersion){
+async function ensureGateAccount(name, pin, nameHash, startVersion, hasExistingGate){
   for (let version = startVersion; version < startVersion + 10; version++){
     const email = gateEmail(nameHash, version);
     const password = await deriveGatePassword(name, pin, version);
+    // 設定済みの人は、まずログイン確認だけをします。
+    // 変わっていない人の確認で、新規作成の上限を使わないためです。
+    if (hasExistingGate && version === startVersion){
+      try {
+        const uid = await identityToolkit("signInWithPassword", email, password);
+        return { uid, version, created: false };
+      } catch(e) {
+        const code = String(e.code || e.message);
+        if (code.includes("USER_DISABLED")){
+          continue; // 使えない入口は、次の版の入口を作る
+        }
+        if (!code.includes("INVALID_LOGIN_CREDENTIALS") &&
+            !code.includes("INVALID_PASSWORD") &&
+            !code.includes("EMAIL_NOT_FOUND")){
+          throw e;
+        }
+        // アカウントがないか、暗証番号が変わっている場合だけ下で作成を試します。
+        // すでにあって暗証番号だけ違う場合は EMAIL_EXISTS になり、次の版へ進みます。
+      }
+    }
     try {
       const uid = await identityToolkit("signUp", email, password);
       return { uid, version, created: true };
     } catch(e) {
       if (!String(e.code || e.message).includes("EMAIL_EXISTS")) throw e;
+      if (hasExistingGate && version === startVersion){
+        continue; // 暗証番号変更などで合わない場合は、次の版の入口を作る
+      }
     }
     try {
       const uid = await identityToolkit("signInWithPassword", email, password);
@@ -892,12 +919,17 @@ $("importButton").addEventListener("click", async () => {
       }
       prepared.push({ ...row, nameHash, existing });
     }
+    // まだ入口がない人を先に設定し、新規作成の上限を先に使えるようにします。
+    const orderedPrepared = orderPreparedForImport(prepared);
 
     async function processItem(item){
       let stage = "account";
       try {
         const startVersion = item.existing ? (Number(item.existing.version) || 1) : 1;
-        const account = await ensureGateAccount(item.name, item.pin, item.nameHash, startVersion);
+        const account = await ensureGateAccount(
+          item.name, item.pin, item.nameHash, startVersion,
+          Boolean(item.existing || item.accountKnownExisting));
+        item.accountKnownExisting = true;
         stage = "save";
         const oldUid = item.existing && item.existing.uid ? item.existing.uid : null;
         let createdAt = serverTimestamp();
@@ -928,7 +960,7 @@ $("importButton").addEventListener("click", async () => {
     }
 
     const firstFailures = [];
-    await runLimited(prepared, 2, async item => {
+    await runLimited(orderedPrepared, 2, async item => {
       const failure = await processItem(item);
       if (failure) firstFailures.push(failure);
     });
@@ -1012,7 +1044,11 @@ $("importButton").addEventListener("click", async () => {
       resultLines.push("行番号は貼り付けた順番です（見出しの行がある場合は、その行も1行目として数えます）。");
     }
     if (counts.failed){
-      resultLines.push("少し待ってから、同じリストをもう一度貼り付けて設定してみてください。すでに設定できた人は、そのまま残ります。");
+      const hasRateFailure = [...failures, ...disableFailures]
+        .some(f => f.category === "rate");
+      resultLines.push(hasRateFailure
+        ? "短い時間の上限に当たったみたいです。少し待ってから、同じリストをもう一度貼り付けて設定してみてください。まだ設定できていない人を先に設定します。すでに設定できた人は、そのまま残ります。"
+        : "少し待ってから、同じリストをもう一度貼り付けて設定してみてください。まだ設定できていない人を先に設定します。すでに設定できた人は、そのまま残ります。");
     }
     $("importResult").textContent = resultLines.join("\n");
   } catch(e) {
