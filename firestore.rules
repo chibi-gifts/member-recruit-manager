@@ -49,7 +49,7 @@ service cloud.firestore {
     // 管理者・隊長、またはメンバー入口を通った人だけが見られます。
     // 入口の名前・暗証番号そのものは保存しません。
     // 直す・消すのは作った本人（ownerUidが同じ）か管理者だけです。
-    // 4桁の合言葉は画面側の軽い鍵で、ここではハッシュだけを保存します。
+    // カードの守りは入口ログインのownerUidです。pinSalt/pinHashは旧形式との互換用で、任意です。
     function validGate(data) {
       return data.keys().hasOnly(['version', 'uid', 'enabled', 'updatedAt'])
         && data.version is int && data.version >= 1 && data.version <= 1000
@@ -137,9 +137,10 @@ service cloud.firestore {
         && optText(data, 'pointUse') && optText(data, 'pointDream')
         && optText(data, 'pointArual') && optText(data, 'smallGoal')
         && data.ownerUid is string
-        && data.pinSalt is string
-        && data.pinSalt.size() >= 16 && data.pinSalt.size() <= 64
-        && data.pinHash is string && data.pinHash.size() == 64
+        && ((!('pinSalt' in data) && !('pinHash' in data))
+          || (data.pinSalt is string
+            && data.pinSalt.size() >= 16 && data.pinSalt.size() <= 64
+            && data.pinHash is string && data.pinHash.size() == 64))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

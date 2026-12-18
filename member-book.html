@@ -162,7 +162,7 @@
       <button class="btn btn-mint" id="editButton" type="button">✏️ 直す</button>
       <button class="btn btn-soft" id="deleteButton" type="button">🗑 消す</button>
     </div>
-    <p class="subtitle">自分のカードは、作るときに決めた4桁の合言葉で直せます</p>
+    <p class="subtitle">自分のカードは、いつものメンバー名と暗証番号で入っていれば、そのまま直せます</p>
   </div>
 
   <!-- 入力フォーム -->
@@ -173,22 +173,14 @@
     <div id="formMessage"></div>
     <div class="draft-box" id="draftBox">
       <div class="draft-status" id="draftStatus">書きかけは、このスマホに自動で保存されます🌸</div>
-      <p>書きかけはこのスマホ・ブラウザの中だけに保存され、「保存する」を押すまでみんなには見えません。合言葉は保存しません。30日たつと自動で消えます。</p>
+      <p>書きかけはこのスマホ・ブラウザの中だけに保存され、「保存する」を押すまでみんなには見えません。暗証番号は保存しません。30日たつと自動で消えます。</p>
       <button class="btn btn-soft hidden" id="discardDraftButton" type="button">🗑 書きかけを消す</button>
     </div>
     <form id="cardForm" novalidate>
       <div id="formSections"></div>
       <div class="section">
-        <h2>🔑 4桁の合言葉</h2>
-        <div class="field">
-          <label id="pinLabel">4桁の合言葉 <span class="req">（必須）</span></label>
-          <input type="password" id="pinInput" class="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
-        </div>
-        <div class="field">
-          <label>合言葉をもう一度</label>
-          <input type="password" id="pinConfirm" class="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
-        </div>
-        <p class="subtitle" id="pinNote" style="text-align:left;">あとで自分のカードを直すときに使います。忘れない数字にしてね。</p>
+        <h2>🔑 カードを直すとき</h2>
+        <p class="subtitle" style="text-align:left;">いつものメンバー名と暗証番号で入っていれば、別の合言葉なしで自分のカードを直せます。</p>
       </div>
       <button class="btn btn-wide" id="saveButton" type="submit">💗 保存する</button>
     </form>
@@ -244,9 +236,6 @@
   <div class="modal">
     <h2 id="modalTitle"></h2>
     <p id="modalMessage"></p>
-    <div class="field hidden" id="modalPinField">
-      <input type="password" id="modalPin" class="pin-input" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••">
-    </div>
     <div id="modalError"></div>
     <div class="row">
       <button class="btn btn-soft" id="modalCancel" type="button">やめる</button>
@@ -350,19 +339,19 @@ function resizeAllTextareas(){
 }
 function text(value){ return typeof value === "string" ? value.trim() : ""; }
 
-// ---- 合言葉（PIN）は軽い鍵。保存するのは塩+ハッシュだけ。本当の守りはFirestoreルールのownerUid ----
+// ---- カードの守りは入口ログイン（ownerUid）。別の合言葉は使いません ----
+// 今のFirestoreルールが pinSalt / pinHash を必須にしているため、
+// 新しいカードには使わないランダムな値だけを入れて互換性を保ちます。
 function randomSalt(){
   const bytes = new Uint8Array(16); crypto.getRandomValues(bytes);
   return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-async function pinHash(salt, pin){
-  const data = new TextEncoder().encode(salt + ":" + pin);
+async function legacyPinFields(){
+  const salt = randomSalt();
+  const data = new TextEncoder().encode(salt + ":unused");
   const digest = await crypto.subtle.digest("SHA-256", data);
-  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
-}
-async function verifyPin(member, pin){
-  if (!member.pinSalt || !member.pinHash) return false;
-  return (await pinHash(member.pinSalt, pin)) === member.pinHash;
+  const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
+  return { pinSalt: salt, pinHash: hash };
 }
 
 // ---- メンバー入口 ----
@@ -894,7 +883,7 @@ $("importButton").addEventListener("click", async () => {
     (fullSync ? " 貼り付けた中にいない人は、メンバー帳に入れなくなります。" : "");
   const ok = await openModal({
     title: "入口を設定しますか？", message: confirmMessage,
-    okLabel: "設定する", needPin: false
+    okLabel: "設定する"
   });
   if (!ok) return;
 
@@ -1138,17 +1127,14 @@ function openDetail(id){
   showView("detail");
 }
 
-// ---- モーダル（合言葉・確認） ----
+// ---- モーダル（確認） ----
 let modalResolve = null;
-function openModal({ title, message, okLabel, needPin }){
+function openModal({ title, message, okLabel }){
   $("modalTitle").textContent = title;
   $("modalMessage").textContent = message;
   $("modalOk").textContent = okLabel || "OK";
-  $("modalPinField").classList.toggle("hidden", !needPin);
-  $("modalPin").value = "";
   setMessage("modalError", "");
   $("modalBack").classList.remove("hidden");
-  if (needPin) setTimeout(() => $("modalPin").focus(), 50);
   return new Promise(resolve => modalResolve = resolve);
 }
 function closeModal(value){
@@ -1156,46 +1142,31 @@ function closeModal(value){
   if (modalResolve){ modalResolve(value); modalResolve = null; }
 }
 $("modalCancel").addEventListener("click", () => closeModal(null));
-$("modalOk").addEventListener("click", () => {
-  const needPin = !$("modalPinField").classList.contains("hidden");
-  if (needPin && !/^\d{4}$/.test($("modalPin").value)){
-    setMessage("modalError", "4桁の数字を入れてね。"); return;
-  }
-  closeModal(needPin ? $("modalPin").value : true);
-});
+$("modalOk").addEventListener("click", () => closeModal(true));
 
 // 自分のカードかどうか確かめる。
-// 自分のカードは管理者でも4桁の合言葉が必須。
-// 管理者が他人のカードを直す／消すときだけ、合言葉なしでよい（困ったカード対応用）。
+// 入口ログイン（いつものメンバー名と暗証番号）で本人と分かれば、そのまま直せます。
+// 管理者が他人のカードを直す／消すときだけ、確認を出します。
 async function authorizeMember(member, actionLabel){
   await authReady;
   const isOwnCard = !!(auth.currentUser && auth.currentUser.uid === member.ownerUid);
-  if (state.role === "captain" && !isOwnCard){
-    showToast("他の人のカードは直せません🌸"); return false;
+  if (isOwnCard){
+    if (!state.authorized){
+      showToast("このログインでは直せません。ちびさんに相談してね🌸");
+      return false;
+    }
+    return true;
   }
-  if (state.isAdmin && !isOwnCard){
+  if (state.isAdmin){
     const ok = await openModal({
       title: "管理者として" + actionLabel + "ますか？",
-      message: "これは他の人のカードです。管理者として、合言葉なしで" + actionLabel + "ます。",
-      okLabel: "進む", needPin: false
+      message: "これは他の人のカードです。管理者として" + actionLabel + "ます。",
+      okLabel: "進む"
     });
     return !!ok;
   }
-  const pin = await openModal({
-    title: "🔑 合言葉を入れてね",
-    message: "自分のカードを" + actionLabel + "には、作るときに決めた4桁の合言葉が必要です。",
-    okLabel: "進む", needPin: true
-  });
-  if (pin === null) return false;
-  if (!(await verifyPin(member, pin))){
-    showToast("合言葉が違うみたいです🥺"); return false;
-  }
-  // 合言葉が合っていても、作ったときと違うスマホ／ブラウザだとルールで止まります
-  if (!auth.currentUser || auth.currentUser.uid !== member.ownerUid){
-    showToast("このログインでは直せません。ちびさんに相談してね🌸");
-    return false;
-  }
-  return true;
+  showToast("他の人のカードは直せません🌸");
+  return false;
 }
 
 // ---- 書きかけの自動保存（このスマホ・ブラウザの中だけ） ----
@@ -1307,7 +1278,7 @@ function saveDraftNow(){
   }
   const savedAt = Date.now();
   try {
-    // 合言葉・暗証番号・パスワードはここに入れません。カードの回答だけです。
+    // 暗証番号・パスワードはここに入れません。カードの回答だけです。
     storage.setItem(state.draftKey, JSON.stringify({ v: 1, savedAt, answers }));
     updateDraftUi("書きかけをこのスマホに保存しました🌸（" + formatDraftTime(savedAt) + "）", true);
   } catch(e) {
@@ -1358,12 +1329,11 @@ $("discardDraftButton").addEventListener("click", async () => {
     message: state.editingId
       ? "書きかけを消して、保存されているカードの内容に戻します。"
       : "書きかけを消して、空の入力に戻します。",
-    okLabel: "消す", needPin: false
+    okLabel: "消す"
   });
   if (!ok) return;
   clearCurrentDraft();
   applyDraftAnswers(state.draftOriginal || {});
-  $("pinInput").value = ""; $("pinConfirm").value = "";
   updateDraftUi("書きかけを消しました🌸", false);
   showToast("書きかけを消しました🌸");
 });
@@ -1411,14 +1381,11 @@ function fillForm(member){
   for (const [key] of ALL_FIELDS){
     $("f_" + key).value = member ? text(member[key]) : "";
   }
-  $("pinInput").value = ""; $("pinConfirm").value = "";
   setMessage("formMessage", "");
 }
 function openCreateForm(){
   state.editingId = null;
   $("formTitle").textContent = "自分のカードを作る";
-  $("pinLabel").textContent = "4桁の合言葉 （必須）";
-  $("pinNote").textContent = "あとで自分のカードを直すときに使います。忘れない数字にしてね。";
   fillForm(null);
   prepareDraft(null);
   showView("form");
@@ -1426,8 +1393,6 @@ function openCreateForm(){
 function openEditForm(member){
   state.editingId = member.id;
   $("formTitle").textContent = "カードを直す";
-  $("pinLabel").textContent = "新しい合言葉 （変えたいときだけ）";
-  $("pinNote").textContent = "空欄のままなら、今の合言葉のままです。";
   fillForm(member);
   prepareDraft(member.id);
   showView("form");
@@ -1441,27 +1406,16 @@ $("cardForm").addEventListener("submit", async event => {
   if (!answers.name){
     setMessage("formMessage", "呼び名を入れてね🌸"); $("f_name").focus(); return;
   }
-  const pin = $("pinInput").value, pin2 = $("pinConfirm").value;
   const isCreate = !state.editingId;
-  if (isCreate || pin || pin2){
-    if (!/^\d{4}$/.test(pin)){
-      setMessage("formMessage", "合言葉は4桁の数字にしてね🔑"); $("pinInput").focus(); return;
-    }
-    if (pin !== pin2){
-      setMessage("formMessage", "合言葉が2つとも同じか、確かめてね🔑"); $("pinConfirm").focus(); return;
-    }
-  }
   const saveButton = $("saveButton");
   saveButton.disabled = true; saveButton.textContent = "保存しています…";
   try {
     const user = await ensureSignedIn();
     if (isCreate){
-      const salt = randomSalt();
       await addDoc(collection(db, "memberBook"), {
         ...answers,
         ownerUid: user.uid,
-        pinSalt: salt,
-        pinHash: await pinHash(salt, pin),
+        ...(await legacyPinFields()),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -1471,10 +1425,8 @@ $("cardForm").addEventListener("submit", async event => {
     } else {
       const member = state.members.find(m => m.id === state.editingId);
       const data = { ...answers, updatedAt: serverTimestamp() };
-      if (pin){
-        const salt = randomSalt();
-        data.pinSalt = salt;
-        data.pinHash = await pinHash(salt, pin);
+      if (!member || !member.pinSalt || !member.pinHash){
+        Object.assign(data, await legacyPinFields());
       }
       await updateDoc(doc(db, "memberBook", state.editingId), data);
       clearCurrentDraft();
@@ -1516,7 +1468,7 @@ $("deleteButton").addEventListener("click", async () => {
   const ok = await openModal({
     title: "カードを消しますか？",
     message: "「" + (text(member.name) || "このカード") + "」のカードを消します。元に戻せません。",
-    okLabel: "消す", needPin: false
+    okLabel: "消す"
   });
   if (!ok) return;
   try {
