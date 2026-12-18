@@ -88,6 +88,7 @@
     padding:22px 18px; margin:18px 0; box-shadow:0 4px 0 var(--pink-soft);}
   .gate-card h2{font-size:20px; text-align:center; margin:0 0 8px; color:var(--pink-deep);}
   .gate-note{font-size:13px; color:var(--sub); line-height:1.7; margin:10px 0;}
+  #rosterPreview,#importResult{white-space:pre-line; overflow-wrap:anywhere;}
   .small-link{display:block; margin:16px auto 0; background:none; border:none; color:var(--sub);
     font-family:inherit; font-size:13px; text-decoration:underline; cursor:pointer; padding:8px;}
   .top-actions{display:flex; justify-content:flex-end; gap:8px; margin:8px 0 0;}
@@ -528,6 +529,40 @@ async function deriveGatePassword(normalizedName, pin, version){
     { name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, key, 256);
   return bytesToBase64Url(new Uint8Array(bits)) + "!Aa1";
 }
+
+function formatRowNumbers(rows){
+  const sorted = [...new Set(rows)].sort((a,b)=>a-b);
+  if (!sorted.length) return "";
+  const parts=[]; let start=sorted[0], prev=sorted[0];
+  for (let i=1;i<=sorted.length;i++){
+    const n=sorted[i];
+    if (n===prev+1){ prev=n; continue; }
+    parts.push(start===prev ? String(start) : start+"〜"+prev);
+    start=prev=n;
+  }
+  return parts.join("、")+"行目";
+}
+function importFailureCategory(error, stage){
+  const code = String((error && (error.code || error.message || error.name)) || "").toUpperCase();
+  if (/TOO_MANY_REQUESTS|QUOTA|RESOURCE_EXHAUSTED|RATE_LIMIT|429/.test(code)) return "rate";
+  if (/PERMISSION_DENIED|PERMISSION-DENIED|UNAUTHENTICATED|UNAVAILABLE|DEADLINE|ABORTED|NETWORK|FAILED TO FETCH|LOAD FAILED|TYPEERROR/.test(code)) return "save";
+  if (stage === "save") return "save";
+  if (/EMAIL_EXISTS|INVALID_EMAIL|WEAK_PASSWORD|OPERATION_NOT_ALLOWED|USER_DISABLED|INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND|VERSION-EXHAUSTED|API_KEY|INVALID_API_KEY/.test(code)) return "account";
+  if (stage === "account") return "account";
+  return "other";
+}
+function importFailureReasonText(failures){
+  const labels = {
+    rate: "短い時間に試しすぎたため止められた",
+    account: "入口のログインを作れなかった",
+    save: "保存の許可・通信で止まった",
+    other: "その他の理由"
+  };
+  const counts = {};
+  for (const f of failures) counts[f.category] = (counts[f.category] || 0) + 1;
+  return Object.keys(labels).filter(k=>counts[k])
+    .map(k=>labels[k]+"："+counts[k]+"人").join("／");
+}
 // GATE_PURE_END
 
 // 既にログインしている管理者・隊長さん、または入口を通ったメンバーだけが中を見られます。
@@ -714,8 +749,6 @@ function rosterPreviewText(parsed){
   if (!parsed.rows.length && !parsed.invalidRows.length && !parsed.duplicateRows.length){
     return "まだ貼り付けられていません。";
   }
-  const firstRows = rows => rows.slice(0, 5).join("、") +
-    (rows.length > 5 ? "…など" : "") + "行目";
   const parts = ["設定できる人：" + parsed.rows.length + "人"];
   if (parsed.shape && parsed.shape.lines){
     parts.push("読み取った行：" + parsed.shape.lines + "行");
@@ -723,14 +756,17 @@ function rosterPreviewText(parsed){
   if (parsed.headerSkipped) parts.push("見出しの行は除きました");
   if (parsed.duplicateRows.length){
     parts.push("同じ名前の重なり：" + parsed.duplicateRows.length + "行（" +
-      firstRows(parsed.duplicateRows) + "）");
+      formatRowNumbers(parsed.duplicateRows) + "）");
   }
   if (parsed.invalidRows.length){
     parts.push("確認が必要な行：" + parsed.invalidRows.length + "行（" +
-      firstRows(parsed.invalidRows) + "）");
+      formatRowNumbers(parsed.invalidRows) + "）");
     parts.push("1行に名前と暗証番号があるか確かめてね");
   }
-  return parts.join("　");
+  if (parsed.duplicateRows.length || parsed.invalidRows.length){
+    parts.push("行番号は貼り付けた順番です（見出しの行がある場合は、その行も1行目として数えます）");
+  }
+  return parts.join("\n");
 }
 function clearRoster(){
   $("rosterInput").value = "";
@@ -808,8 +844,10 @@ $("importButton").addEventListener("click", async () => {
     return;
   }
   const confirmMessage = parsed.rows.length + "人分の入口を設定します。" +
-    (parsed.invalidRows.length ? " 確認が必要な" + parsed.invalidRows.length + "行は除きます。" : "") +
-    (parsed.duplicateRows.length ? " 重なった" + parsed.duplicateRows.length + "行は除きます。" : "") +
+    (parsed.invalidRows.length ? " 確認が必要な" + parsed.invalidRows.length +
+      "行（" + formatRowNumbers(parsed.invalidRows) + "）は除きます。" : "") +
+    (parsed.duplicateRows.length ? " 重なった" + parsed.duplicateRows.length +
+      "行（" + formatRowNumbers(parsed.duplicateRows) + "）は除きます。" : "") +
     (fullSync ? " 貼り付けた中にいない人は、メンバー帳に入れなくなります。" : "");
   const ok = await openModal({
     title: "入口を設定しますか？", message: confirmMessage,
@@ -820,6 +858,8 @@ $("importButton").addEventListener("click", async () => {
   const button = $("importButton");
   button.disabled = true; button.textContent = "設定しています…";
   const counts = { added: 0, updated: 0, unchanged: 0, disabled: 0, failed: 0 };
+  let failures = [];
+  let disableFailures = [];
   try {
     const existingGates = new Map();
     if (fullSync){
@@ -836,10 +876,13 @@ $("importButton").addEventListener("click", async () => {
       }
       prepared.push({ ...row, nameHash, existing });
     }
-    await runLimited(prepared, 4, async item => {
+
+    async function processItem(item){
+      let stage = "account";
       try {
         const startVersion = item.existing ? (Number(item.existing.version) || 1) : 1;
         const account = await ensureGateAccount(item.name, item.pin, item.nameHash, startVersion);
+        stage = "save";
         const oldUid = item.existing && item.existing.uid ? item.existing.uid : null;
         let createdAt = serverTimestamp();
         const accessSnap = await getDoc(doc(db, "memberBookAccess", account.uid));
@@ -861,14 +904,39 @@ $("importButton").addEventListener("click", async () => {
         else if (oldUid !== account.uid || Number(item.existing.version) !== account.version ||
                  item.existing.enabled !== true) counts.updated++;
         else counts.unchanged++;
+        return null;
       } catch(e) {
-        counts.failed++;
+        return { item, rowNumber: item.rowNumber,
+                 category: importFailureCategory(e, stage) };
       }
+    }
+
+    const firstFailures = [];
+    await runLimited(prepared, 2, async item => {
+      const failure = await processItem(item);
+      if (failure) firstFailures.push(failure);
     });
+    failures = firstFailures;
+    if (firstFailures.length){
+      button.textContent = "できなかった分をもう一度試しています…";
+      const needsLongWait = firstFailures.some(f => f.category === "rate");
+      const needsWait = firstFailures.some(f => f.category === "save");
+      await wait(needsLongWait ? 5000 : needsWait ? 2000 : 1000);
+      failures = [];
+      for (const failure of firstFailures){
+        if (failure.category === "rate") await wait(2000);
+        else if (failure.category === "save") await wait(700);
+        else await wait(300);
+        const retryFailure = await processItem(failure.item);
+        if (retryFailure) failures.push(retryFailure);
+      }
+    }
+
     if (fullSync){
       const included = new Set(prepared.map(item => item.nameHash));
-      for (const [nameHash, gate] of existingGates){
-        if (included.has(nameHash) || gate.enabled !== true) continue;
+      const toDisable = [...existingGates].filter(([nameHash, gate]) =>
+        !included.has(nameHash) && gate.enabled === true);
+      async function disableGate([nameHash, gate]){
         try {
           await setDoc(doc(db, "memberBookGate", nameHash), {
             version: Number(gate.version) || 1, uid: gate.uid || "",
@@ -876,16 +944,61 @@ $("importButton").addEventListener("click", async () => {
           });
           if (gate.uid) await deleteDoc(doc(db, "memberBookAccess", gate.uid));
           counts.disabled++;
+          return null;
         } catch(e) {
-          counts.failed++;
+          return { gateEntry: [nameHash, gate],
+                   category: importFailureCategory(e, "save") };
         }
       }
+      disableFailures = [];
+      for (const entry of toDisable){
+        const failure = await disableGate(entry);
+        if (failure) disableFailures.push(failure);
+      }
+      if (disableFailures.length){
+        await wait(disableFailures.some(f => f.category === "rate") ? 5000 : 2000);
+        const retryFailures = [];
+        for (const failure of disableFailures){
+          await wait(failure.category === "rate" ? 2000 : 700);
+          const retryFailure = await disableGate(failure.gateEntry);
+          if (retryFailure) retryFailures.push(retryFailure);
+        }
+        disableFailures = retryFailures;
+      }
     }
-    $("importResult").textContent =
-      "終わりました🌸 追加 " + counts.added + "人／更新 " + counts.updated +
-      "人／そのまま " + counts.unchanged + "人／入れなくした人 " + counts.disabled +
-      "人／できなかった人 " + counts.failed + "人" +
-      (counts.failed ? "。できなかった分は、もう一度貼り付けて設定してみてください。" : "");
+
+    counts.failed = failures.length + disableFailures.length;
+    const resultLines = [
+      "終わりました🌸",
+      "追加 " + counts.added + "人／更新 " + counts.updated +
+        "人／そのまま " + counts.unchanged + "人／入れなくした人 " +
+        counts.disabled + "人／できなかった人 " + counts.failed + "人"
+    ];
+    if (parsed.invalidRows.length){
+      resultLines.push("読み取れなかった行：" + parsed.invalidRows.length +
+        "行（" + formatRowNumbers(parsed.invalidRows) + "）");
+    }
+    if (parsed.duplicateRows.length){
+      resultLines.push("同じ名前で除いた行：" + parsed.duplicateRows.length +
+        "行（" + formatRowNumbers(parsed.duplicateRows) + "）");
+    }
+    if (failures.length){
+      resultLines.push("設定できなかった行：" +
+        formatRowNumbers(failures.map(f => f.rowNumber)));
+      resultLines.push("理由：" + importFailureReasonText(failures));
+    }
+    if (disableFailures.length){
+      resultLines.push("入れなくする処理ができなかった人：" +
+        disableFailures.length + "人（理由：" +
+        importFailureReasonText(disableFailures) + "）");
+    }
+    if (parsed.invalidRows.length || parsed.duplicateRows.length || failures.length){
+      resultLines.push("行番号は貼り付けた順番です（見出しの行がある場合は、その行も1行目として数えます）。");
+    }
+    if (counts.failed){
+      resultLines.push("少し待ってから、同じリストをもう一度貼り付けて設定してみてください。すでに設定できた人は、そのまま残ります。");
+    }
+    $("importResult").textContent = resultLines.join("\n");
   } catch(e) {
     setMessage("importMessage", "設定できませんでした。少し待ってから、もう一度試してみてね。");
   } finally {
