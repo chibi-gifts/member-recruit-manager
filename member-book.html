@@ -84,14 +84,56 @@
     opacity:0; pointer-events:none; transition:.25s; z-index:60; max-width:90vw; text-align:center;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .back{margin:6px 0 0;}
+  .gate-card{background:var(--card); border:2px solid var(--pink-soft); border-radius:24px;
+    padding:22px 18px; margin:18px 0; box-shadow:0 4px 0 var(--pink-soft);}
+  .gate-card h2{font-size:20px; text-align:center; margin:0 0 8px; color:var(--pink-deep);}
+  .gate-note{font-size:13px; color:var(--sub); line-height:1.7; margin:10px 0;}
+  .small-link{display:block; margin:16px auto 0; background:none; border:none; color:var(--sub);
+    font-family:inherit; font-size:13px; text-decoration:underline; cursor:pointer; padding:8px;}
+  .top-actions{display:flex; justify-content:flex-end; gap:8px; margin:8px 0 0;}
+  .top-actions .btn{padding:9px 14px; font-size:13px;}
+  textarea.masked{-webkit-text-security:disc;}
+  #rosterInput{min-height:150px; overflow:auto; resize:vertical; font-size:14px;}
+  .check-row{display:flex; gap:10px; align-items:flex-start; background:#fff7e8;
+    border:2px solid #f3ddae; border-radius:16px; padding:12px 14px; margin:14px 0;
+    font-size:14px; line-height:1.6;}
+  .check-row input{width:22px; height:22px; flex:0 0 auto; margin-top:2px;}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <!-- ホーム -->
-  <div id="viewHome">
+  <!-- 入口 -->
+  <div id="viewGate">
     <h1>💗 メンバー帳 💗</h1>
     <p class="subtitle">みんなのことを、もっと知ろう♩</p>
+    <div class="gate-card">
+      <h2>🔑 メンバー入口</h2>
+      <p class="gate-note">チームで使っているメンバー名と暗証番号を入れてね。一度入れたスマホでは、次からそのまま開けます。</p>
+      <div id="gateMessage"></div>
+      <form id="gateForm" novalidate>
+        <div class="field">
+          <label for="gateName">メンバー名</label>
+          <input type="text" id="gateName" autocomplete="username" placeholder="メンバー名">
+        </div>
+        <div class="field">
+          <label for="gatePin">暗証番号</label>
+          <input type="password" id="gatePin" autocomplete="current-password" placeholder="暗証番号">
+        </div>
+        <button class="btn btn-wide" id="gateButton" type="submit">💗 入る</button>
+      </form>
+      <p class="gate-note" id="gateStatus">確認しています…</p>
+    </div>
+    <button class="small-link" id="gateAdminButton" type="button">管理者用</button>
+  </div>
+
+  <!-- ホーム -->
+  <div id="viewHome" class="hidden">
+    <h1>💗 メンバー帳 💗</h1>
+    <p class="subtitle">みんなのことを、もっと知ろう♩</p>
+    <div class="top-actions">
+      <button class="btn btn-soft hidden" id="adminButton" type="button">管理者用</button>
+      <button class="btn btn-soft" id="logoutButton" type="button">ログアウト</button>
+    </div>
     <p class="count" id="memberCount"></p>
     <div class="toolbar">
       <button class="btn btn-wide" id="createButton" type="button">✏️ 自分のカードを作る</button>
@@ -140,6 +182,50 @@
       <button class="btn btn-wide" id="saveButton" type="submit">💗 保存する</button>
     </form>
   </div>
+  <!-- 管理者用 -->
+  <div id="viewAdmin" class="hidden">
+    <button class="btn btn-soft back" id="adminBack" type="button">‹ 戻る</button>
+    <h1 style="font-size:24px;">管理者用</h1>
+    <div id="adminLoginBox" class="gate-card hidden">
+      <h2>🔑 管理者ログイン</h2>
+      <div id="adminLoginMessage"></div>
+      <form id="adminLoginForm" novalidate>
+        <div class="field">
+          <label for="adminEmail">メールアドレス</label>
+          <input type="text" id="adminEmail" autocomplete="username" placeholder="管理者のメールアドレス">
+        </div>
+        <div class="field">
+          <label for="adminPassword">パスワード</label>
+          <input type="password" id="adminPassword" autocomplete="current-password" placeholder="パスワード">
+        </div>
+        <button class="btn btn-wide" id="adminLoginButton" type="submit">ログイン</button>
+      </form>
+    </div>
+    <div id="adminImportBox" class="hidden">
+      <div class="section">
+        <h2>🌸 メンバー入口の一括設定</h2>
+        <p class="gate-note">隊長さんから受け取った「メンバー名」と「暗証番号」の2列を、スプレッドシートからコピーして、そのまま下へ貼り付けてください。見出しの行があっても大丈夫です。</p>
+        <p class="gate-note">貼り付けた内容は画面に表示せず、人数だけ確認します。設定が終わると自動で消えます。リストは、むーやLINEのノート、GitHubへ送らないでください。終わったら手元のコピーも消してくださいね。</p>
+        <p class="gate-note">暗証番号が「0123」のように0から始まる場合、スプレッドシートで先頭の0が消えていないか確かめてください。</p>
+        <div id="importMessage"></div>
+        <div class="field">
+          <label for="rosterInput">メンバー名と暗証番号（2列）</label>
+          <textarea id="rosterInput" class="masked" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここへ貼り付けてください"></textarea>
+        </div>
+        <div class="row">
+          <button class="btn btn-soft" id="toggleRosterButton" type="button">貼り付け内容を表示</button>
+          <button class="btn btn-soft" id="clearRosterButton" type="button">消す</button>
+        </div>
+        <p class="gate-note" id="rosterPreview">まだ貼り付けられていません。</p>
+        <label class="check-row">
+          <input type="checkbox" id="fullSyncInput">
+          <span><strong>貼り付けた人を全員として合わせる</strong><br>チェックすると、貼り付けた中にいない人はメンバー帳に入れなくなります。チェックしないと、貼り付けた人の追加・更新だけをします。</span>
+        </label>
+        <button class="btn btn-wide" id="importButton" type="button">💗 入口を設定する</button>
+        <p class="gate-note" id="importResult"></p>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="modalBack" class="modal-back hidden">
@@ -160,8 +246,8 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp }
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -215,7 +301,8 @@ const ALL_FIELDS = SECTIONS.flatMap(s => s.fields);
 const FIELD_LABEL = Object.fromEntries(ALL_FIELDS.map(f => [f[0], f[1]]));
 
 const $ = id => document.getElementById(id);
-const state = { user: null, isAdmin: false, members: [], loaded: false, loadError: false,
+const state = { user: null, role: null, isAdmin: false, authorized: false, authChecked: false,
+                members: [], loaded: false, loadError: false,
                 detailId: null, editingId: null, query: "" };
 let toastTimer = null;
 
@@ -231,9 +318,11 @@ function setMessage(id, message, type){
   div.textContent = message; box.appendChild(div);
 }
 function showView(name){
+  $("viewGate").classList.toggle("hidden", name !== "gate");
   $("viewHome").classList.toggle("hidden", name !== "home");
   $("viewDetail").classList.toggle("hidden", name !== "detail");
   $("viewForm").classList.toggle("hidden", name !== "form");
+  $("viewAdmin").classList.toggle("hidden", name !== "admin");
   window.scrollTo(0, 0);
   // フォームを開いた直後も、既存の長い文章が全部見えるよう高さを合わせる
   if (name === "form") requestAnimationFrame(resizeAllTextareas);
@@ -263,29 +352,443 @@ async function verifyPin(member, pin){
   return (await pinHash(member.pinSalt, pin)) === member.pinHash;
 }
 
-// ---- 認証 ----
-// 既にメールでログインしている人（ちびさん・隊長さん）のセッションはそのまま使う。
-// 匿名ログインは、カードを作る／直すときだけ行う（見るだけの人はログイン不要）。
+// ---- メンバー入口 ----
+// GATE_PURE_START
+function normalizeName(value){
+  return String(value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+function normalizePin(value){
+  return String(value ?? "").normalize("NFKC").replace(/[\s-]/g, "");
+}
+function splitCsvLine(line){
+  const cells = []; let cell = "", quoted = false;
+  for (let i = 0; i < line.length; i++){
+    const ch = line[i];
+    if (quoted){
+      if (ch === '"' && line[i + 1] === '"'){ cell += '"'; i++; }
+      else if (ch === '"'){ quoted = false; }
+      else cell += ch;
+    } else if (ch === '"'){ quoted = true; }
+    else if (ch === ","){ cells.push(cell); cell = ""; }
+    else cell += ch;
+  }
+  cells.push(cell);
+  return cells;
+}
+function parseRoster(input){
+  const rows = [], invalidRows = [], duplicateRows = [];
+  const seen = new Set();
+  let headerSkipped = false;
+  const lines = String(input ?? "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+  lines.forEach((line, index) => {
+    const rowNumber = index + 1;
+    if (!line.trim()) return;
+    const cells = line.includes("\t") ? line.split("\t") : splitCsvLine(line);
+    const rawName = (cells[0] ?? "").trim();
+    const rawPin = (cells[1] ?? "").trim();
+    const joined = (rawName + " " + rawPin).normalize("NFKC").toLowerCase();
+    const looksHeader = /(メンバー名|名前|暗証番号|番号|pin|name)/i.test(joined)
+      && !/^[0-9a-z]{4,16}$/i.test(normalizePin(rawPin));
+    if (!headerSkipped && rows.length === 0 && invalidRows.length === 0 && looksHeader){
+      headerSkipped = true; return;
+    }
+    const name = normalizeName(rawName);
+    const pin = normalizePin(rawPin);
+    if (cells.length < 2 || !name || name.length > 100 || !/^[0-9A-Za-z]{4,16}$/.test(pin)){
+      invalidRows.push(rowNumber); return;
+    }
+    if (seen.has(name)){ duplicateRows.push(rowNumber); return; }
+    seen.add(name);
+    rows.push({ name, pin, rowNumber });
+  });
+  return { rows, invalidRows, duplicateRows, headerSkipped };
+}
+function bytesToHex(bytes){
+  return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function bytesToBase64Url(bytes){
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function sha256Hex(value){
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return bytesToHex(new Uint8Array(digest));
+}
+async function gateNameHash(normalizedName){
+  return sha256Hex("member-book-gate-v1:name:" + normalizedName);
+}
+function gateEmail(nameHash, version){
+  return "mb-" + nameHash.slice(0, 40) + "-v" + version + "@member-book.local";
+}
+async function deriveGatePassword(normalizedName, pin, version){
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const salt = new TextEncoder().encode(
+    "member-book-gate-v1:password:" + version + ":" + normalizedName);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: 600000 }, key, 256);
+  return bytesToBase64Url(new Uint8Array(bits)) + "!Aa1";
+}
+// GATE_PURE_END
+
+// 既にログインしている管理者・隊長さん、または入口を通ったメンバーだけが中を見られます。
+// カードの読み込みは、入口を通ったあとにだけ始めます。
 let authReadyResolve;
 const authReady = new Promise(r => authReadyResolve = r);
 let firstAuth = true;
-onAuthStateChanged(auth, async user => {
-  state.user = user;
-  state.isAdmin = false;
-  if (user && !user.isAnonymous){
-    try {
-      const snap = await getDoc(doc(db, "roles", user.uid));
-      state.isAdmin = snap.exists() && snap.data().role === "admin";
-    } catch(e) { state.isAdmin = false; }
+let authCheckToken = 0;
+let unsubscribeCards = null;
+
+function stopCardSubscription(){
+  if (unsubscribeCards){ unsubscribeCards(); unsubscribeCards = null; }
+  state.members = []; state.loaded = false; state.loadError = false;
+}
+function startCardSubscription(){
+  if (unsubscribeCards) return;
+  state.loaded = false; state.loadError = false;
+  unsubscribeCards = onSnapshot(collection(db, "memberBook"), snapshot => {
+    state.members = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+    state.members.sort((a, b) => {
+      const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+      const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+      return tb - ta;
+    });
+    state.loaded = true; state.loadError = false;
+    renderList();
+    if (!$("viewDetail").classList.contains("hidden") && state.detailId &&
+        state.members.some(m => m.id === state.detailId)){
+      openDetail(state.detailId);
+    }
+  }, error => {
+    console.error(error);
+    state.loaded = true; state.loadError = true;
+    renderList();
+  });
+}
+function updateAuthUi(){
+  $("adminButton").classList.toggle("hidden", !state.isAdmin);
+  $("adminLoginBox").classList.toggle("hidden", state.isAdmin);
+  $("adminImportBox").classList.toggle("hidden", !state.isAdmin);
+  if (!state.authChecked){
+    $("gateStatus").textContent = "確認しています…";
+  } else if (state.authorized){
+    $("gateStatus").textContent = "";
+  } else {
+    $("gateStatus").textContent = "メンバー名と暗証番号を入れてください。";
   }
+}
+async function refreshAuthorization(user){
+  const token = ++authCheckToken;
+  state.user = user;
+  state.role = null; state.isAdmin = false; state.authorized = false;
+  if (user && user.isAnonymous){
+    // 以前の匿名ログインでは中を見られません。
+    try { await signOut(auth); } catch(e) { /* そのまま入口を表示 */ }
+    if (token !== authCheckToken) return false;
+    state.user = null; state.authChecked = true;
+    stopCardSubscription(); updateAuthUi(); showView("gate");
+    return false;
+  }
+  if (user){
+    try {
+      const roleSnap = await getDoc(doc(db, "roles", user.uid));
+      if (token !== authCheckToken) return false;
+      if (roleSnap.exists()) state.role = roleSnap.data().role || null;
+      state.isAdmin = state.role === "admin";
+      if (state.role === "admin" || state.role === "captain"){
+        state.authorized = true;
+      } else {
+        const accessSnap = await getDoc(doc(db, "memberBookAccess", user.uid));
+        if (token !== authCheckToken) return false;
+        state.authorized = accessSnap.exists() && accessSnap.data().enabled === true;
+      }
+    } catch(e) {
+      if (token !== authCheckToken) return false;
+      state.authorized = false;
+    }
+  }
+  if (token !== authCheckToken) return false;
+  state.authChecked = true;
+  updateAuthUi();
+  if (state.authorized){
+    startCardSubscription();
+    if ($("viewGate").classList.contains("hidden") === false ||
+        $("viewAdmin").classList.contains("hidden") === false && !state.isAdmin){
+      showView("home");
+    }
+    renderList();
+  } else {
+    stopCardSubscription();
+    if ($("viewAdmin").classList.contains("hidden")){
+      showView("gate");
+    }
+  }
+  return state.authorized;
+}
+onAuthStateChanged(auth, async user => {
+  await refreshAuthorization(user);
   if (firstAuth){ firstAuth = false; authReadyResolve(); }
 });
 async function ensureSignedIn(){
   await authReady;
-  if (auth.currentUser) return auth.currentUser;
-  const cred = await signInAnonymously(auth);
-  return cred.user;
+  if (state.authorized && auth.currentUser) return auth.currentUser;
+  showView("gate");
+  throw new Error("not-authorized");
 }
+function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+$("gateForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const name = normalizeName($("gateName").value);
+  const pin = normalizePin($("gatePin").value);
+  const button = $("gateButton");
+  setMessage("gateMessage", "");
+  if (!name || !pin){
+    setMessage("gateMessage", "メンバー名と暗証番号を入れてね。"); return;
+  }
+  button.disabled = true; button.textContent = "確認しています…";
+  try {
+    const nameHash = await gateNameHash(name);
+    const gateSnap = await getDoc(doc(db, "memberBookGate", nameHash));
+    if (!gateSnap.exists() || gateSnap.data().enabled !== true){
+      throw new Error("invalid-login");
+    }
+    const version = Number(gateSnap.data().version) || 1;
+    const password = await deriveGatePassword(name, pin, version);
+    await signInWithEmailAndPassword(auth, gateEmail(nameHash, version), password);
+    const ok = await refreshAuthorization(auth.currentUser);
+    if (!ok){
+      await signOut(auth);
+      throw new Error("invalid-login");
+    }
+    $("gatePin").value = "";
+    showView("home");
+  } catch(e) {
+    await wait(900);
+    setMessage("gateMessage", "メンバー名か暗証番号が違うみたいです。もう一度確かめてね。");
+  } finally {
+    button.disabled = false; button.textContent = "💗 入る";
+  }
+});
+$("logoutButton").addEventListener("click", async () => {
+  stopCardSubscription();
+  try { await signOut(auth); } catch(e) { /* 入口へ戻す */ }
+  state.authorized = false; state.isAdmin = false; state.role = null; state.user = null;
+  updateAuthUi(); showView("gate");
+});
+function openAdminView(){
+  updateAuthUi();
+  showView("admin");
+}
+$("gateAdminButton").addEventListener("click", openAdminView);
+$("adminButton").addEventListener("click", openAdminView);
+$("adminBack").addEventListener("click", () => {
+  showView(state.authorized ? "home" : "gate");
+});
+$("adminLoginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("adminLoginButton");
+  setMessage("adminLoginMessage", "");
+  button.disabled = true; button.textContent = "ログインしています…";
+  try {
+    await signInWithEmailAndPassword(auth, $("adminEmail").value.trim(), $("adminPassword").value);
+    $("adminPassword").value = "";
+    await refreshAuthorization(auth.currentUser);
+    if (!state.isAdmin){
+      setMessage("adminLoginMessage", "このログインでは管理者用画面を使えません。");
+      await signOut(auth);
+      showView("admin");
+    } else {
+      updateAuthUi(); showView("admin");
+    }
+  } catch(e) {
+    await wait(700);
+    setMessage("adminLoginMessage", "ログインできませんでした。もう一度確かめてね。");
+  } finally {
+    button.disabled = false; button.textContent = "ログイン";
+  }
+});
+
+// ---- 管理者用：メンバー入口の一括設定 ----
+// 貼り付けた名前・暗証番号は、保存も表示もログ出力もしません。
+function rosterPreviewText(parsed){
+  if (!parsed.rows.length && !parsed.invalidRows.length && !parsed.duplicateRows.length){
+    return "まだ貼り付けられていません。";
+  }
+  const parts = ["設定できる人：" + parsed.rows.length + "人"];
+  if (parsed.headerSkipped) parts.push("見出しの行は除きました");
+  if (parsed.duplicateRows.length){
+    parts.push("同じ名前の重なり：" + parsed.duplicateRows.length + "行（" +
+      parsed.duplicateRows.join("、") + "行目）");
+  }
+  if (parsed.invalidRows.length){
+    parts.push("確認が必要な行：" + parsed.invalidRows.length + "行（" +
+      parsed.invalidRows.join("、") + "行目）");
+  }
+  return parts.join("　");
+}
+function clearRoster(){
+  $("rosterInput").value = "";
+  $("rosterInput").classList.add("masked");
+  $("toggleRosterButton").textContent = "貼り付け内容を表示";
+  $("rosterPreview").textContent = rosterPreviewText(parseRoster(""));
+}
+$("rosterInput").addEventListener("input", () => {
+  $("rosterPreview").textContent = rosterPreviewText(parseRoster($("rosterInput").value));
+});
+$("toggleRosterButton").addEventListener("click", () => {
+  const input = $("rosterInput");
+  const masked = input.classList.toggle("masked");
+  $("toggleRosterButton").textContent = masked ? "貼り付け内容を表示" : "貼り付け内容を隠す";
+});
+$("clearRosterButton").addEventListener("click", clearRoster);
+
+async function identityToolkit(path, email, password){
+  const response = await fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:" + path +
+      "?key=" + encodeURIComponent(firebaseConfig.apiKey),
+    { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, returnSecureToken: false }) });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok){
+    const code = data && data.error && data.error.message ? data.error.message : "UNKNOWN";
+    const error = new Error(code); error.code = code; throw error;
+  }
+  return data.localId;
+}
+async function ensureGateAccount(name, pin, nameHash, startVersion){
+  for (let version = startVersion; version < startVersion + 10; version++){
+    const email = gateEmail(nameHash, version);
+    const password = await deriveGatePassword(name, pin, version);
+    try {
+      const uid = await identityToolkit("signUp", email, password);
+      return { uid, version, created: true };
+    } catch(e) {
+      if (!String(e.code || e.message).includes("EMAIL_EXISTS")) throw e;
+    }
+    try {
+      const uid = await identityToolkit("signInWithPassword", email, password);
+      return { uid, version, created: false };
+    } catch(e) {
+      const code = String(e.code || e.message);
+      if (code.includes("INVALID_LOGIN_CREDENTIALS") || code.includes("INVALID_PASSWORD") ||
+          code.includes("EMAIL_NOT_FOUND") || code.includes("USER_DISABLED")){
+        continue; // 暗証番号変更などで合わない場合は、次の版の入口を作る
+      }
+      throw e;
+    }
+  }
+  throw new Error("version-exhausted");
+}
+async function runLimited(items, limit, worker){
+  let index = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (index < items.length){
+      const current = items[index++];
+      await worker(current);
+    }
+  });
+  await Promise.all(runners);
+}
+$("importButton").addEventListener("click", async () => {
+  if (!state.isAdmin){
+    setMessage("importMessage", "管理者でログインしてから設定してください。"); return;
+  }
+  const parsed = parseRoster($("rosterInput").value);
+  const fullSync = $("fullSyncInput").checked;
+  setMessage("importMessage", "");
+  $("importResult").textContent = "";
+  if (!parsed.rows.length){
+    setMessage("importMessage", "設定できる行がありません。2列で貼り付けられているか確かめてね。");
+    return;
+  }
+  const confirmMessage = parsed.rows.length + "人分の入口を設定します。" +
+    (parsed.invalidRows.length ? " 確認が必要な" + parsed.invalidRows.length + "行は除きます。" : "") +
+    (parsed.duplicateRows.length ? " 重なった" + parsed.duplicateRows.length + "行は除きます。" : "") +
+    (fullSync ? " 貼り付けた中にいない人は、メンバー帳に入れなくなります。" : "");
+  const ok = await openModal({
+    title: "入口を設定しますか？", message: confirmMessage,
+    okLabel: "設定する", needPin: false
+  });
+  if (!ok) return;
+
+  const button = $("importButton");
+  button.disabled = true; button.textContent = "設定しています…";
+  const counts = { added: 0, updated: 0, unchanged: 0, disabled: 0, failed: 0 };
+  try {
+    const existingGates = new Map();
+    if (fullSync){
+      const snap = await getDocs(collection(db, "memberBookGate"));
+      snap.forEach(d => existingGates.set(d.id, d.data()));
+    }
+    const prepared = [];
+    for (const row of parsed.rows){
+      const nameHash = await gateNameHash(row.name);
+      let existing = existingGates.get(nameHash) || null;
+      if (!fullSync){
+        const snap = await getDoc(doc(db, "memberBookGate", nameHash));
+        existing = snap.exists() ? snap.data() : null;
+      }
+      prepared.push({ ...row, nameHash, existing });
+    }
+    await runLimited(prepared, 4, async item => {
+      try {
+        const startVersion = item.existing ? (Number(item.existing.version) || 1) : 1;
+        const account = await ensureGateAccount(item.name, item.pin, item.nameHash, startVersion);
+        const oldUid = item.existing && item.existing.uid ? item.existing.uid : null;
+        let createdAt = serverTimestamp();
+        const accessSnap = await getDoc(doc(db, "memberBookAccess", account.uid));
+        if (accessSnap.exists() && accessSnap.data().createdAt){
+          createdAt = accessSnap.data().createdAt;
+        }
+        await setDoc(doc(db, "memberBookAccess", account.uid), {
+          nameHash: item.nameHash, version: account.version, enabled: true,
+          createdAt, updatedAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "memberBookGate", item.nameHash), {
+          version: account.version, uid: account.uid, enabled: true,
+          updatedAt: serverTimestamp()
+        });
+        if (oldUid && oldUid !== account.uid){
+          await deleteDoc(doc(db, "memberBookAccess", oldUid));
+        }
+        if (!item.existing) counts.added++;
+        else if (oldUid !== account.uid || Number(item.existing.version) !== account.version ||
+                 item.existing.enabled !== true) counts.updated++;
+        else counts.unchanged++;
+      } catch(e) {
+        counts.failed++;
+      }
+    });
+    if (fullSync){
+      const included = new Set(prepared.map(item => item.nameHash));
+      for (const [nameHash, gate] of existingGates){
+        if (included.has(nameHash) || gate.enabled !== true) continue;
+        try {
+          await setDoc(doc(db, "memberBookGate", nameHash), {
+            version: Number(gate.version) || 1, uid: gate.uid || "",
+            enabled: false, updatedAt: serverTimestamp()
+          });
+          if (gate.uid) await deleteDoc(doc(db, "memberBookAccess", gate.uid));
+          counts.disabled++;
+        } catch(e) {
+          counts.failed++;
+        }
+      }
+    }
+    $("importResult").textContent =
+      "終わりました🌸 追加 " + counts.added + "人／更新 " + counts.updated +
+      "人／そのまま " + counts.unchanged + "人／入れなくした人 " + counts.disabled +
+      "人／できなかった人 " + counts.failed + "人" +
+      (counts.failed ? "。できなかった分は、もう一度貼り付けて設定してみてください。" : "");
+  } catch(e) {
+    setMessage("importMessage", "設定できませんでした。少し待ってから、もう一度試してみてね。");
+  } finally {
+    clearRoster();
+    button.disabled = false; button.textContent = "💗 入口を設定する";
+  }
+});
 
 // ---- 一覧 ----
 function memberMatches(member, query){
@@ -398,6 +901,9 @@ $("modalOk").addEventListener("click", () => {
 async function authorizeMember(member, actionLabel){
   await authReady;
   const isOwnCard = !!(auth.currentUser && auth.currentUser.uid === member.ownerUid);
+  if (state.role === "captain" && !isOwnCard){
+    showToast("他の人のカードは直せません🌸"); return false;
+  }
   if (state.isAdmin && !isOwnCard){
     const ok = await openModal({
       title: "管理者として" + actionLabel + "ますか？",
@@ -417,7 +923,7 @@ async function authorizeMember(member, actionLabel){
   }
   // 合言葉が合っていても、作ったときと違うスマホ／ブラウザだとルールで止まります
   if (!auth.currentUser || auth.currentUser.uid !== member.ownerUid){
-    showToast("このスマホからは直せません。ちびさんに相談してね🌸");
+    showToast("このログインでは直せません。ちびさんに相談してね🌸");
     return false;
   }
   return true;
@@ -578,28 +1084,10 @@ $("deleteButton").addEventListener("click", async () => {
   }
 });
 
-// ---- データ読み込み（見るだけならログイン不要） ----
+// ---- 初期表示（カードは入口を通ったあとに読み込む） ----
 buildForm();
-renderList();
-onSnapshot(collection(db, "memberBook"), snapshot => {
-  state.members = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-  state.members.sort((a, b) => {
-    const ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
-    const tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
-    return tb - ta;
-  });
-  state.loaded = true; state.loadError = false;
-  renderList();
-  // 詳細を開いている最中に更新されたら表示も合わせる（フォーム入力中は触らない）
-  if (!$("viewDetail").classList.contains("hidden") && state.detailId &&
-      state.members.some(m => m.id === state.detailId)){
-    openDetail(state.detailId);
-  }
-}, error => {
-  console.error(error);
-  state.loaded = true; state.loadError = true;
-  renderList();
-});
+updateAuthUi();
+showView("gate");
 </script>
 </body>
 </html>

@@ -46,9 +46,69 @@ service cloud.firestore {
     }
 
     // メンバー帳（member-book.html）
-    // 見るのは誰でもOK。作るのはログインした人（匿名ログイン含む）だけ。
-    // 直す・消すのは作った本人（ownerUidが同じ）か管理者だけ。
-    // 4桁の合言葉は画面側の軽い鍵で、ここではハッシュだけを保存する。
+    // 管理者・隊長、またはメンバー入口を通った人だけが見られます。
+    // 入口の名前・暗証番号そのものは保存しません。
+    // 直す・消すのは作った本人（ownerUidが同じ）か管理者だけです。
+    // 4桁の合言葉は画面側の軽い鍵で、ここではハッシュだけを保存します。
+    function validGate(data) {
+      return data.keys().hasOnly(['version', 'uid', 'enabled', 'updatedAt'])
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.uid is string && data.uid.size() <= 128
+        && data.enabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function validAccess(data) {
+      return data.keys().hasOnly(['nameHash', 'version', 'enabled', 'createdAt', 'updatedAt'])
+        && data.nameHash is string && data.nameHash.size() == 64
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function accessPath() {
+      return /databases/$(database)/documents/memberBookAccess/$(request.auth.uid);
+    }
+
+    function gateAllows(access, gate) {
+      return gate.enabled == true
+        && gate.uid == request.auth.uid
+        && gate.version == access.version;
+    }
+
+    function accessAllows(access) {
+      let gatePath = /databases/$(database)/documents/memberBookGate/$(access.nameHash);
+      return access.enabled == true
+        && exists(gatePath)
+        && gateAllows(access, get(gatePath).data);
+    }
+
+    function hasMemberAccess() {
+      return signedIn()
+        && exists(accessPath())
+        && accessAllows(get(accessPath()).data);
+    }
+
+    function canUseMemberBook() {
+      return canView() || hasMemberAccess();
+    }
+
+    // 名前を元に戻せない形にしたIDで、入口の版と有効かどうかだけを確認します。
+    match /memberBookGate/{nameHash} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && validGate(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /memberBookAccess/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && validAccess(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     function optText(data, key) {
       return !(key in data) || (data[key] is string && data[key].size() <= 500);
     }
@@ -85,17 +145,17 @@ service cloud.firestore {
     }
 
     match /memberBook/{cardId} {
-      allow read: if true;
-      allow create: if signedIn()
+      allow read: if canUseMemberBook();
+      allow create: if canUseMemberBook()
         && request.resource.data.ownerUid == request.auth.uid
         && validMemberBook(request.resource.data);
       allow update: if (isAdmin()
-          || (signedIn() && resource.data.ownerUid == request.auth.uid))
+          || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid))
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt
         && validMemberBook(request.resource.data);
       allow delete: if isAdmin()
-        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+        || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid);
     }
 
     match /{document=**} {
