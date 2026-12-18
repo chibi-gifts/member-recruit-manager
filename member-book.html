@@ -180,7 +180,7 @@
       <div id="formSections"></div>
       <div class="section">
         <h2>🔑 カードを直すとき</h2>
-        <p class="subtitle" style="text-align:left;">いつものメンバー名と暗証番号で入っていれば、別の合言葉なしで自分のカードを直せます。</p>
+        <p class="subtitle" style="text-align:left;">いつものメンバー名と暗証番号で入っていれば、別の暗証番号なしで自分のカードを直せます。</p>
       </div>
       <button class="btn btn-wide" id="saveButton" type="submit">💗 保存する</button>
     </form>
@@ -339,7 +339,7 @@ function resizeAllTextareas(){
 }
 function text(value){ return typeof value === "string" ? value.trim() : ""; }
 
-// ---- カードの守りは入口ログイン（ownerUid）。別の合言葉は使いません ----
+// ---- カードの守りは入口ログイン（ownerUid）。別の暗証番号は使いません ----
 // 今のFirestoreルールが pinSalt / pinHash を必須にしているため、
 // 新しいカードには使わないランダムな値だけを入れて互換性を保ちます。
 function randomSalt(){
