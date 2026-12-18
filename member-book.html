@@ -60,6 +60,11 @@
   .field label{display:block; font-weight:700; font-size:14px; margin:0 0 6px;}
   .opt{color:var(--sub); font-weight:400; font-size:12px;}
   .req{color:var(--pink-deep); font-size:12px;}
+  .draft-box{background:#fff7fa; border:2px dashed var(--pink-soft); border-radius:18px;
+    padding:12px 14px; margin:12px 0; color:#8a5a70; font-size:13px; line-height:1.6;}
+  .draft-box .draft-status{color:var(--pink-deep); font-weight:700;}
+  .draft-box p{margin:4px 0 0;}
+  .draft-box .btn{margin-top:10px; padding:9px 16px; font-size:14px;}
   .privacy{background:#fff7e8; border:2px solid #f3ddae; border-radius:18px;
     padding:13px 15px; font-size:13px; line-height:1.7; margin:14px 0;}
   .qa{margin:0 0 13px; overflow-wrap:anywhere;}
@@ -166,6 +171,11 @@
     <h1 id="formTitle" style="font-size:24px;">自分のカードを作る</h1>
     <div class="privacy">🌸 本名・住んでいる場所・年齢・お仕事・SNSのIDなど、個人が特定されるものは書かないでね。呼び名はオプで呼ばれている名前でOK。書きたくない質問は空欄で大丈夫です。</div>
     <div id="formMessage"></div>
+    <div class="draft-box" id="draftBox">
+      <div class="draft-status" id="draftStatus">書きかけは、このスマホに自動で保存されます🌸</div>
+      <p>書きかけはこのスマホ・ブラウザの中だけに保存され、「保存する」を押すまでみんなには見えません。合言葉は保存しません。30日たつと自動で消えます。</p>
+      <button class="btn btn-soft hidden" id="discardDraftButton" type="button">🗑 書きかけを消す</button>
+    </div>
     <form id="cardForm" novalidate>
       <div id="formSections"></div>
       <div class="section">
@@ -304,7 +314,8 @@ const FIELD_LABEL = Object.fromEntries(ALL_FIELDS.map(f => [f[0], f[1]]));
 const $ = id => document.getElementById(id);
 const state = { user: null, role: null, isAdmin: false, authorized: false, authChecked: false,
                 members: [], loaded: false, loadError: false,
-                detailId: null, editingId: null, query: "" };
+                detailId: null, editingId: null, query: "",
+                draftKey: null, draftOriginal: null, draftTimer: null };
 let toastTimer = null;
 
 function showToast(message){
@@ -1146,6 +1157,176 @@ async function authorizeMember(member, actionLabel){
   return true;
 }
 
+// ---- 書きかけの自動保存（このスマホ・ブラウザの中だけ） ----
+// DRAFT_PURE_START
+const DRAFT_PREFIX = "memberBookDraft:v1:";
+const DRAFT_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+function draftStorageKey(uid, editingId){
+  if (!uid) return null;
+  return DRAFT_PREFIX + encodeURIComponent(String(uid)) + ":" +
+    (editingId ? "card:" + encodeURIComponent(String(editingId)) : "new");
+}
+function sanitizeDraftAnswers(input, fields){
+  const clean = {};
+  if (!input || typeof input !== "object") return clean;
+  for (const [key, , type, extra] of fields){
+    const value = typeof input[key] === "string" ? input[key] : "";
+    if (type === "select"){
+      clean[key] = Array.isArray(extra) && extra.includes(value) ? value : "";
+    } else {
+      clean[key] = value.slice(0, key === "name" ? 50 : 500);
+    }
+  }
+  return clean;
+}
+function parseDraft(raw, now, fields){
+  if (!raw) return null;
+  let data;
+  try { data = JSON.parse(raw); } catch(e) { return { expired: true }; }
+  if (!data || data.v !== 1 || !Number.isFinite(data.savedAt) ||
+      !data.answers || typeof data.answers !== "object"){
+    return { expired: true };
+  }
+  if (now - data.savedAt > DRAFT_MAX_AGE_MS || data.savedAt > now + 24 * 60 * 60 * 1000){
+    return { expired: true };
+  }
+  return { savedAt: data.savedAt, answers: sanitizeDraftAnswers(data.answers, fields) };
+}
+function draftAnswersEqual(a, b, fields){
+  return fields.every(([key]) => String((a && a[key]) || "") === String((b && b[key]) || ""));
+}
+// DRAFT_PURE_END
+function draftStorage(){
+  try {
+    const storage = window.localStorage;
+    const testKey = DRAFT_PREFIX + "__test__";
+    storage.setItem(testKey, "1");
+    storage.removeItem(testKey);
+    return storage;
+  } catch(e) { return null; }
+}
+function collectDraftAnswers(){
+  const answers = {};
+  for (const [key] of ALL_FIELDS){
+    const el = $("f_" + key);
+    answers[key] = el ? String(el.value || "") : "";
+  }
+  return sanitizeDraftAnswers(answers, ALL_FIELDS);
+}
+function applyDraftAnswers(answers){
+  const clean = sanitizeDraftAnswers(answers, ALL_FIELDS);
+  for (const [key] of ALL_FIELDS) $("f_" + key).value = clean[key] || "";
+  requestAnimationFrame(resizeAllTextareas);
+}
+function formatDraftTime(savedAt){
+  try {
+    return new Intl.DateTimeFormat("ja-JP", {
+      month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit"
+    }).format(new Date(savedAt));
+  } catch(e) { return ""; }
+}
+function updateDraftUi(message, hasDraft){
+  $("draftStatus").textContent = message;
+  $("discardDraftButton").classList.toggle("hidden", !hasDraft);
+}
+function removeDraft(key){
+  const storage = draftStorage();
+  if (!storage || !key) return;
+  try { storage.removeItem(key); } catch(e) {}
+}
+function cleanupExpiredDrafts(){
+  const storage = draftStorage();
+  if (!storage) return;
+  try {
+    const keys = [];
+    for (let i = 0; i < storage.length; i++){
+      const key = storage.key(i);
+      if (key && key.startsWith(DRAFT_PREFIX)) keys.push(key);
+    }
+    for (const key of keys){
+      if (parseDraft(storage.getItem(key), Date.now(), ALL_FIELDS)?.expired){
+        storage.removeItem(key);
+      }
+    }
+  } catch(e) {}
+}
+function saveDraftNow(){
+  if (!state.draftKey || $("viewForm").classList.contains("hidden")) return;
+  const answers = collectDraftAnswers();
+  const isBlank = ALL_FIELDS.every(([key]) => !answers[key].trim());
+  if (isBlank || draftAnswersEqual(answers, state.draftOriginal, ALL_FIELDS)){
+    removeDraft(state.draftKey);
+    updateDraftUi("書きかけは、このスマホに自動で保存されます🌸", false);
+    return;
+  }
+  const storage = draftStorage();
+  if (!storage){
+    updateDraftUi("このブラウザでは書きかけを保存できませんでした🥺", false);
+    return;
+  }
+  const savedAt = Date.now();
+  try {
+    // 合言葉・暗証番号・パスワードはここに入れません。カードの回答だけです。
+    storage.setItem(state.draftKey, JSON.stringify({ v: 1, savedAt, answers }));
+    updateDraftUi("書きかけをこのスマホに保存しました🌸（" + formatDraftTime(savedAt) + "）", true);
+  } catch(e) {
+    updateDraftUi("書きかけを保存できませんでした🥺", false);
+  }
+}
+function scheduleDraftSave(){
+  clearTimeout(state.draftTimer);
+  state.draftTimer = setTimeout(saveDraftNow, 400);
+}
+function prepareDraft(editingId){
+  cleanupExpiredDrafts();
+  state.draftKey = draftStorageKey(auth.currentUser && auth.currentUser.uid, editingId);
+  state.draftOriginal = collectDraftAnswers();
+  updateDraftUi("書きかけは、このスマホに自動で保存されます🌸", false);
+  if (!state.draftKey) return;
+  const storage = draftStorage();
+  if (!storage){
+    updateDraftUi("このブラウザでは書きかけを保存できませんでした🥺", false);
+    return;
+  }
+  let draft = null;
+  try { draft = parseDraft(storage.getItem(state.draftKey), Date.now(), ALL_FIELDS); }
+  catch(e) { draft = { expired: true }; }
+  if (!draft) return;
+  if (draft.expired || draftAnswersEqual(draft.answers, state.draftOriginal, ALL_FIELDS)){
+    removeDraft(state.draftKey);
+    return;
+  }
+  applyDraftAnswers(draft.answers);
+  updateDraftUi("前回の書きかけを戻しました🌸（" + formatDraftTime(draft.savedAt) +
+    "に保存）まだみんなには見えていません。", true);
+}
+function clearCurrentDraft(){
+  clearTimeout(state.draftTimer);
+  removeDraft(state.draftKey);
+  updateDraftUi("書きかけは、このスマホに自動で保存されます🌸", false);
+}
+$("formSections").addEventListener("input", scheduleDraftSave);
+$("formSections").addEventListener("change", scheduleDraftSave);
+window.addEventListener("pagehide", saveDraftNow);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveDraftNow();
+});
+$("discardDraftButton").addEventListener("click", async () => {
+  const ok = await openModal({
+    title: "書きかけを消しますか？",
+    message: state.editingId
+      ? "書きかけを消して、保存されているカードの内容に戻します。"
+      : "書きかけを消して、空の入力に戻します。",
+    okLabel: "消す", needPin: false
+  });
+  if (!ok) return;
+  clearCurrentDraft();
+  applyDraftAnswers(state.draftOriginal || {});
+  $("pinInput").value = ""; $("pinConfirm").value = "";
+  updateDraftUi("書きかけを消しました🌸", false);
+  showToast("書きかけを消しました🌸");
+});
+
 // ---- フォーム ----
 function buildForm(){
   const box = $("formSections"); box.textContent = "";
@@ -1198,6 +1379,7 @@ function openCreateForm(){
   $("pinLabel").textContent = "4桁の合言葉 （必須）";
   $("pinNote").textContent = "あとで自分のカードを直すときに使います。忘れない数字にしてね。";
   fillForm(null);
+  prepareDraft(null);
   showView("form");
 }
 function openEditForm(member){
@@ -1206,11 +1388,13 @@ function openEditForm(member){
   $("pinLabel").textContent = "新しい合言葉 （変えたいときだけ）";
   $("pinNote").textContent = "空欄のままなら、今の合言葉のままです。";
   fillForm(member);
+  prepareDraft(member.id);
   showView("form");
 }
 
 $("cardForm").addEventListener("submit", async event => {
   event.preventDefault();
+  saveDraftNow();
   const answers = {};
   for (const [key] of ALL_FIELDS) answers[key] = text($("f_" + key).value);
   if (!answers.name){
@@ -1240,6 +1424,7 @@ $("cardForm").addEventListener("submit", async event => {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      clearCurrentDraft();
       showToast("カードを作りました💗");
       showView("home");
     } else {
@@ -1251,6 +1436,7 @@ $("cardForm").addEventListener("submit", async event => {
         data.pinHash = await pinHash(salt, pin);
       }
       await updateDoc(doc(db, "memberBook", state.editingId), data);
+      clearCurrentDraft();
       showToast("直しました💗");
       if (member) openDetail(member.id); else showView("home");
     }
@@ -1274,6 +1460,7 @@ $("searchInput").addEventListener("input", event => {
 });
 $("detailBack").addEventListener("click", () => showView("home"));
 $("formBack").addEventListener("click", () => {
+  saveDraftNow();
   if (state.editingId) openDetail(state.editingId); else showView("home");
 });
 $("editButton").addEventListener("click", async () => {
@@ -1293,6 +1480,7 @@ $("deleteButton").addEventListener("click", async () => {
   if (!ok) return;
   try {
     await deleteDoc(doc(db, "memberBook", member.id));
+    removeDraft(draftStorageKey(auth.currentUser && auth.currentUser.uid, member.id));
     showToast("消しました🌸");
     showView("home");
   } catch(e) {
