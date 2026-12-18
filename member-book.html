@@ -204,7 +204,7 @@
     <div id="adminImportBox" class="hidden">
       <div class="section">
         <h2>🌸 メンバー入口の一括設定</h2>
-        <p class="gate-note">隊長さんから受け取った「メンバー名」と「暗証番号」の2列を、スプレッドシートからコピーして、そのまま下へ貼り付けてください。見出しの行があっても大丈夫です。</p>
+        <p class="gate-note">隊長さんから受け取った「メンバー名」と「暗証番号」を、そのまま下へ貼り付けてください。区切りはタブ・空白・カンマなどでも大丈夫で、暗証番号に記号が入っていてもOKです。見出しの行があっても大丈夫です。</p>
         <p class="gate-note">貼り付けた内容は画面に表示せず、人数だけ確認します。設定が終わると自動で消えます。リストは、むーやLINEのノート、GitHubへ送らないでください。終わったら手元のコピーも消してくださいね。</p>
         <p class="gate-note">暗証番号が「0123」のように0から始まる場合、スプレッドシートで先頭の0が消えていないか確かめてください。</p>
         <div id="importMessage"></div>
@@ -357,51 +357,149 @@ async function verifyPin(member, pin){
 function normalizeName(value){
   return String(value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
 }
-function normalizePin(value){
-  return String(value ?? "").normalize("NFKC").replace(/[\s-]/g, "");
+function stripWrappers(value){
+  let text = String(value ?? "").normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+  let changed = true;
+  while (changed && text.length >= 2){
+    changed = false;
+    const pairs = [["\"", "\""], ["'", "'"], ["「", "」"], ["『", "』"],
+      ["【", "】"], ["[", "]"], ["(", ")"], ["（", "）"], ["<", ">"]];
+    for (const [open, close] of pairs){
+      if (text.startsWith(open) && text.endsWith(close)){
+        text = text.slice(open.length, -close.length).trim();
+        changed = true;
+      }
+    }
+  }
+  return text;
 }
-function splitCsvLine(line){
-  const cells = []; let cell = "", quoted = false;
-  for (let i = 0; i < line.length; i++){
-    const ch = line[i];
+function normalizePin(value){
+  // Import and member login must canonicalize in exactly the same way.
+  // Keep meaningful symbols such as - _ . @ # ! ?; remove only whitespace,
+  // zero-width characters, and surrounding quotes/brackets/separators.
+  let pin = stripWrappers(value).replace(/\s+/g, "");
+  pin = pin.replace(/^[,;:|/\\、]+/, "").replace(/[,;:|/\\、]+$/, "");
+  return stripWrappers(pin).replace(/\s+/g, "");
+}
+function isPlausiblePin(value){
+  const pin = normalizePin(value);
+  return pin.length >= 3 && pin.length <= 32
+    && /[A-Za-z0-9]/.test(pin)
+    && /^[A-Za-z0-9._@#!?+\-*]+$/.test(pin);
+}
+function isPinLike(value){
+  const pin = normalizePin(value);
+  return isPlausiblePin(pin)
+    && (/\d/.test(pin) || (/[A-Za-z]/.test(pin) && /[._@#!?+\-*]/.test(pin)));
+}
+function splitDelimitedLine(line){
+  const delimiters = new Set(["\t", ",", ";", "|", "、", ":", "：", "/", "／"]);
+  const cells = [];
+  let cell = "", quoted = false, sawDelimiter = false;
+  const text = String(line ?? "").normalize("NFKC");
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
     if (quoted){
-      if (ch === '"' && line[i + 1] === '"'){ cell += '"'; i++; }
-      else if (ch === '"'){ quoted = false; }
+      if (ch === "\"" && text[i + 1] === "\""){ cell += "\""; i++; }
+      else if (ch === "\""){ quoted = false; }
       else cell += ch;
-    } else if (ch === '"'){ quoted = true; }
-    else if (ch === ","){ cells.push(cell); cell = ""; }
-    else cell += ch;
+    } else if (ch === "\"" && cell.trim() === ""){
+      quoted = true;
+      cell = "";
+    } else if (delimiters.has(ch)){
+      cells.push(cell);
+      cell = "";
+      sawDelimiter = true;
+    } else {
+      cell += ch;
+    }
   }
   cells.push(cell);
-  return cells;
+  return { cells, sawDelimiter };
+}
+function cleanNamePart(value){
+  return stripWrappers(value).replace(/\s+/g, " ").trim();
+}
+function parseRosterLine(line){
+  const { cells: rawCells, sawDelimiter } = splitDelimitedLine(line);
+  const cells = rawCells.map(cleanNamePart).filter(Boolean);
+  if (sawDelimiter && cells.length >= 2){
+    if (cells.length === 2){
+      if (isPlausiblePin(cells[1])){
+        return { name: cells[0], pin: normalizePin(cells[1]), shape: "delimited" };
+      }
+      if (isPinLike(cells[0]) && !isPlausiblePin(cells[1])){
+        return { name: cells[1], pin: normalizePin(cells[0]), shape: "delimited" };
+      }
+      return null;
+    }
+    let pinIndex = -1;
+    for (let i = cells.length - 1; i >= 0; i--){
+      if (isPinLike(cells[i])){ pinIndex = i; break; }
+    }
+    if (pinIndex < 0) return null;
+    const name = cells.filter((_, i) => i !== pinIndex).join(" ");
+    if (!name) return null;
+    return { name, pin: normalizePin(cells[pinIndex]), shape: "delimited" };
+  }
+
+  const normalizedLine = stripWrappers(line).replace(/[\u00A0\u3000]/g, " ");
+  const tokens = normalizedLine.split(/\s+/).map(cleanNamePart).filter(Boolean);
+  if (tokens.length >= 2){
+    const last = tokens[tokens.length - 1];
+    if (isPlausiblePin(last)){
+      return { name: tokens.slice(0, -1).join(" "), pin: normalizePin(last), shape: "whitespace" };
+    }
+    if (isPinLike(tokens[0])){
+      return { name: tokens.slice(1).join(" "), pin: normalizePin(tokens[0]), shape: "whitespace" };
+    }
+    return null;
+  }
+
+  return null;
 }
 function parseRoster(input){
   const rows = [], invalidRows = [], duplicateRows = [];
   const seen = new Set();
+  const shape = { lines: 0, delimited: 0, whitespace: 0 };
   let headerSkipped = false;
+  let sawNonEmptyLine = false;
   const lines = String(input ?? "").replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
   lines.forEach((line, index) => {
     const rowNumber = index + 1;
     if (!line.trim()) return;
-    const cells = line.includes("\t") ? line.split("\t") : splitCsvLine(line);
-    const rawName = (cells[0] ?? "").trim();
-    const rawPin = (cells[1] ?? "").trim();
-    const joined = (rawName + " " + rawPin).normalize("NFKC").toLowerCase();
-    const looksHeader = /(メンバー名|名前|暗証番号|番号|pin|name)/i.test(joined)
-      && !/^[0-9a-z]{4,16}$/i.test(normalizePin(rawPin));
-    if (!headerSkipped && rows.length === 0 && invalidRows.length === 0 && looksHeader){
-      headerSkipped = true; return;
+    shape.lines++;
+    const parsedLine = parseRosterLine(line);
+    if (!sawNonEmptyLine){
+      sawNonEmptyLine = true;
+      const joined = line.normalize("NFKC").toLowerCase();
+      const headerWords = new Set(["メンバー名", "名前", "暗証番号", "番号", "pin", "name"]);
+      const looksHeader = joined.split(/[\s\t,;|、:：\/／]+/)
+        .some(word => headerWords.has(word));
+      const looksHeaderPair = /(メンバー名|名前|name)/i.test(joined)
+        && /(暗証番号|番号|pin)/i.test(joined);
+      if ((looksHeader && !parsedLine) || looksHeaderPair){
+        headerSkipped = true;
+        return;
+      }
     }
-    const name = normalizeName(rawName);
-    const pin = normalizePin(rawPin);
-    if (cells.length < 2 || !name || name.length > 100 || !/^[0-9A-Za-z]{4,16}$/.test(pin)){
-      invalidRows.push(rowNumber); return;
+    if (!parsedLine){
+      invalidRows.push(rowNumber);
+      return;
     }
+    const name = normalizeName(parsedLine.name);
+    const pin = normalizePin(parsedLine.pin);
+    if (!name || name.length > 100 || !isPlausiblePin(pin)){
+      invalidRows.push(rowNumber);
+      return;
+    }
+    shape[parsedLine.shape]++;
     if (seen.has(name)){ duplicateRows.push(rowNumber); return; }
     seen.add(name);
     rows.push({ name, pin, rowNumber });
   });
-  return { rows, invalidRows, duplicateRows, headerSkipped };
+  return { rows, invalidRows, duplicateRows, headerSkipped, shape };
 }
 function bytesToHex(bytes){
   return [...bytes].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -616,15 +714,21 @@ function rosterPreviewText(parsed){
   if (!parsed.rows.length && !parsed.invalidRows.length && !parsed.duplicateRows.length){
     return "まだ貼り付けられていません。";
   }
+  const firstRows = rows => rows.slice(0, 5).join("、") +
+    (rows.length > 5 ? "…など" : "") + "行目";
   const parts = ["設定できる人：" + parsed.rows.length + "人"];
+  if (parsed.shape && parsed.shape.lines){
+    parts.push("読み取った行：" + parsed.shape.lines + "行");
+  }
   if (parsed.headerSkipped) parts.push("見出しの行は除きました");
   if (parsed.duplicateRows.length){
     parts.push("同じ名前の重なり：" + parsed.duplicateRows.length + "行（" +
-      parsed.duplicateRows.join("、") + "行目）");
+      firstRows(parsed.duplicateRows) + "）");
   }
   if (parsed.invalidRows.length){
     parts.push("確認が必要な行：" + parsed.invalidRows.length + "行（" +
-      parsed.invalidRows.join("、") + "行目）");
+      firstRows(parsed.invalidRows) + "）");
+    parts.push("1行に名前と暗証番号があるか確かめてね");
   }
   return parts.join("　");
 }
