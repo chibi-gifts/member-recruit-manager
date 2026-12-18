@@ -129,7 +129,7 @@
       </form>
       <p class="gate-note" id="gateStatus">確認しています…</p>
     </div>
-    <button class="small-link" id="gateAdminButton" type="button">管理者用</button>
+    <button class="small-link" id="gateAdminButton" type="button">管理者・隊長用</button>
   </div>
 
   <!-- ホーム -->
@@ -193,17 +193,18 @@
       <button class="btn btn-wide" id="saveButton" type="submit">💗 保存する</button>
     </form>
   </div>
-  <!-- 管理者用 -->
+  <!-- 管理者・隊長用 -->
   <div id="viewAdmin" class="hidden">
     <button class="btn btn-soft back" id="adminBack" type="button">‹ 戻る</button>
-    <h1 style="font-size:24px;">管理者用</h1>
+    <h1 style="font-size:24px;">管理者・隊長用</h1>
     <div id="adminLoginBox" class="gate-card hidden">
-      <h2>🔑 管理者ログイン</h2>
+      <h2>🔑 管理者・隊長ログイン</h2>
+      <p class="gate-note">管理者さん・隊長さんは、いつものログインIDとパスワードで入ってください。</p>
       <div id="adminLoginMessage"></div>
       <form id="adminLoginForm" novalidate>
         <div class="field">
-          <label for="adminEmail">メールアドレス</label>
-          <input type="text" id="adminEmail" autocomplete="username" placeholder="管理者のメールアドレス">
+          <label for="adminEmail">ログインID（メールアドレス）</label>
+          <input type="text" id="adminEmail" autocomplete="username" placeholder="管理者・隊長用のログインID">
         </div>
         <div class="field">
           <label for="adminPassword">パスワード</label>
@@ -612,7 +613,7 @@ function startCardSubscription(){
 }
 function updateAuthUi(){
   $("adminButton").classList.toggle("hidden", !state.isAdmin);
-  $("adminLoginBox").classList.toggle("hidden", state.isAdmin);
+  $("adminLoginBox").classList.toggle("hidden", state.authorized);
   $("adminImportBox").classList.toggle("hidden", !state.isAdmin);
   if (!state.authChecked){
     $("gateStatus").textContent = "確認しています…";
@@ -739,11 +740,15 @@ $("adminLoginForm").addEventListener("submit", async event => {
     await signInWithEmailAndPassword(auth, $("adminEmail").value.trim(), $("adminPassword").value);
     $("adminPassword").value = "";
     await refreshAuthorization(auth.currentUser);
-    if (!state.isAdmin){
-      setMessage("adminLoginMessage", "このログインでは管理者用画面を使えません。");
-      await signOut(auth);
-      showView("admin");
+    if (state.isAdmin){
+      updateAuthUi(); showView("admin");
+    } else if (state.authorized){
+      // 隊長さん（や入口設定済みの人）は、そのままメンバー帳へ入ります。
+      // 一括設定などの管理者用道具は表示しません。
+      updateAuthUi(); showView("home");
     } else {
+      setMessage("adminLoginMessage", "このログインではメンバー帳に入れません。ログインIDとパスワードを確かめてね。");
+      await signOut(auth);
       updateAuthUi(); showView("admin");
     }
   } catch(e) {
