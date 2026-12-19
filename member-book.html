@@ -417,7 +417,7 @@ function updateCreateButton(){
   const button = $("createButton");
   if (!button) return;
   button.textContent = ownCard()
-    ? "✏️ 自分のカードを修正する"
+    ? "👀 自分のカードを確認する"
     : "✏️ 自分のカードを作る";
 }
 const cardClaimAttempted = new Set();
@@ -1623,7 +1623,7 @@ $("cardForm").addEventListener("submit", async event => {
   } catch(e) {
     console.error(e);
     setMessage("formMessage", isCreate
-      ? "保存できませんでした。すでに自分のカードがある場合は、修正ボタンから直してね。少し待ってから、もう一度試してみてね。"
+      ? "保存できませんでした。すでに自分のカードがある場合は、「自分のカードを確認する」ボタンから直してね。少し待ってから、もう一度試してみてね。"
       : "保存できませんでした。少し待ってから、もう一度試してみてね。");
   } finally {
     saveButton.disabled = false; saveButton.textContent = "💗 保存する";
@@ -1633,7 +1633,7 @@ $("cardForm").addEventListener("submit", async event => {
 // ---- ボタン ----
 $("createButton").addEventListener("click", () => {
   const existing = ownCard();
-  if (existing) openEditForm(existing);
+  if (existing) openDetail(existing.id);
   else openCreateForm();
 });
 $("randomButton").addEventListener("click", () => {
