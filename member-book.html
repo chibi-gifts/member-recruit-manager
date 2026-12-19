@@ -178,7 +178,7 @@
   <div id="viewForm" class="hidden">
     <button class="btn btn-soft back" id="formBack" type="button">‹ 戻る</button>
     <h1 id="formTitle" style="font-size:24px;">自分のカードを作る</h1>
-    <div class="privacy">🌸 本名・住んでいる場所・年齢・お仕事・SNSのIDなど、個人が特定されるものは書かないでね。呼び名はオプで呼ばれている名前でOK。ログイン名は、呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。書きたくない質問は空欄で大丈夫です。</div>
+    <div class="privacy">🌸 本名・住んでいる場所・年齢・お仕事・SNSのIDなど、個人が特定されるものは書かないでね。呼び名はオプで呼ばれている名前でOK。ログイン名は、呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。一度保存すると、ログイン名は書き換えられません。書きたくない質問は空欄で大丈夫です。</div>
     <div id="formMessage"></div>
     <div class="draft-box" id="draftBox">
       <div class="draft-status" id="draftStatus">書きかけは、このスマホに自動で保存されます🌸</div>
@@ -257,7 +257,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp }
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, writeBatch }
   from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -315,7 +315,8 @@ const $ = id => document.getElementById(id);
 const state = { user: null, role: null, isAdmin: false, authorized: false, authChecked: false,
                 members: [], loaded: false, loadError: false,
                 detailId: null, editingId: null, query: "",
-                draftKey: null, draftOriginal: null, draftTimer: null, loginNameLockedValue: "" };
+                draftKey: null, draftOriginal: null, draftTimer: null,
+                loginNameLockedValue: "", loginNameReadOnly: false, loginNameRequired: true };
 let toastTimer = null;
 
 function showToast(message){
@@ -372,6 +373,73 @@ function forgetLoginName(uid){
 }
 function isGateMember(){
   return state.authorized && state.role !== "admin" && state.role !== "captain";
+}
+
+// ---- 1人1枚とログイン名の決まり ----
+// CARD_POLICY_PURE_START
+function cardCreatedMillis(member){
+  const value = member && member.createdAt;
+  if (value && typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value === "number") return value;
+  return Number.MAX_SAFE_INTEGER;
+}
+function ownCardFor(members, uid){
+  if (!uid || !Array.isArray(members)) return null;
+  const own = members.filter(m => m && m.ownerUid === uid);
+  if (!own.length) return null;
+  return [...own].sort((a, b) =>
+    cardCreatedMillis(a) - cardCreatedMillis(b) ||
+    String(a.id || "").localeCompare(String(b.id || "")))[0];
+}
+function loginNamePolicyFor({ member, uid, isAdmin, isGate, remembered }){
+  const existing = member && typeof member.loginName === "string"
+    ? member.loginName.trim() : "";
+  const isOwnCard = !member || !!(uid && member.ownerUid === uid);
+  if (existing){
+    return { value: existing, readOnly: true, required: true, reason: "saved" };
+  }
+  if (member && !isOwnCard){
+    // 管理者が他人の未登録ログイン名を勝手に埋めないよう、本人の入力を待ちます。
+    return { value: "", readOnly: true, required: false, reason: "other-unregistered" };
+  }
+  const known = isGate && isOwnCard && typeof remembered === "string"
+    ? remembered.trim() : "";
+  if (known){
+    return { value: known, readOnly: true, required: true, reason: "gate" };
+  }
+  return { value: "", readOnly: false, required: true, reason: "first" };
+}
+// CARD_POLICY_PURE_END
+function ownCard(){
+  return ownCardFor(state.members, auth.currentUser && auth.currentUser.uid);
+}
+function updateCreateButton(){
+  const button = $("createButton");
+  if (!button) return;
+  button.textContent = ownCard()
+    ? "✏️ 自分のカードを修正する"
+    : "✏️ 自分のカードを作る";
+}
+const cardClaimAttempted = new Set();
+// すでにカードがある人は、開いたときに「この人のカードはこれ1枚」という記録を付けます。
+// カード自体は変えません。ルール公開前は失敗しても画面には出しません。
+async function ensureOwnCardClaim(){
+  const uid = auth.currentUser && auth.currentUser.uid;
+  const card = ownCard();
+  if (!uid || !card || !state.authorized) return;
+  const key = uid + ":" + card.id;
+  if (cardClaimAttempted.has(key)) return;
+  cardClaimAttempted.add(key);
+  try {
+    const claimRef = doc(db, "memberBookCardOwners", uid);
+    const claimSnap = await getDoc(claimRef);
+    if (claimSnap.exists()) return;
+    await setDoc(claimRef, {
+      cardId: card.id,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+  } catch(e) { /* 次に開いたときに、また試します */ }
 }
 
 // ---- カードの守りは入口ログイン（ownerUid）。別の暗証番号は使いません ----
@@ -616,6 +684,7 @@ let unsubscribeCards = null;
 function stopCardSubscription(){
   if (unsubscribeCards){ unsubscribeCards(); unsubscribeCards = null; }
   state.members = []; state.loaded = false; state.loadError = false;
+  updateCreateButton();
 }
 function startCardSubscription(){
   if (unsubscribeCards) return;
@@ -629,6 +698,7 @@ function startCardSubscription(){
     });
     state.loaded = true; state.loadError = false;
     renderList();
+    ensureOwnCardClaim();
     if (!$("viewDetail").classList.contains("hidden") && state.detailId &&
         state.members.some(m => m.id === state.detailId)){
       openDetail(state.detailId);
@@ -640,6 +710,7 @@ function startCardSubscription(){
   });
 }
 function updateAuthUi(){
+  updateCreateButton();
   $("adminButton").classList.toggle("hidden", !state.isAdmin);
   $("adminLoginBox").classList.toggle("hidden", state.authorized);
   $("adminImportBox").classList.toggle("hidden", !state.isAdmin);
@@ -1094,6 +1165,7 @@ function memberMatches(member, query){
   return ALL_FIELDS.some(([key]) => text(member[key]).toLowerCase().includes(q));
 }
 function renderList(){
+  updateCreateButton();
   const list = $("cardList"); list.textContent = "";
   $("memberCount").textContent = state.loaded ? "いま " + state.members.length + " 人のカードがあります" : "";
   if (state.loadError){
@@ -1271,7 +1343,7 @@ function collectDraftAnswers(){
 function applyDraftAnswers(answers){
   const clean = sanitizeDraftAnswers(answers, ALL_FIELDS);
   for (const [key] of ALL_FIELDS) $("f_" + key).value = clean[key] || "";
-  if (state.loginNameLockedValue) $("f_loginName").value = state.loginNameLockedValue;
+  if (state.loginNameReadOnly) $("f_loginName").value = state.loginNameLockedValue;
   requestAnimationFrame(resizeAllTextareas);
 }
 function formatDraftTime(savedAt){
@@ -1439,20 +1511,33 @@ function applyLoginNamePolicy(member){
   const input = $("f_loginName");
   const help = $("loginNameHelp");
   const uid = auth.currentUser && auth.currentUser.uid;
-  const isOwnCard = !member || !!(uid && member.ownerUid === uid);
-  const known = isGateMember() && isOwnCard ? rememberedLoginName(uid) : "";
-  state.loginNameLockedValue = known;
-  input.readOnly = !!known;
-  if (known){
-    input.value = known;
-    if (help) help.textContent = "入口で使ったメンバー名を入れています。呼び名と違っても、誰のカードか分かるように表示されます。";
-  } else if (help){
-    help.textContent = state.isAdmin && member && !isOwnCard
-      ? "この人のログイン名（メンバー名）です。違う場合だけ直してください。"
-      : "呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。";
+  const policy = loginNamePolicyFor({
+    member,
+    uid,
+    isAdmin: state.isAdmin,
+    isGate: isGateMember(),
+    remembered: rememberedLoginName(uid)
+  });
+  state.loginNameLockedValue = policy.value;
+  state.loginNameReadOnly = policy.readOnly;
+  state.loginNameRequired = policy.required;
+  input.readOnly = policy.readOnly;
+  input.value = policy.value;
+  if (help){
+    if (policy.reason === "saved"){
+      help.textContent = "保存済みのログイン名です。書き換えられません。";
+    } else if (policy.reason === "other-unregistered"){
+      help.textContent = "ログイン名はまだ未登録です。本人が入力するまで、そのままにしてください。";
+    } else if (policy.reason === "gate"){
+      help.textContent = "入口で使ったメンバー名を入れています。保存すると、書き換えられなくなります。";
+    } else {
+      help.textContent = "呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。一度保存すると、書き換えられません。";
+    }
   }
 }
 function openCreateForm(){
+  const existing = ownCard();
+  if (existing){ openEditForm(existing); return; }
   state.editingId = null;
   $("formTitle").textContent = "自分のカードを作る";
   fillForm(null);
@@ -1462,7 +1547,9 @@ function openCreateForm(){
 }
 function openEditForm(member){
   state.editingId = member.id;
-  $("formTitle").textContent = "カードを直す";
+  $("formTitle").textContent =
+    auth.currentUser && member.ownerUid === auth.currentUser.uid
+      ? "自分のカードを修正する" : "カードを直す";
   fillForm(member);
   applyLoginNamePolicy(member);
   prepareDraft(member.id);
@@ -1474,10 +1561,11 @@ $("cardForm").addEventListener("submit", async event => {
   saveDraftNow();
   const answers = {};
   for (const [key] of ALL_FIELDS) answers[key] = text($("f_" + key).value);
+  if (state.loginNameReadOnly) answers.loginName = state.loginNameLockedValue;
   if (!answers.name){
     setMessage("formMessage", "呼び名を入れてね🌸"); $("f_name").focus(); return;
   }
-  if (!answers.loginName){
+  if (!answers.loginName && state.loginNameRequired){
     setMessage("formMessage", "ログイン名（メンバー名）を入れてね🌸");
     $("f_loginName").focus(); return;
   }
@@ -1491,19 +1579,35 @@ $("cardForm").addEventListener("submit", async event => {
   try {
     const user = await ensureSignedIn();
     if (isCreate){
-      await addDoc(collection(db, "memberBook"), {
+      const existing = ownCard();
+      if (existing){
+        showToast("カードは1人1枚です。自分のカードを修正してね🌸");
+        openEditForm(existing);
+        return;
+      }
+      const cardRef = doc(collection(db, "memberBook"));
+      const batch = writeBatch(db);
+      batch.set(cardRef, {
         ...answers,
         ownerUid: user.uid,
         ...(await legacyPinFields()),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      // カードと同時に「この人のカードはこれ1枚」という記録を作り、2枚目を防ぎます。
+      batch.set(doc(db, "memberBookCardOwners", user.uid), {
+        cardId: cardRef.id,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      await batch.commit();
       if (isGateMember()) rememberLoginName(user.uid, answers.loginName);
       clearCurrentDraft();
       showToast("カードを作りました💗");
       showView("home");
     } else {
       const member = state.members.find(m => m.id === state.editingId);
+      if (member && text(member.loginName)) answers.loginName = text(member.loginName);
       const data = { ...answers, updatedAt: serverTimestamp() };
       if (!member || !member.pinSalt || !member.pinHash){
         Object.assign(data, await legacyPinFields());
@@ -1518,14 +1622,20 @@ $("cardForm").addEventListener("submit", async event => {
     }
   } catch(e) {
     console.error(e);
-    setMessage("formMessage", "保存できませんでした。少し待ってから、もう一度試してみてね。");
+    setMessage("formMessage", isCreate
+      ? "保存できませんでした。すでに自分のカードがある場合は、修正ボタンから直してね。少し待ってから、もう一度試してみてね。"
+      : "保存できませんでした。少し待ってから、もう一度試してみてね。");
   } finally {
     saveButton.disabled = false; saveButton.textContent = "💗 保存する";
   }
 });
 
 // ---- ボタン ----
-$("createButton").addEventListener("click", openCreateForm);
+$("createButton").addEventListener("click", () => {
+  const existing = ownCard();
+  if (existing) openEditForm(existing);
+  else openCreateForm();
+});
 $("randomButton").addEventListener("click", () => {
   if (!state.members.length){ showToast("まだカードがありません🌸"); return; }
   const pick = state.members[Math.floor(Math.random() * state.members.length)];
@@ -1555,7 +1665,22 @@ $("deleteButton").addEventListener("click", async () => {
   });
   if (!ok) return;
   try {
-    await deleteDoc(doc(db, "memberBook", member.id));
+    let claimRef = null;
+    try {
+      const candidate = doc(db, "memberBookCardOwners", member.ownerUid);
+      const claimSnap = await getDoc(candidate);
+      if (claimSnap.exists() && claimSnap.data().cardId === member.id){
+        claimRef = candidate;
+      }
+    } catch(e) { /* ルール公開前などは、カードだけ消します */ }
+    if (claimRef){
+      const batch = writeBatch(db);
+      batch.delete(doc(db, "memberBook", member.id));
+      batch.delete(claimRef);
+      await batch.commit();
+    } else {
+      await deleteDoc(doc(db, "memberBook", member.id));
+    }
     removeDraft(draftStorageKey(auth.currentUser && auth.currentUser.uid, member.id));
     showToast("消しました🌸");
     showView("home");

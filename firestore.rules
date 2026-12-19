@@ -113,7 +113,7 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= 500);
     }
 
-    function validMemberBook(data) {
+    function validMemberBook(data, requireLoginName) {
       return data.keys().hasOnly([
           'name', 'loginName', 'oneWord', 'activeTime', 'liteHistory', 'hobbyNow', 'lastWord',
           'manual', 'likes', 'dislikes', 'impulseBuy', 'recovery', 'reward',
@@ -124,8 +124,11 @@ service cloud.firestore {
         ])
         && data.name is string
         && data.name.size() >= 1 && data.name.size() <= 50
-        && data.loginName is string
-        && data.loginName.size() >= 1 && data.loginName.size() <= 80
+        && (requireLoginName
+          ? (data.loginName is string
+            && data.loginName.size() >= 1 && data.loginName.size() <= 80)
+          : (!('loginName' in data)
+            || (data.loginName is string && data.loginName.size() <= 80)))
         && optText(data, 'oneWord') && optText(data, 'activeTime')
         && optText(data, 'liteHistory') && optText(data, 'hobbyNow')
         && optText(data, 'lastWord') && optText(data, 'manual')
@@ -147,18 +150,76 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    // 1人1枚の記録です。カード作成と同時に作り、2枚目を作れないようにします。
+    // すでにカードがある人は、次に開いたときに今のカードへこの記録を付けます。
+    function validCardClaim(data) {
+      return data.keys().hasOnly(['cardId', 'createdAt', 'updatedAt'])
+        && data.cardId is string
+        && data.cardId.size() >= 1 && data.cardId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function claimedCardPath(cardId) {
+      return /databases/$(database)/documents/memberBook/$(cardId);
+    }
+
+    match /memberBookCardOwners/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if false;
+      allow create: if canUseMemberBook()
+        && request.auth.uid == uid
+        && validCardClaim(request.resource.data)
+        && existsAfter(claimedCardPath(request.resource.data.cardId))
+        && getAfter(claimedCardPath(request.resource.data.cardId)).data.ownerUid == uid;
+      allow update: if false;
+      // カードを消すときだけ、一緒に消せます。
+      allow delete: if (isAdmin() || (signedIn() && request.auth.uid == uid))
+        && !existsAfter(claimedCardPath(resource.data.cardId));
+    }
+
+    function cardClaimPath(ownerUid) {
+      return /databases/$(database)/documents/memberBookCardOwners/$(ownerUid);
+    }
+
+    function hasSavedLoginName(data) {
+      return 'loginName' in data
+        && data.loginName is string
+        && data.loginName.size() >= 1;
+    }
+
+    function loginNameRuleOk() {
+      return hasSavedLoginName(resource.data)
+        ? request.resource.data.loginName == resource.data.loginName
+        : (resource.data.ownerUid == request.auth.uid
+          || !hasSavedLoginName(request.resource.data));
+    }
+
+    function deleteClaimOk(cardId, ownerUid) {
+      return !exists(cardClaimPath(ownerUid))
+        || get(cardClaimPath(ownerUid)).data.cardId != cardId
+        || !existsAfter(cardClaimPath(ownerUid));
+    }
+
     match /memberBook/{cardId} {
       allow read: if canUseMemberBook();
+      // 新しいカードは、1人1枚の記録と同時でなければ作れません。
       allow create: if canUseMemberBook()
         && request.resource.data.ownerUid == request.auth.uid
-        && validMemberBook(request.resource.data);
+        && validMemberBook(request.resource.data, true)
+        && existsAfter(cardClaimPath(request.auth.uid))
+        && getAfter(cardClaimPath(request.auth.uid)).data.cardId == cardId;
+      // ログイン名は、未登録のときだけ本人が入れられます。保存後は書き換えられません。
+      // 管理者が他人の未登録ログイン名を埋めることもできません。
       allow update: if (isAdmin()
           || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid))
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt
-        && validMemberBook(request.resource.data);
-      allow delete: if isAdmin()
-        || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid);
+        && loginNameRuleOk()
+        && validMemberBook(request.resource.data, hasSavedLoginName(resource.data));
+      allow delete: if (isAdmin()
+          || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid))
+        && deleteClaimOk(cardId, resource.data.ownerUid);
     }
 
     match /{document=**} {
