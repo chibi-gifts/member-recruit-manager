@@ -115,7 +115,7 @@ service cloud.firestore {
 
     function validMemberBook(data) {
       return data.keys().hasOnly([
-          'name', 'oneWord', 'activeTime', 'liteHistory', 'hobbyNow', 'lastWord',
+          'name', 'loginName', 'oneWord', 'activeTime', 'liteHistory', 'hobbyNow', 'lastWord',
           'manual', 'likes', 'dislikes', 'impulseBuy', 'recovery', 'reward',
           'holidayType', 'holidayText', 'strengths', 'talkTopics', 'happyThing',
           'workingOn', 'goodGenre', 'badGenre', 'recommendApp', 'pointUse',
@@ -124,6 +124,8 @@ service cloud.firestore {
         ])
         && data.name is string
         && data.name.size() >= 1 && data.name.size() <= 50
+        && data.loginName is string
+        && data.loginName.size() >= 1 && data.loginName.size() <= 80
         && optText(data, 'oneWord') && optText(data, 'activeTime')
         && optText(data, 'liteHistory') && optText(data, 'hobbyNow')
         && optText(data, 'lastWord') && optText(data, 'manual')

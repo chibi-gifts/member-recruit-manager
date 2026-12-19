@@ -50,6 +50,9 @@
   .card-name{font-size:19px; font-weight:800;}
   .card-one{color:var(--pink-deep); font-weight:700; margin-top:2px; overflow-wrap:anywhere;}
   .card-meta{color:var(--sub); font-size:13px; margin-top:6px; overflow-wrap:anywhere;}
+  .card-login{color:var(--sub); font-size:13px; margin-top:3px; overflow-wrap:anywhere;}
+  .field-help{color:var(--sub); font-size:12px; line-height:1.6; margin:6px 2px 0;}
+  input[readonly]{background:#fff7fa; color:var(--sub);}
   .empty,.notice{background:var(--card); border:2px dashed var(--line); border-radius:22px;
     padding:26px 18px; text-align:center; color:var(--sub); margin:16px 0; line-height:1.7;}
   .notice{border-style:solid; color:var(--ink);}
@@ -72,6 +75,7 @@
   .qa-a{font-size:15px; margin-top:2px; white-space:pre-wrap; overflow-wrap:anywhere;}
   .detail-name{font-size:26px; font-weight:800; text-align:center; margin:10px 0 0; overflow-wrap:anywhere;}
   .detail-one{text-align:center; color:var(--pink-deep); font-weight:700; margin:4px 0 6px; overflow-wrap:anywhere;}
+  .detail-login{text-align:center; color:var(--sub); font-size:14px; margin:4px 0 2px; overflow-wrap:anywhere;}
   .row{display:flex; gap:10px; margin:14px 0;}
   .row .btn{flex:1;}
   .msg{border-radius:16px; padding:12px 14px; font-size:14px; line-height:1.6; margin:12px 0;}
@@ -156,6 +160,7 @@
   <div id="viewDetail" class="hidden">
     <button class="btn btn-soft back" id="detailBack" type="button">‹ 一覧へ戻る</button>
     <div class="detail-name" id="detailName"></div>
+    <div class="detail-login" id="detailLogin"></div>
     <div class="detail-one" id="detailOne"></div>
     <div id="detailSections"></div>
     <div class="row">
@@ -169,7 +174,7 @@
   <div id="viewForm" class="hidden">
     <button class="btn btn-soft back" id="formBack" type="button">‹ 戻る</button>
     <h1 id="formTitle" style="font-size:24px;">自分のカードを作る</h1>
-    <div class="privacy">🌸 本名・住んでいる場所・年齢・お仕事・SNSのIDなど、個人が特定されるものは書かないでね。呼び名はオプで呼ばれている名前でOK。書きたくない質問は空欄で大丈夫です。</div>
+    <div class="privacy">🌸 本名・住んでいる場所・年齢・お仕事・SNSのIDなど、個人が特定されるものは書かないでね。呼び名はオプで呼ばれている名前でOK。ログイン名は、呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。書きたくない質問は空欄で大丈夫です。</div>
     <div id="formMessage"></div>
     <div class="draft-box" id="draftBox">
       <div class="draft-status" id="draftStatus">書きかけは、このスマホに自動で保存されます🌸</div>
@@ -268,6 +273,7 @@ const db = getFirestore(app);
 const SECTIONS = [
   { title: "🌸 まずはこれだけ", fields: [
     ["name", "呼び名", "text", "オプで呼ばれている名前", true],
+    ["loginName", "ログイン名（メンバー名）", "text", "入口で使うメンバー名", true],
     ["oneWord", "自分を一言で", "textarea", "例：夜ふかしポイ活職人", false],
     ["activeTime", "よくいる時間帯", "textarea", "例：夜21時ごろ〜", false],
     ["liteHistory", "TikTok Lite歴", "select", ["はじめたて","3ヶ月くらい","半年くらい","1年くらい","1年以上","ベテラン"], false],
@@ -305,7 +311,7 @@ const $ = id => document.getElementById(id);
 const state = { user: null, role: null, isAdmin: false, authorized: false, authChecked: false,
                 members: [], loaded: false, loadError: false,
                 detailId: null, editingId: null, query: "",
-                draftKey: null, draftOriginal: null, draftTimer: null };
+                draftKey: null, draftOriginal: null, draftTimer: null, loginNameLockedValue: "" };
 let toastTimer = null;
 
 function showToast(message){
@@ -338,6 +344,31 @@ function resizeAllTextareas(){
   document.querySelectorAll("#formSections textarea").forEach(autoResizeTextarea);
 }
 function text(value){ return typeof value === "string" ? value.trim() : ""; }
+
+// 入口で入れたメンバー名だけを、このスマホに覚えます（暗証番号は覚えません）。
+const LOGIN_NAME_PREFIX = "memberBookLoginName:v1:";
+function loginNameStorageKey(uid){
+  return uid ? LOGIN_NAME_PREFIX + encodeURIComponent(String(uid)) : null;
+}
+function rememberLoginName(uid, value){
+  const key = loginNameStorageKey(uid);
+  const name = text(value).slice(0, 80);
+  if (!key || !name) return;
+  try { window.localStorage.setItem(key, name); } catch(e) {}
+}
+function rememberedLoginName(uid){
+  const key = loginNameStorageKey(uid);
+  if (!key) return "";
+  try { return text(window.localStorage.getItem(key)).slice(0, 80); } catch(e) { return ""; }
+}
+function forgetLoginName(uid){
+  const key = loginNameStorageKey(uid);
+  if (!key) return;
+  try { window.localStorage.removeItem(key); } catch(e) {}
+}
+function isGateMember(){
+  return state.authorized && state.role !== "admin" && state.role !== "captain";
+}
 
 // ---- カードの守りは入口ログイン（ownerUid）。別の暗証番号は使いません ----
 // 今のFirestoreルールが pinSalt / pinHash を必須にしているため、
@@ -678,6 +709,7 @@ function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
 
 $("gateForm").addEventListener("submit", async event => {
   event.preventDefault();
+  const enteredName = cleanNamePart($("gateName").value);
   const name = normalizeName($("gateName").value);
   const pin = normalizePin($("gatePin").value);
   const button = $("gateButton");
@@ -700,6 +732,7 @@ $("gateForm").addEventListener("submit", async event => {
       await signOut(auth);
       throw new Error("invalid-login");
     }
+    rememberLoginName(auth.currentUser && auth.currentUser.uid, enteredName);
     $("gatePin").value = "";
     showView("home");
   } catch(e) {
@@ -710,6 +743,8 @@ $("gateForm").addEventListener("submit", async event => {
   }
 });
 $("logoutButton").addEventListener("click", async () => {
+  forgetLoginName(auth.currentUser && auth.currentUser.uid);
+  state.loginNameLockedValue = "";
   stopCardSubscription();
   try { await signOut(auth); } catch(e) { /* 入口へ戻す */ }
   state.authorized = false; state.isAdmin = false; state.role = null; state.user = null;
@@ -1082,6 +1117,9 @@ function renderList(){
     const name = document.createElement("div"); name.className = "card-name";
     name.textContent = "💗 " + (text(member.name) || "（名前なし）");
     card.appendChild(name);
+    const login = document.createElement("div"); login.className = "card-login";
+    login.textContent = "ログイン名：" + (text(member.loginName) || "未登録");
+    card.appendChild(login);
     if (text(member.oneWord)){
       const one = document.createElement("div"); one.className = "card-one";
       one.textContent = text(member.oneWord); card.appendChild(one);
@@ -1105,10 +1143,11 @@ function openDetail(id){
   if (!member) return;
   state.detailId = id;
   $("detailName").textContent = "💗 " + (text(member.name) || "（名前なし）");
+  $("detailLogin").textContent = "ログイン名：" + (text(member.loginName) || "未登録");
   $("detailOne").textContent = text(member.oneWord);
   const box = $("detailSections"); box.textContent = "";
   for (const section of SECTIONS){
-    const answered = section.fields.filter(([key]) => key !== "name" && key !== "oneWord" && text(member[key]));
+    const answered = section.fields.filter(([key]) => key !== "name" && key !== "loginName" && key !== "oneWord" && text(member[key]));
     if (!answered.length) continue;
     const sec = document.createElement("div"); sec.className = "section";
     const h = document.createElement("h2"); h.textContent = section.title; sec.appendChild(h);
@@ -1186,7 +1225,7 @@ function sanitizeDraftAnswers(input, fields){
     if (type === "select"){
       clean[key] = Array.isArray(extra) && extra.includes(value) ? value : "";
     } else {
-      clean[key] = value.slice(0, key === "name" ? 50 : 500);
+      clean[key] = value.slice(0, key === "name" ? 50 : key === "loginName" ? 80 : 500);
     }
   }
   return clean;
@@ -1228,6 +1267,7 @@ function collectDraftAnswers(){
 function applyDraftAnswers(answers){
   const clean = sanitizeDraftAnswers(answers, ALL_FIELDS);
   for (const [key] of ALL_FIELDS) $("f_" + key).value = clean[key] || "";
+  if (state.loginNameLockedValue) $("f_loginName").value = state.loginNameLockedValue;
   requestAnimationFrame(resizeAllTextareas);
 }
 function formatDraftTime(savedAt){
@@ -1371,8 +1411,16 @@ function buildForm(){
         if (extra) input.placeholder = extra;
       }
       input.id = "f_" + key;
-      input.maxLength = key === "name" ? 50 : 500;
-      field.appendChild(input); sec.appendChild(field);
+      input.maxLength = key === "name" ? 50 : key === "loginName" ? 80 : 500;
+      if (key === "loginName") input.autocomplete = "username";
+      field.appendChild(input);
+      if (key === "loginName"){
+        const help = document.createElement("p");
+        help.className = "field-help"; help.id = "loginNameHelp";
+        help.textContent = "呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。";
+        field.appendChild(help);
+      }
+      sec.appendChild(field);
     }
     box.appendChild(sec);
   }
@@ -1383,10 +1431,28 @@ function fillForm(member){
   }
   setMessage("formMessage", "");
 }
+function applyLoginNamePolicy(member){
+  const input = $("f_loginName");
+  const help = $("loginNameHelp");
+  const uid = auth.currentUser && auth.currentUser.uid;
+  const isOwnCard = !member || !!(uid && member.ownerUid === uid);
+  const known = isGateMember() && isOwnCard ? rememberedLoginName(uid) : "";
+  state.loginNameLockedValue = known;
+  input.readOnly = !!known;
+  if (known){
+    input.value = known;
+    if (help) help.textContent = "入口で使ったメンバー名を入れています。呼び名と違っても、誰のカードか分かるように表示されます。";
+  } else if (help){
+    help.textContent = state.isAdmin && member && !isOwnCard
+      ? "この人のログイン名（メンバー名）です。違う場合だけ直してください。"
+      : "呼び名と違う場合でも誰か分かるよう、入口で使うメンバー名を書いてね。";
+  }
+}
 function openCreateForm(){
   state.editingId = null;
   $("formTitle").textContent = "自分のカードを作る";
   fillForm(null);
+  applyLoginNamePolicy(null);
   prepareDraft(null);
   showView("form");
 }
@@ -1394,6 +1460,7 @@ function openEditForm(member){
   state.editingId = member.id;
   $("formTitle").textContent = "カードを直す";
   fillForm(member);
+  applyLoginNamePolicy(member);
   prepareDraft(member.id);
   showView("form");
 }
@@ -1405,6 +1472,14 @@ $("cardForm").addEventListener("submit", async event => {
   for (const [key] of ALL_FIELDS) answers[key] = text($("f_" + key).value);
   if (!answers.name){
     setMessage("formMessage", "呼び名を入れてね🌸"); $("f_name").focus(); return;
+  }
+  if (!answers.loginName){
+    setMessage("formMessage", "ログイン名（メンバー名）を入れてね🌸");
+    $("f_loginName").focus(); return;
+  }
+  if (answers.loginName.length > 80){
+    setMessage("formMessage", "ログイン名は80文字までで入れてね🌸");
+    $("f_loginName").focus(); return;
   }
   const isCreate = !state.editingId;
   const saveButton = $("saveButton");
@@ -1419,6 +1494,7 @@ $("cardForm").addEventListener("submit", async event => {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      if (isGateMember()) rememberLoginName(user.uid, answers.loginName);
       clearCurrentDraft();
       showToast("カードを作りました💗");
       showView("home");
@@ -1429,6 +1505,9 @@ $("cardForm").addEventListener("submit", async event => {
         Object.assign(data, await legacyPinFields());
       }
       await updateDoc(doc(db, "memberBook", state.editingId), data);
+      if (isGateMember() && member && member.ownerUid === user.uid){
+        rememberLoginName(user.uid, answers.loginName);
+      }
       clearCurrentDraft();
       showToast("直しました💗");
       if (member) openDetail(member.id); else showView("home");
