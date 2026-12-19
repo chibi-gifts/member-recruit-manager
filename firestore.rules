@@ -120,7 +120,7 @@ service cloud.firestore {
           'holidayType', 'holidayText', 'strengths', 'talkTopics', 'happyThing',
           'workingOn', 'goodGenre', 'badGenre', 'recommendApp', 'pointUse',
           'pointDream', 'pointArual', 'smallGoal',
-          'ownerUid', 'pinSalt', 'pinHash', 'createdAt', 'updatedAt'
+          'ownerUid', 'pinSalt', 'pinHash', 'createdAt', 'updatedAt', 'likedBy'
         ])
         && data.name is string
         && data.name.size() >= 1 && data.name.size() <= 50
@@ -147,7 +147,9 @@ service cloud.firestore {
             && data.pinSalt.size() >= 16 && data.pinSalt.size() <= 64
             && data.pinHash is string && data.pinHash.size() == 64))
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && (!('likedBy' in data)
+          || (data.likedBy is list && data.likedBy.size() <= 1000));
     }
 
     // 1人1枚の記録です。カード作成と同時に作り、2枚目を作れないようにします。
@@ -201,22 +203,56 @@ service cloud.firestore {
         || !existsAfter(cardClaimPath(ownerUid));
     }
 
+    // いいねは likedBy に押した人のIDを入れて数えます（画面には件数だけ表示）。
+    // 自分のIDを1つ足す／外すときだけ変えられ、他の人の分は触れません。
+    // 自分のカードにはいいねできません。
+    function oldLikedBy() {
+      return resource.data.get('likedBy', []);
+    }
+
+    function newLikedBy() {
+      return request.resource.data.get('likedBy', []);
+    }
+
+    function likeToggleOk() {
+      let uid = request.auth.uid;
+      let oldList = oldLikedBy();
+      let newList = newLikedBy();
+      return canUseMemberBook()
+        && resource.data.ownerUid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy'])
+        && validMemberBook(request.resource.data, hasSavedLoginName(resource.data))
+        && ((!(uid in oldList)
+              && newList.size() == oldList.size() + 1
+              && newList.hasAll(oldList)
+              && uid in newList)
+            || (uid in oldList
+              && newList.size() == oldList.size() - 1
+              && oldList.hasAll(newList)
+              && !(uid in newList)));
+    }
+
     match /memberBook/{cardId} {
       allow read: if canUseMemberBook();
       // 新しいカードは、1人1枚の記録と同時でなければ作れません。
+      // 作るときにいいねを付けておくことはできません。
       allow create: if canUseMemberBook()
         && request.resource.data.ownerUid == request.auth.uid
         && validMemberBook(request.resource.data, true)
+        && request.resource.data.get('likedBy', []).size() == 0
         && existsAfter(cardClaimPath(request.auth.uid))
         && getAfter(cardClaimPath(request.auth.uid)).data.cardId == cardId;
       // ログイン名は、未登録のときだけ本人が入れられます。保存後は書き換えられません。
       // 管理者が他人の未登録ログイン名を埋めることもできません。
-      allow update: if (isAdmin()
-          || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid))
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.createdAt == resource.data.createdAt
-        && loginNameRuleOk()
-        && validMemberBook(request.resource.data, hasSavedLoginName(resource.data));
+      // カードの修正では、いいね（likedBy）は変えられません。
+      allow update: if likeToggleOk()
+        || ((isAdmin()
+            || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid))
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.createdAt == resource.data.createdAt
+          && loginNameRuleOk()
+          && newLikedBy() == oldLikedBy()
+          && validMemberBook(request.resource.data, hasSavedLoginName(resource.data)));
       allow delete: if (isAdmin()
           || (canUseMemberBook() && resource.data.ownerUid == request.auth.uid))
         && deleteClaimOk(cardId, resource.data.ownerUid);

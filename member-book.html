@@ -55,6 +55,20 @@
   .card-one{color:var(--pink-deep); font-weight:700; margin-top:2px; overflow-wrap:anywhere;}
   .card-meta{color:var(--sub); font-size:13px; margin-top:6px; overflow-wrap:anywhere;}
   .card-login{color:var(--sub); font-size:13px; margin-top:3px; overflow-wrap:anywhere;}
+  .like-row{display:flex; justify-content:flex-end; margin-top:10px;}
+  .like-row-center{justify-content:center; margin:8px 0 2px;}
+  .like-btn{border:none; cursor:pointer; font-family:inherit; font-weight:800;
+    border-radius:999px; padding:8px 16px; font-size:14px; color:var(--pink-deep);
+    background:linear-gradient(180deg,#ffffff,#ffe6f0);
+    box-shadow:0 4px 0 var(--line), inset 0 2px 3px #fff;
+    transition:transform .08s, box-shadow .08s;}
+  .like-btn:active{transform:translateY(3px); box-shadow:0 1px 0 var(--line);}
+  .like-btn.liked{color:#fff;
+    background:linear-gradient(180deg,#ffa9cb,var(--pink) 55%,var(--pink-deep));
+    box-shadow:0 4px 0 #cf5b8f, 0 6px 12px rgba(229,106,160,.35), inset 0 2px 3px rgba(255,255,255,.8);}
+  .like-btn.liked:active{box-shadow:0 1px 0 #cf5b8f, inset 0 2px 3px rgba(255,255,255,.8);}
+  .like-btn:disabled{opacity:.65; cursor:default;}
+  .like-btn-big{padding:11px 22px; font-size:15px;}
   .field-help{color:var(--sub); font-size:12px; line-height:1.6; margin:6px 2px 0;}
   input[readonly]{background:#fff7fa; color:var(--sub);}
   .empty,.notice{background:var(--card); border:2px dashed var(--line); border-radius:22px;
@@ -166,6 +180,9 @@
     <div class="detail-name" id="detailName"></div>
     <div class="detail-login" id="detailLogin"></div>
     <div class="detail-one" id="detailOne"></div>
+    <div class="like-row like-row-center">
+      <button class="like-btn like-btn-big" id="detailLikeButton" type="button">♡ いいね 0</button>
+    </div>
     <div id="detailSections"></div>
     <div class="row">
       <button class="btn btn-mint" id="editButton" type="button">✏️ 直す</button>
@@ -257,7 +274,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, writeBatch }
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, writeBatch, arrayUnion, arrayRemove }
   from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -419,6 +436,85 @@ function updateCreateButton(){
   button.textContent = ownCard()
     ? "👀 自分のカードを確認する"
     : "✏️ 自分のカードを作る";
+}
+// ---- いいね ----
+// いいねした人のIDはカードの likedBy に入ります。画面には件数だけ出して、
+// 誰が押したかは表示しません。自分の分だけ付け外しできるよう、
+// Firestoreルールでも likedBy の中身を確かめます。
+// LIKE_PURE_START
+function likedByList(member){
+  if (!member || !Array.isArray(member.likedBy)) return [];
+  return [...new Set(member.likedBy.filter(x => typeof x === "string" && x))];
+}
+function likeStateFor(member, uid){
+  const list = likedByList(member);
+  const isOwn = !!(uid && member && member.ownerUid === uid);
+  return {
+    count: list.length,
+    liked: !!(uid && list.includes(uid)),
+    isOwn,
+    canLike: !!(uid && member && !isOwn)
+  };
+}
+function toggleLikedBy(list, uid){
+  const unique = [...new Set((Array.isArray(list) ? list : [])
+    .filter(x => typeof x === "string" && x))];
+  if (!uid) return unique;
+  return unique.includes(uid)
+    ? unique.filter(x => x !== uid)
+    : [...unique, uid];
+}
+// LIKE_PURE_END
+const likePending = new Set();
+function paintLikeButton(button, member, big){
+  const uid = auth.currentUser && auth.currentUser.uid;
+  const like = likeStateFor(member, uid);
+  button.className = "like-btn" + (big ? " like-btn-big" : "") + (like.liked ? " liked" : "");
+  button.textContent = (like.liked ? "♥" : "♡") + " いいね " + like.count;
+  button.disabled = !like.canLike || likePending.has(member.id);
+  button.setAttribute("aria-pressed", like.liked ? "true" : "false");
+  button.title = like.isOwn ? "自分のカードにはいいねできません" : "いいね";
+}
+function makeLikeButton(member){
+  const button = document.createElement("button");
+  button.type = "button";
+  paintLikeButton(button, member, false);
+  button.addEventListener("click", event => {
+    event.stopPropagation();
+    toggleLike(member.id);
+  });
+  return button;
+}
+async function toggleLike(cardId){
+  const uid = auth.currentUser && auth.currentUser.uid;
+  const member = state.members.find(m => m.id === cardId);
+  if (!member || likePending.has(cardId)) return;
+  const like = likeStateFor(member, uid);
+  if (!state.authorized || !like.canLike){
+    if (like.isOwn) showToast("自分のカードにはいいねできません🌸");
+    return;
+  }
+  const before = likedByList(member);
+  member.likedBy = toggleLikedBy(before, uid);
+  likePending.add(cardId);
+  renderList();
+  if (state.detailId === cardId) paintLikeButton($("detailLikeButton"), member, true);
+  try {
+    await updateDoc(doc(db, "memberBook", cardId), {
+      likedBy: like.liked ? arrayRemove(uid) : arrayUnion(uid)
+    });
+  } catch(e) {
+    console.error(e);
+    member.likedBy = before;
+    showToast("いいねできませんでした。少し待って試してみてね🌸");
+  } finally {
+    likePending.delete(cardId);
+    renderList();
+    const current = state.members.find(m => m.id === cardId);
+    if (current && state.detailId === cardId){
+      paintLikeButton($("detailLikeButton"), current, true);
+    }
+  }
 }
 const cardClaimAttempted = new Set();
 // すでにカードがある人は、開いたときに「この人のカードはこれ1枚」という記録を付けます。
@@ -1208,6 +1304,9 @@ function renderList(){
       const meta = document.createElement("div"); meta.className = "card-meta";
       meta.textContent = metaParts.join("　"); card.appendChild(meta);
     }
+    const likeRow = document.createElement("div"); likeRow.className = "like-row";
+    likeRow.appendChild(makeLikeButton(member));
+    card.appendChild(likeRow);
     card.addEventListener("click", () => openDetail(member.id));
     list.appendChild(card);
   }
@@ -1221,6 +1320,7 @@ function openDetail(id){
   $("detailName").textContent = "💗 " + (text(member.name) || "（名前なし）");
   $("detailLogin").textContent = "ログイン名：" + (text(member.loginName) || "未登録");
   $("detailOne").textContent = text(member.oneWord);
+  paintLikeButton($("detailLikeButton"), member, true);
   const box = $("detailSections"); box.textContent = "";
   for (const section of SECTIONS){
     const answered = section.fields.filter(([key]) => key !== "name" && key !== "loginName" && key !== "oneWord" && text(member[key]));
@@ -1645,6 +1745,9 @@ $("searchInput").addEventListener("input", event => {
   state.query = event.target.value.trim(); renderList();
 });
 $("detailBack").addEventListener("click", () => showView("home"));
+$("detailLikeButton").addEventListener("click", () => {
+  if (state.detailId) toggleLike(state.detailId);
+});
 $("formBack").addEventListener("click", () => {
   saveDraftNow();
   if (state.editingId) openDetail(state.editingId); else showView("home");
