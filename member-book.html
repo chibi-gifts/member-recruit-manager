@@ -193,11 +193,11 @@
     </div>
     <p class="subtitle hidden" id="detailLikeNote">いいねは暗証番号ログインで入ってから付けてね🌸</p>
     <div id="detailSections"></div>
-    <div class="row">
+    <div class="row hidden" id="detailActions">
       <button class="btn btn-mint" id="editButton" type="button">✏️ 直す</button>
       <button class="btn btn-soft" id="deleteButton" type="button">🗑 消す</button>
     </div>
-    <p class="subtitle">自分のカードは、いつものメンバー名と暗証番号で入っていれば、そのまま直せます</p>
+    <p class="subtitle hidden" id="detailEditNote">自分のカードは、いつものメンバー名と暗証番号で入っていれば、そのまま直せます</p>
   </div>
 
   <!-- 入力フォーム -->
@@ -419,6 +419,27 @@ function isGateMember(){
 // 暗証番号ログインに統一するため、このログインでは作成・いいねを止めます。
 function isRoleLogin(){
   return state.authorized && (state.role === "admin" || state.role === "captain");
+}
+
+// ---- カードを直せる人の決まり ----
+// 自分のカードは暗証番号ログインの本人だけ。管理者ログイン中だけ、
+// 困ったカード対応のため他人のカードも直せます。隊長ログインでは直せません
+// （自分のカードは暗証番号ログインに統一しているため）。
+// EDIT_POLICY_PURE_START
+function canEditCardFor({ member, uid, role, authorized }){
+  if (!member || !uid || !authorized) return false;
+  if (role === "admin") return true;
+  if (role === "captain") return false;
+  return member.ownerUid === uid;
+}
+// EDIT_POLICY_PURE_END
+function canEditCard(member){
+  return canEditCardFor({
+    member,
+    uid: auth.currentUser && auth.currentUser.uid,
+    role: state.role,
+    authorized: state.authorized
+  });
 }
 
 // ---- 1人1枚とログイン名の決まり ----
@@ -1743,6 +1764,10 @@ function openDetail(id){
     const div = document.createElement("div"); div.className = "empty";
     div.textContent = "まだ質問の答えはありません🌸"; box.appendChild(div);
   }
+  // 「直す」「消す」は、直せる人（本人か管理者ログイン中）にだけ見せます。
+  const editable = canEditCard(member);
+  $("detailActions").classList.toggle("hidden", !editable);
+  $("detailEditNote").classList.toggle("hidden", !editable);
   showView("detail");
 }
 
@@ -1768,15 +1793,14 @@ $("modalOk").addEventListener("click", () => closeModal(true));
 // 管理者が他人のカードを直す／消すときだけ、確認を出します。
 async function authorizeMember(member, actionLabel){
   await authReady;
-  const isOwnCard = !!(auth.currentUser && auth.currentUser.uid === member.ownerUid);
-  if (isOwnCard){
-    if (!state.authorized){
-      showToast("このログインでは直せません。ちびさんに相談してね🌸");
-      return false;
-    }
-    return true;
+  if (!canEditCard(member)){
+    showToast(isRoleLogin()
+      ? "自分のカードは、暗証番号ログインで入って直してね🌸"
+      : "他の人のカードは直せません🌸");
+    return false;
   }
-  if (state.isAdmin){
+  const isOwnCard = !!(auth.currentUser && auth.currentUser.uid === member.ownerUid);
+  if (state.isAdmin && !isOwnCard){
     const ok = await openModal({
       title: "管理者として" + actionLabel + "ますか？",
       message: "これは他の人のカードです。管理者として" + actionLabel + "ます。",
@@ -1784,8 +1808,7 @@ async function authorizeMember(member, actionLabel){
     });
     return !!ok;
   }
-  showToast("他の人のカードは直せません🌸");
-  return false;
+  return true;
 }
 
 // ---- 書きかけの自動保存（このスマホ・ブラウザの中だけ） ----
@@ -2054,6 +2077,12 @@ function openCreateForm(){
   showView("form");
 }
 function openEditForm(member){
+  if (!canEditCard(member)){
+    showToast(isRoleLogin()
+      ? "自分のカードは、暗証番号ログインで入って直してね🌸"
+      : "他の人のカードは直せません🌸");
+    return;
+  }
   state.editingId = member.id;
   $("formTitle").textContent =
     auth.currentUser && member.ownerUid === auth.currentUser.uid
@@ -2082,6 +2111,19 @@ $("cardForm").addEventListener("submit", async event => {
     $("f_loginName").focus(); return;
   }
   const isCreate = !state.editingId;
+  // 古い画面や画面を介さない操作でも、他人のカードを保存できないようにします。
+  if (isCreate && isRoleLogin()){
+    showToast("自分のカードは、暗証番号ログインで入って作ってね🌸");
+    return;
+  }
+  if (!isCreate){
+    const target = state.members.find(m => m.id === state.editingId);
+    if (!target || !canEditCard(target)){
+      setMessage("formMessage", "このカードは直せません🌸");
+      showToast("このカードは直せません🌸");
+      return;
+    }
+  }
   const saveButton = $("saveButton");
   saveButton.disabled = true; saveButton.textContent = "保存しています…";
   try {
