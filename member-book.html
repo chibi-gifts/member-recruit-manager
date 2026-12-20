@@ -57,8 +57,6 @@
     letter-spacing:.04em; border-radius:999px; padding:3px 11px; transform:rotate(-2deg);
     background:linear-gradient(180deg,#ffa9cb,var(--pink) 55%,var(--pink-deep));
     box-shadow:0 3px 0 #cf5b8f, 0 5px 10px rgba(229,106,160,.35), inset 0 2px 3px rgba(255,255,255,.8);}
-  .update-badge-updated{background:linear-gradient(180deg,#ffd3ae,var(--peach) 55%,#f5a56e);
-    box-shadow:0 3px 0 #dd8a4e, 0 5px 10px rgba(245,165,110,.35), inset 0 2px 3px rgba(255,255,255,.8);}
   .detail-badge-row{text-align:center; margin:6px 0 2px;}
   .card-one{color:var(--pink-deep); font-weight:700; margin-top:2px; overflow-wrap:anywhere;}
   .card-meta{color:var(--sub); font-size:13px; margin-top:6px; overflow-wrap:anywhere;}
@@ -1323,13 +1321,12 @@ $("importButton").addEventListener("click", async () => {
 });
 
 // ---- 更新マーク ----
-// 新しいカードには「NEW!!」、あとから書き足し・修正されたカードには「更新!!」を付けます。
+// 新しく作られたカードにも、あとから書き足し・修正されたカードにも、
+// 同じ「NEW!!」マークを付けます。
 // いいねは likedBy だけを変えて updatedAt を変えないので、いいねではマークは付きません。
 // UPDATE_BADGE_PURE_START
 const UPDATE_BADGE_DAYS = 3; // マークを表示する期間（日）
 const UPDATE_BADGE_WINDOW_MS = UPDATE_BADGE_DAYS * 24 * 60 * 60 * 1000;
-// 作った直後のちょっとした直しでは「NEW!!」のままにするための境目です。
-const UPDATE_BADGE_EDIT_GAP_MS = 60 * 60 * 1000;
 function timestampMillis(value){
   if (!value) return null;
   if (typeof value.toMillis === "function"){
@@ -1349,11 +1346,7 @@ function updateBadgeFor(member, nowMs){
   const updated = timestampMillis(member.updatedAt);
   // 端末の時計が少しずれている場合も拾えるよう、少し先の日時も「今」として扱います。
   const isRecent = ms => ms !== null && now - ms <= UPDATE_BADGE_WINDOW_MS && ms - now <= UPDATE_BADGE_WINDOW_MS;
-  if (isRecent(updated) && (created === null || updated - created > UPDATE_BADGE_EDIT_GAP_MS)){
-    return { kind: "updated", label: "更新!!" };
-  }
-  if (isRecent(created)) return { kind: "new", label: "NEW!!" };
-  if (isRecent(updated)) return { kind: "updated", label: "更新!!" };
+  if (isRecent(created) || isRecent(updated)) return { label: "NEW!!" };
   return null;
 }
 // UPDATE_BADGE_PURE_END
@@ -1361,7 +1354,7 @@ function makeUpdateBadge(member){
   const badge = updateBadgeFor(member);
   if (!badge) return null;
   const span = document.createElement("span");
-  span.className = "update-badge" + (badge.kind === "updated" ? " update-badge-updated" : "");
+  span.className = "update-badge";
   span.textContent = badge.label;
   return span;
 }
