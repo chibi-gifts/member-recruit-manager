@@ -581,7 +581,22 @@ function normalizePin(value){
   // zero-width characters, and surrounding quotes/brackets/separators.
   let pin = stripWrappers(value).replace(/\s+/g, "");
   pin = pin.replace(/^[,;:|/\\、]+/, "").replace(/[,;:|/\\、]+$/, "");
-  return stripWrappers(pin).replace(/\s+/g, "");
+  pin = stripWrappers(pin).replace(/\s+/g, "");
+  // A spreadsheet may copy a numeric code with thousands separators
+  // (for example 1,234). Treat that as the same code as 1234, but only
+  // when the whole code is digits grouped that way, so a comma that is
+  // part of a symbol code is left alone.
+  if (/^\d{1,3}(,\d{3})+$/.test(pin)) pin = pin.replace(/,/g, "");
+  return pin;
+}
+function protectThousandsSeparators(line){
+  // Keep a grouped number such as 1,234 together before the line is split
+  // on commas, so it is read as one code instead of a name fragment plus
+  // the last three digits. Only the strict grouping pattern is merged;
+  // other commas in a name or between columns stay separators.
+  return String(line ?? "").normalize("NFKC").replace(
+    /(?<!\d)(\d{1,3}(?:,\d{3})+)(?!\d)/g,
+    grouped => grouped.replace(/,/g, ""));
 }
 function isPlausiblePin(value){
   const pin = normalizePin(value);
@@ -623,6 +638,7 @@ function cleanNamePart(value){
   return stripWrappers(value).replace(/\s+/g, " ").trim();
 }
 function parseRosterLine(line){
+  line = protectThousandsSeparators(line);
   const { cells: rawCells, sawDelimiter } = splitDelimitedLine(line);
   const cells = rawCells.map(cleanNamePart).filter(Boolean);
   if (sawDelimiter && cells.length >= 2){
