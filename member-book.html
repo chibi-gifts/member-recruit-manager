@@ -771,6 +771,12 @@ function importFailureCategory(error, stage){
   if (stage === "account") return "account";
   return "other";
 }
+// エラー表示には、名前・暗証番号・リスト内容を含まない安全なコードだけを使います。
+function safeImportErrorCode(error){
+  const raw = String((error && (error.code || error.name)) || "unknown");
+  const safe = raw.replace(/[^A-Za-z0-9._\/-]/g, "").slice(0, 60);
+  return safe || "unknown";
+}
 function importFailureReasonText(failures){
   const labels = {
     rate: "短い時間に試しすぎたため止められた",
@@ -1114,21 +1120,46 @@ $("importButton").addEventListener("click", async () => {
   const counts = { added: 0, updated: 0, unchanged: 0, disabled: 0, failed: 0 };
   let failures = [];
   let disableFailures = [];
+  let importStage = "既存入口の読み込み";
   try {
     const existingGates = new Map();
+    let gateListLoaded = false;
+    let gateListErrorCode = "";
     if (fullSync){
-      const snap = await getDocs(collection(db, "memberBookGate"));
-      snap.forEach(d => existingGates.set(d.id, d.data()));
-    }
-    const prepared = [];
-    for (const row of parsed.rows){
-      const nameHash = await gateNameHash(row.name);
-      let existing = existingGates.get(nameHash) || null;
-      if (!fullSync){
-        const snap = await getDoc(doc(db, "memberBookGate", nameHash));
-        existing = snap.exists() ? snap.data() : null;
+      try {
+        const snap = await getDocs(collection(db, "memberBookGate"));
+        snap.forEach(d => existingGates.set(d.id, d.data()));
+        gateListLoaded = true;
+      } catch(e) {
+        // 一覧が読めなくても、各行の確認に切り替えて設定は続けます。
+        // ただし貼り付けにいない人を入れなくする処理は、安全のため行いません。
+        gateListErrorCode = safeImportErrorCode(e);
       }
-      prepared.push({ ...row, nameHash, existing });
+    }
+    importStage = "各行の確認";
+    const prepared = [];
+    const prepFailures = [];
+    for (const row of parsed.rows){
+      try {
+        const nameHash = await gateNameHash(row.name);
+        let existing = gateListLoaded ? (existingGates.get(nameHash) || null) : null;
+        if (!gateListLoaded){
+          let snap;
+          try {
+            snap = await getDoc(doc(db, "memberBookGate", nameHash));
+          } catch(e) {
+            await wait(700);
+            snap = await getDoc(doc(db, "memberBookGate", nameHash));
+          }
+          existing = snap.exists() ? snap.data() : null;
+        }
+        prepared.push({ ...row, nameHash, existing });
+      } catch(e) {
+        // 1行の確認で止まっても、他の行の設定は続けます。
+        prepFailures.push({ rowNumber: row.rowNumber,
+          category: importFailureCategory(e, "save"),
+          code: safeImportErrorCode(e) });
+      }
     }
     // まだ入口がない人を先に設定し、新規作成の上限を先に使えるようにします。
     const orderedPrepared = orderPreparedForImport(prepared);
@@ -1166,10 +1197,12 @@ $("importButton").addEventListener("click", async () => {
         return null;
       } catch(e) {
         return { item, rowNumber: item.rowNumber,
-                 category: importFailureCategory(e, stage) };
+                 category: importFailureCategory(e, stage),
+                 code: safeImportErrorCode(e) };
       }
     }
 
+    importStage = "入口の設定";
     const firstFailures = [];
     await runLimited(orderedPrepared, 2, async item => {
       const failure = await processItem(item);
@@ -1191,7 +1224,7 @@ $("importButton").addEventListener("click", async () => {
       }
     }
 
-    if (fullSync){
+    if (fullSync && gateListLoaded){
       const included = new Set(prepared.map(item => item.nameHash));
       const toDisable = [...existingGates].filter(([nameHash, gate]) =>
         !included.has(nameHash) && gate.enabled === true);
@@ -1206,7 +1239,8 @@ $("importButton").addEventListener("click", async () => {
           return null;
         } catch(e) {
           return { gateEntry: [nameHash, gate],
-                   category: importFailureCategory(e, "save") };
+                   category: importFailureCategory(e, "save"),
+                   code: safeImportErrorCode(e) };
         }
       }
       disableFailures = [];
@@ -1226,6 +1260,7 @@ $("importButton").addEventListener("click", async () => {
       }
     }
 
+    failures = [...prepFailures, ...failures];
     counts.failed = failures.length + disableFailures.length;
     const resultLines = [
       "終わりました🌸",
@@ -1233,6 +1268,10 @@ $("importButton").addEventListener("click", async () => {
         "人／そのまま " + counts.unchanged + "人／入れなくした人 " +
         counts.disabled + "人／できなかった人 " + counts.failed + "人"
     ];
+    if (gateListErrorCode){
+      resultLines.push("既存入口の一覧が読めなかったため（コード：" + gateListErrorCode +
+        "）、貼り付けにいない人を入れなくする処理はしていません。");
+    }
     if (parsed.invalidRows.length){
       resultLines.push("読み取れなかった行：" + parsed.invalidRows.length +
         "行（" + formatRowNumbers(parsed.invalidRows) + "）");
@@ -1245,6 +1284,8 @@ $("importButton").addEventListener("click", async () => {
       resultLines.push("設定できなかった行：" +
         formatRowNumbers(failures.map(f => f.rowNumber)));
       resultLines.push("理由：" + importFailureReasonText(failures));
+      const codes = [...new Set(failures.map(f => f.code).filter(Boolean))];
+      if (codes.length) resultLines.push("エラーコード：" + codes.join("／"));
     }
     if (disableFailures.length){
       resultLines.push("入れなくする処理ができなかった人：" +
@@ -1263,7 +1304,9 @@ $("importButton").addEventListener("click", async () => {
     }
     $("importResult").textContent = resultLines.join("\n");
   } catch(e) {
-    setMessage("importMessage", "設定できませんでした。少し待ってから、もう一度試してみてね。");
+    setMessage("importMessage", "設定できませんでした（段階：" + importStage +
+      "／コード：" + safeImportErrorCode(e) +
+      "）。この文字をそのまま教えてください。少し待ってから、もう一度試してみてね。");
   } finally {
     clearRoster();
     button.disabled = false; button.textContent = "💗 入口を設定する";
