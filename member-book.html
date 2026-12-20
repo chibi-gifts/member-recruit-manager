@@ -51,7 +51,15 @@
     padding:16px; margin:12px 0; box-shadow:0 4px 0 var(--pink-soft), 0 8px 18px rgba(229,106,160,.12);
     cursor:pointer; overflow-wrap:anywhere;}
   .card:active{transform:translateY(2px);}
-  .card-name{font-size:19px; font-weight:800;}
+  .card-name{font-size:19px; font-weight:800; overflow-wrap:anywhere;}
+  .card-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .update-badge{flex:0 0 auto; display:inline-block; color:#fff; font-size:12px; font-weight:800;
+    letter-spacing:.04em; border-radius:999px; padding:3px 11px; transform:rotate(-2deg);
+    background:linear-gradient(180deg,#ffa9cb,var(--pink) 55%,var(--pink-deep));
+    box-shadow:0 3px 0 #cf5b8f, 0 5px 10px rgba(229,106,160,.35), inset 0 2px 3px rgba(255,255,255,.8);}
+  .update-badge-updated{background:linear-gradient(180deg,#ffd3ae,var(--peach) 55%,#f5a56e);
+    box-shadow:0 3px 0 #dd8a4e, 0 5px 10px rgba(245,165,110,.35), inset 0 2px 3px rgba(255,255,255,.8);}
+  .detail-badge-row{text-align:center; margin:6px 0 2px;}
   .card-one{color:var(--pink-deep); font-weight:700; margin-top:2px; overflow-wrap:anywhere;}
   .card-meta{color:var(--sub); font-size:13px; margin-top:6px; overflow-wrap:anywhere;}
   .card-login{color:var(--sub); font-size:13px; margin-top:3px; overflow-wrap:anywhere;}
@@ -178,6 +186,7 @@
   <div id="viewDetail" class="hidden">
     <button class="btn btn-soft back" id="detailBack" type="button">‹ 一覧へ戻る</button>
     <div class="detail-name" id="detailName"></div>
+    <div class="detail-badge-row hidden" id="detailBadge"></div>
     <div class="detail-login" id="detailLogin"></div>
     <div class="detail-one" id="detailOne"></div>
     <div class="like-row like-row-center">
@@ -1313,6 +1322,50 @@ $("importButton").addEventListener("click", async () => {
   }
 });
 
+// ---- 更新マーク ----
+// 新しいカードには「NEW!!」、あとから書き足し・修正されたカードには「更新!!」を付けます。
+// いいねは likedBy だけを変えて updatedAt を変えないので、いいねではマークは付きません。
+// UPDATE_BADGE_PURE_START
+const UPDATE_BADGE_DAYS = 3; // マークを表示する期間（日）
+const UPDATE_BADGE_WINDOW_MS = UPDATE_BADGE_DAYS * 24 * 60 * 60 * 1000;
+// 作った直後のちょっとした直しでは「NEW!!」のままにするための境目です。
+const UPDATE_BADGE_EDIT_GAP_MS = 60 * 60 * 1000;
+function timestampMillis(value){
+  if (!value) return null;
+  if (typeof value.toMillis === "function"){
+    const ms = value.toMillis();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value.seconds === "number"){
+    return value.seconds * 1000 + Math.floor((value.nanoseconds || 0) / 1e6);
+  }
+  return null;
+}
+function updateBadgeFor(member, nowMs){
+  if (!member) return null;
+  const now = typeof nowMs === "number" ? nowMs : Date.now();
+  const created = timestampMillis(member.createdAt);
+  const updated = timestampMillis(member.updatedAt);
+  // 端末の時計が少しずれている場合も拾えるよう、少し先の日時も「今」として扱います。
+  const isRecent = ms => ms !== null && now - ms <= UPDATE_BADGE_WINDOW_MS && ms - now <= UPDATE_BADGE_WINDOW_MS;
+  if (isRecent(updated) && (created === null || updated - created > UPDATE_BADGE_EDIT_GAP_MS)){
+    return { kind: "updated", label: "更新!!" };
+  }
+  if (isRecent(created)) return { kind: "new", label: "NEW!!" };
+  if (isRecent(updated)) return { kind: "updated", label: "更新!!" };
+  return null;
+}
+// UPDATE_BADGE_PURE_END
+function makeUpdateBadge(member){
+  const badge = updateBadgeFor(member);
+  if (!badge) return null;
+  const span = document.createElement("span");
+  span.className = "update-badge" + (badge.kind === "updated" ? " update-badge-updated" : "");
+  span.textContent = badge.label;
+  return span;
+}
+
 // ---- 一覧 ----
 function memberMatches(member, query){
   if (!query) return true;
@@ -1345,9 +1398,13 @@ function renderList(){
   }
   for (const member of shown){
     const card = document.createElement("div"); card.className = "card";
+    const head = document.createElement("div"); head.className = "card-head";
     const name = document.createElement("div"); name.className = "card-name";
     name.textContent = "💗 " + (text(member.name) || "（名前なし）");
-    card.appendChild(name);
+    head.appendChild(name);
+    const badge = makeUpdateBadge(member);
+    if (badge) head.appendChild(badge);
+    card.appendChild(head);
     const login = document.createElement("div"); login.className = "card-login";
     login.textContent = "ログイン名：" + (text(member.loginName) || "未登録");
     card.appendChild(login);
@@ -1377,6 +1434,11 @@ function openDetail(id){
   if (!member) return;
   state.detailId = id;
   $("detailName").textContent = "💗 " + (text(member.name) || "（名前なし）");
+  const detailBadge = $("detailBadge");
+  detailBadge.textContent = "";
+  const badge = makeUpdateBadge(member);
+  if (badge) detailBadge.appendChild(badge);
+  detailBadge.classList.toggle("hidden", !badge);
   $("detailLogin").textContent = "ログイン名：" + (text(member.loginName) || "未登録");
   $("detailOne").textContent = text(member.oneWord);
   paintLikeButton($("detailLikeButton"), member, true);
