@@ -172,6 +172,7 @@
     <div class="toolbar">
       <button class="btn btn-wide" id="createButton" type="button">✏️ 自分のカードを作る</button>
     </div>
+    <div class="notice hidden" id="roleHomeNote">🌸 管理者・隊長ログイン中です。自分のカードやいいねは、暗証番号ログインで入ってくださいね。</div>
     <div class="toolbar">
       <button class="btn btn-peach" id="randomButton" type="button">🎲 ランダムで見る</button>
     </div>
@@ -190,6 +191,7 @@
     <div class="like-row like-row-center">
       <button class="like-btn like-btn-big" id="detailLikeButton" type="button">♡ いいね 0</button>
     </div>
+    <p class="subtitle hidden" id="detailLikeNote">いいねは暗証番号ログインで入ってから付けてね🌸</p>
     <div id="detailSections"></div>
     <div class="row">
       <button class="btn btn-mint" id="editButton" type="button">✏️ 直す</button>
@@ -260,6 +262,21 @@
         </label>
         <button class="btn btn-wide" id="importButton" type="button">💗 入口を設定する</button>
         <p class="gate-note" id="importResult"></p>
+      </div>
+      <div class="section">
+        <h2>🎀 カードの引き継ぎ</h2>
+        <p class="gate-note">管理者・隊長ログインで作ったカードを、暗証番号ログインの本人へ引き継ぎます。引き継いだあとは、普段は暗証番号ログインで入ってくださいね。いいねも一緒に引き継がれます。</p>
+        <div id="transferMessage"></div>
+        <div class="field">
+          <label for="transferCardSelect">引き継ぐカード</label>
+          <select id="transferCardSelect"></select>
+        </div>
+        <div class="field">
+          <label for="transferName">引き継ぎ先のメンバー名（暗証番号ログインの名前）</label>
+          <input type="text" id="transferName" autocomplete="off" placeholder="入口で使うメンバー名">
+        </div>
+        <button class="btn btn-wide" id="transferButton" type="button">🎀 カードを引き継ぐ</button>
+        <p class="gate-note" id="transferResult"></p>
       </div>
     </div>
   </div>
@@ -398,6 +415,11 @@ function forgetLoginName(uid){
 function isGateMember(){
   return state.authorized && state.role !== "admin" && state.role !== "captain";
 }
+// 管理者・隊長ログイン中かどうか。普段の利用（自分のカード・いいね）は
+// 暗証番号ログインに統一するため、このログインでは作成・いいねを止めます。
+function isRoleLogin(){
+  return state.authorized && (state.role === "admin" || state.role === "captain");
+}
 
 // ---- 1人1枚とログイン名の決まり ----
 // CARD_POLICY_PURE_START
@@ -440,6 +462,12 @@ function ownCard(){
 function updateCreateButton(){
   const button = $("createButton");
   if (!button) return;
+  // 管理者・隊長ログインでは、別カードを作ってしまわないようボタンを出さず、
+  // 代わりに暗証番号ログインへの案内を出します。
+  const role = isRoleLogin();
+  button.classList.toggle("hidden", role);
+  const note = $("roleHomeNote");
+  if (note) note.classList.toggle("hidden", !role);
   button.textContent = ownCard()
     ? "👀 自分のカードを確認する"
     : "✏️ 自分のカードを作る";
@@ -476,11 +504,19 @@ const likePending = new Set();
 function paintLikeButton(button, member, big){
   const uid = auth.currentUser && auth.currentUser.uid;
   const like = likeStateFor(member, uid);
+  const role = isRoleLogin();
   button.className = "like-btn" + (big ? " like-btn-big" : "") + (like.liked ? " liked" : "");
   button.textContent = (like.liked ? "♥" : "♡") + " いいね " + like.count;
-  button.disabled = !like.canLike || likePending.has(member.id);
+  // 管理者・隊長ログインでは件数だけ見せて、いいねは付けられません。
+  button.disabled = role || !like.canLike || likePending.has(member.id);
   button.setAttribute("aria-pressed", like.liked ? "true" : "false");
-  button.title = like.isOwn ? "自分のカードにはいいねできません" : "いいね";
+  button.title = role
+    ? "いいねは暗証番号ログインで入ってから付けてね"
+    : like.isOwn ? "自分のカードにはいいねできません" : "いいね";
+  if (big){
+    const note = $("detailLikeNote");
+    if (note) note.classList.toggle("hidden", !role);
+  }
 }
 function makeLikeButton(member){
   const button = document.createElement("button");
@@ -497,6 +533,10 @@ async function toggleLike(cardId){
   const member = state.members.find(m => m.id === cardId);
   if (!member || likePending.has(cardId)) return;
   const like = likeStateFor(member, uid);
+  if (isRoleLogin()){
+    showToast("いいねは暗証番号ログインで入ってから付けてね🌸");
+    return;
+  }
   if (!state.authorized || !like.canLike){
     if (like.isOwn) showToast("自分のカードにはいいねできません🌸");
     return;
@@ -952,6 +992,7 @@ $("logoutButton").addEventListener("click", async () => {
 });
 function openAdminView(){
   updateAuthUi();
+  renderTransferOptions();
   showView("admin");
 }
 $("gateAdminButton").addEventListener("click", openAdminView);
@@ -1320,6 +1361,145 @@ $("importButton").addEventListener("click", async () => {
   }
 });
 
+// ---- 管理者用：カードの引き継ぎ ----
+// 管理者・隊長ログインで作ったカードを、暗証番号ログインの本人へ引き継ぎます。
+// updatedAt は変えないので、「NEW!!」が再び付くことはありません。
+// TRANSFER_PURE_START
+function replacedLikedBy(list, oldUid, newUid){
+  const before = [...new Set((Array.isArray(list) ? list : [])
+    .filter(x => typeof x === "string" && x))];
+  if (!oldUid || !newUid || oldUid === newUid || !before.includes(oldUid)){
+    return { list: before, changed: false };
+  }
+  const after = [...new Set(before.map(x => x === oldUid ? newUid : x))];
+  return { list: after, changed: true };
+}
+function transferBlockReason({ card, members, gateUid, claimCardId }){
+  if (!card) return "引き継ぐカードを選んでね。";
+  if (!gateUid) return "引き継ぎ先の入口が見つかりませんでした。メンバー名を確かめてね。";
+  if (card.ownerUid === gateUid){
+    return "このカードは、もうそのメンバー名の暗証番号ログインへ引き継がれています。";
+  }
+  const other = (Array.isArray(members) ? members : [])
+    .some(m => m && m.id !== card.id && m.ownerUid === gateUid);
+  if (other){
+    return "引き継ぎ先の人は、すでに自分のカードを持っています。二重にならないよう中止しました。";
+  }
+  if (claimCardId && claimCardId !== card.id){
+    return "引き継ぎ先の人には、すでにカードの記録があります。二重にならないよう中止しました。";
+  }
+  return "";
+}
+// TRANSFER_PURE_END
+function renderTransferOptions(){
+  const select = $("transferCardSelect");
+  if (!select) return;
+  const selected = select.value;
+  select.textContent = "";
+  if (!state.members.length){
+    const opt = document.createElement("option");
+    opt.value = ""; opt.textContent = "（カードがまだありません）";
+    select.appendChild(opt);
+    return;
+  }
+  for (const member of state.members){
+    const opt = document.createElement("option");
+    opt.value = member.id;
+    opt.textContent = (text(member.name) || "（名前なし）") +
+      "（ログイン名：" + (text(member.loginName) || "未登録") + "）";
+    select.appendChild(opt);
+  }
+  if (selected && state.members.some(m => m.id === selected)){
+    select.value = selected;
+  }
+}
+$("transferButton").addEventListener("click", async () => {
+  if (!state.isAdmin) return;
+  const button = $("transferButton");
+  setMessage("transferMessage", "");
+  $("transferResult").textContent = "";
+  const card = state.members.find(m => m.id === $("transferCardSelect").value);
+  const enteredName = cleanNamePart($("transferName").value);
+  const name = normalizeName($("transferName").value);
+  if (!card){
+    setMessage("transferMessage", "引き継ぐカードを選んでね。"); return;
+  }
+  if (!name){
+    setMessage("transferMessage", "引き継ぎ先のメンバー名を入れてね。"); return;
+  }
+  if (!card.ownerUid){
+    setMessage("transferMessage", "このカードは持ち主の記録がないため、引き継げませんでした。"); return;
+  }
+  button.disabled = true; button.textContent = "確かめています…";
+  try {
+    const nameHash = await gateNameHash(name);
+    const gateSnap = await getDoc(doc(db, "memberBookGate", nameHash));
+    if (!gateSnap.exists() || gateSnap.data().enabled !== true || !gateSnap.data().uid){
+      setMessage("transferMessage",
+        "そのメンバー名の入口が見つかりませんでした。入口の一括設定が済んでいるか、メンバー名の表記を確かめてね。");
+      return;
+    }
+    const gateUid = gateSnap.data().uid;
+    const claimSnap = await getDoc(doc(db, "memberBookCardOwners", gateUid));
+    const claimCardId = claimSnap.exists() ? (claimSnap.data().cardId || "") : "";
+    const reason = transferBlockReason({
+      card, members: state.members, gateUid, claimCardId });
+    if (reason){
+      setMessage("transferMessage", reason);
+      return;
+    }
+    const oldUid = card.ownerUid;
+    const ok = await openModal({
+      title: "カードを引き継ぎますか？",
+      message: "「" + (text(card.name) || "名前なし") + "」のカードを、メンバー名「" +
+        enteredName + "」の暗証番号ログインへ引き継ぎます。いいねも一緒に引き継がれます。",
+      okLabel: "引き継ぐ"
+    });
+    if (!ok) return;
+    button.textContent = "引き継いでいます…";
+    // 旧UIDの「1枚記録」がこのカードを指していれば、記録も一緒に移します。
+    let oldClaim = null;
+    try {
+      const oldSnap = await getDoc(doc(db, "memberBookCardOwners", oldUid));
+      if (oldSnap.exists() && oldSnap.data().cardId === card.id) oldClaim = oldSnap;
+    } catch(e) { /* 記録が読めなくても、カードの引き継ぎは続けます */ }
+    const batch = writeBatch(db);
+    let likeChangedCards = 0;
+    for (const member of state.members){
+      const replaced = replacedLikedBy(member.likedBy, oldUid, gateUid);
+      const data = {};
+      if (member.id === card.id) data.ownerUid = gateUid;
+      if (replaced.changed){
+        data.likedBy = replaced.list;
+        likeChangedCards++;
+      }
+      if (Object.keys(data).length){
+        batch.update(doc(db, "memberBook", member.id), data);
+      }
+    }
+    batch.set(doc(db, "memberBookCardOwners", gateUid), {
+      cardId: card.id,
+      createdAt: (oldClaim && oldClaim.data().createdAt) || serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+    if (oldClaim) batch.delete(doc(db, "memberBookCardOwners", oldUid));
+    await batch.commit();
+    $("transferName").value = "";
+    $("transferResult").textContent =
+      "引き継ぎが終わりました🌸「" + (text(card.name) || "名前なし") +
+      "」のカードは、メンバー名「" + enteredName +
+      "」の暗証番号ログインで自分のカードとして使えます。" +
+      "いいねを引き継いだカードは " + likeChangedCards + " 枚です。";
+    showToast("カードを引き継ぎました🎀");
+  } catch(e) {
+    console.error(e);
+    setMessage("transferMessage",
+      "引き継ぎできませんでした。少し待ってから、もう一度試してみてね。途中まで進んでいても、同じ手順でもう一度実行すれば直せます。");
+  } finally {
+    button.disabled = false; button.textContent = "🎀 カードを引き継ぐ";
+  }
+});
+
 // ---- 更新マーク ----
 // 新しく作られたカードにも、あとから書き足し・修正されたカードにも、
 // 同じ「NEW!!」マークを付けます。
@@ -1339,8 +1519,10 @@ function timestampMillis(value){
   }
   return null;
 }
-function updateBadgeFor(member, nowMs){
+function updateBadgeFor(member, nowMs, viewerUid){
   if (!member) return null;
+  // 自分のカードには「NEW!!」を出しません。
+  if (viewerUid && member.ownerUid === viewerUid) return null;
   const now = typeof nowMs === "number" ? nowMs : Date.now();
   const created = timestampMillis(member.createdAt);
   const updated = timestampMillis(member.updatedAt);
@@ -1351,7 +1533,8 @@ function updateBadgeFor(member, nowMs){
 }
 // UPDATE_BADGE_PURE_END
 function makeUpdateBadge(member){
-  const badge = updateBadgeFor(member);
+  const badge = updateBadgeFor(member, Date.now(),
+    auth.currentUser && auth.currentUser.uid);
   if (!badge) return null;
   const span = document.createElement("span");
   span.className = "update-badge";
@@ -1367,6 +1550,7 @@ function memberMatches(member, query){
 }
 function renderList(){
   updateCreateButton();
+  renderTransferOptions();
   const list = $("cardList"); list.textContent = "";
   $("memberCount").textContent = state.loaded ? "いま " + state.members.length + " 人のカードがあります" : "";
   if (state.loadError){
@@ -1750,6 +1934,10 @@ function applyLoginNamePolicy(member){
   }
 }
 function openCreateForm(){
+  if (isRoleLogin()){
+    showToast("自分のカードは、暗証番号ログインで入って作ってね🌸");
+    return;
+  }
   const existing = ownCard();
   if (existing){ openEditForm(existing); return; }
   state.editingId = null;
