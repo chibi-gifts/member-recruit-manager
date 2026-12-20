@@ -1504,9 +1504,13 @@ $("transferButton").addEventListener("click", async () => {
 // 新しく作られたカードにも、あとから書き足し・修正されたカードにも、
 // 同じ「NEW!!」マークを付けます。
 // いいねは likedBy だけを変えて updatedAt を変えないので、いいねではマークは付きません。
+// 詳細を開いて見たカードは、その人にはマークが消えます（見た記録は
+// このスマホ・ブラウザの中だけに、ログイン中の人ごとに分けて保存します）。
+// その後また書き足し・修正されたら、マークが再び付きます。
 // UPDATE_BADGE_PURE_START
 const UPDATE_BADGE_DAYS = 3; // マークを表示する期間（日）
 const UPDATE_BADGE_WINDOW_MS = UPDATE_BADGE_DAYS * 24 * 60 * 60 * 1000;
+const SEEN_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 見た記録を残す期間（30日）
 function timestampMillis(value){
   if (!value) return null;
   if (typeof value.toMillis === "function"){
@@ -1519,7 +1523,16 @@ function timestampMillis(value){
   }
   return null;
 }
-function updateBadgeFor(member, nowMs, viewerUid){
+// カードの「いちばん新しい日時」（作られた日時と直された日時の新しい方）。
+function cardLatestMillis(member){
+  if (!member) return null;
+  const created = timestampMillis(member.createdAt);
+  const updated = timestampMillis(member.updatedAt);
+  if (created === null) return updated;
+  if (updated === null) return created;
+  return Math.max(created, updated);
+}
+function updateBadgeFor(member, nowMs, viewerUid, seenMs){
   if (!member) return null;
   // 自分のカードには「NEW!!」を出しません。
   if (viewerUid && member.ownerUid === viewerUid) return null;
@@ -1528,13 +1541,87 @@ function updateBadgeFor(member, nowMs, viewerUid){
   const updated = timestampMillis(member.updatedAt);
   // 端末の時計が少しずれている場合も拾えるよう、少し先の日時も「今」として扱います。
   const isRecent = ms => ms !== null && now - ms <= UPDATE_BADGE_WINDOW_MS && ms - now <= UPDATE_BADGE_WINDOW_MS;
-  if (isRecent(created) || isRecent(updated)) return { label: "NEW!!" };
-  return null;
+  if (!isRecent(created) && !isRecent(updated)) return null;
+  // 見た時点より新しい書き足し・修正がなければ、もう見たカードとして消します。
+  const latest = cardLatestMillis(member);
+  if (typeof seenMs === "number" && latest !== null && seenMs >= latest) return null;
+  return { label: "NEW!!" };
+}
+// 見た記録（カードID → 見た時点のカードの新しい日時）を読み取ります。
+// 古い記録・おかしな記録は捨てます。名前や回答内容は入っていません。
+function parseSeenRecords(raw, nowMs){
+  const now = typeof nowMs === "number" ? nowMs : Date.now();
+  const records = {};
+  if (!raw) return records;
+  let data;
+  try { data = JSON.parse(raw); } catch(e) { return records; }
+  const seen = data && data.v === 1 && data.seen && typeof data.seen === "object"
+    ? data.seen : null;
+  if (!seen) return records;
+  for (const [cardId, ms] of Object.entries(seen)){
+    if (!cardId || typeof ms !== "number" || !Number.isFinite(ms)) continue;
+    if (now - ms > SEEN_MAX_AGE_MS) continue; // 30日以上前の記録は掃除
+    if (ms - now > SEEN_MAX_AGE_MS) continue; // 大きく未来の記録も捨てる
+    records[cardId] = ms;
+  }
+  return records;
 }
 // UPDATE_BADGE_PURE_END
+
+// 見た記録は、このスマホ・ブラウザの中だけに、ログイン中の人ごとに分けて
+// 保存します（Firestoreへは書きません）。使えない環境では従来どおり
+// 3日間マークが出るだけです。
+const SEEN_PREFIX = "memberBookSeen:v1:";
+let seenCacheUid = null;
+let seenCacheRecords = {};
+function seenStorageKey(uid){
+  return uid ? SEEN_PREFIX + encodeURIComponent(String(uid)) : null;
+}
+function loadSeenRecords(uid){
+  if (!uid){ seenCacheUid = null; seenCacheRecords = {}; return seenCacheRecords; }
+  if (seenCacheUid === uid) return seenCacheRecords;
+  let records = {};
+  try {
+    records = parseSeenRecords(window.localStorage.getItem(seenStorageKey(uid)), Date.now());
+  } catch(e) { records = {}; }
+  seenCacheUid = uid;
+  seenCacheRecords = records;
+  return records;
+}
+function saveSeenRecords(uid){
+  const key = seenStorageKey(uid);
+  if (!key) return;
+  try {
+    window.localStorage.setItem(key,
+      JSON.stringify({ v: 1, seen: seenCacheRecords }));
+  } catch(e) { /* 保存できなくても、そのまま使えます */ }
+}
+function seenMillisFor(member){
+  const uid = auth.currentUser && auth.currentUser.uid;
+  if (!uid || !member || !member.id) return null;
+  const ms = loadSeenRecords(uid)[member.id];
+  return typeof ms === "number" ? ms : null;
+}
+// 詳細を開いて見たカードを記録します。マークが出ていたカードだけ記録します。
+function markCardSeen(member){
+  const uid = auth.currentUser && auth.currentUser.uid;
+  if (!uid || !member || !member.id) return;
+  if (member.ownerUid === uid) return; // 自分のカードは記録しません
+  const latest = cardLatestMillis(member);
+  if (latest === null) return;
+  const records = loadSeenRecords(uid);
+  if (typeof records[member.id] === "number" && records[member.id] >= latest) return;
+  records[member.id] = latest;
+  // 30日以上前の記録を掃除してから保存します。
+  const now = Date.now();
+  for (const [cardId, ms] of Object.entries(records)){
+    if (now - ms > SEEN_MAX_AGE_MS || ms - now > SEEN_MAX_AGE_MS) delete records[cardId];
+  }
+  saveSeenRecords(uid);
+}
 function makeUpdateBadge(member){
   const badge = updateBadgeFor(member, Date.now(),
-    auth.currentUser && auth.currentUser.uid);
+    auth.currentUser && auth.currentUser.uid, seenMillisFor(member));
   if (!badge) return null;
   const span = document.createElement("span");
   span.className = "update-badge";
@@ -1606,16 +1693,35 @@ function renderList(){
 }
 
 // ---- 詳細 ----
+// 詳細を見ている間は「NEW!!」を見せたままにし、一覧に戻ると消えるようにします。
+// いいね等で詳細が描き直されても、見ている間は消えません。
+let detailBadgeKey = null;
 function openDetail(id){
   const member = state.members.find(m => m.id === id);
   if (!member) return;
+  const reopeningSameDetail = state.detailId === id &&
+    !$("viewDetail").classList.contains("hidden");
   state.detailId = id;
   $("detailName").textContent = "💗 " + (text(member.name) || "（名前なし）");
   const detailBadge = $("detailBadge");
   detailBadge.textContent = "";
-  const badge = makeUpdateBadge(member);
+  let badge = makeUpdateBadge(member);
+  const badgeKey = id + ":" + cardLatestMillis(member);
+  if (!badge && reopeningSameDetail && detailBadgeKey === badgeKey){
+    const span = document.createElement("span");
+    span.className = "update-badge";
+    span.textContent = "NEW!!";
+    badge = span;
+  }
+  detailBadgeKey = badge ? badgeKey : null;
   if (badge) detailBadge.appendChild(badge);
   detailBadge.classList.toggle("hidden", !badge);
+  // 見たことを記録して、一覧側のマークを消します。
+  // その後また書き足し・修正されたら、マークが再び付きます。
+  if (badge){
+    markCardSeen(member);
+    renderList();
+  }
   $("detailLogin").textContent = "ログイン名：" + (text(member.loginName) || "未登録");
   $("detailOne").textContent = text(member.oneWord);
   paintLikeButton($("detailLikeButton"), member, true);
