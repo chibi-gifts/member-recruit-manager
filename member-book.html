@@ -397,6 +397,9 @@ function currentViewName(){
 // ホームから詳細を開いたときだけ履歴を1つ積みます。いいねやデータ更新で
 // 詳細が描き直されても積み直しません。フォームも1つ積むので、
 // 詳細→直す→戻る、保存→詳細、のあとのスワイプでも一覧へ戻れます。
+// 履歴のURLは画面ごとにハッシュを変え（詳細 #detail、フォーム #form、
+// ホーム・入口はハッシュなし）、端スワイプが「前のページ」として扱われる
+// ようにします。あわせて左端スワイプ自体も検出して戻れるようにしています。
 // HISTORY_PURE_START
 function shouldPushDetailHistory({ fromView, reopeningSameDetail, fromHistory, authorized }){
   return !!(authorized && !fromHistory && !reopeningSameDetail && fromView === "home");
@@ -414,19 +417,54 @@ function historyRouteFor({ entry, authorized, memberExists }){
   if (entry && entry.mbView === "form") return { view: "form" };
   return { view: "home" };
 }
+// 履歴エントリごとにURLのハッシュを変えます。同一URLのままだと、
+// iOS SafariやLINE内ブラウザが端スワイプを「前のページへ戻る」と扱わず、
+// ページ自体を閉じてしまうことがあるためです。
+// ハッシュは画面の種類だけ（#detail / #form）で、カードIDや名前は入れません。
+// ホームと入口はハッシュなしにして、共有リンクに余計なものを残しません。
+// クエリ文字列（?v=... など）はそのまま保持します。
+function historyUrlForView(view, href){
+  const hash = view === "detail" ? "detail" : view === "form" ? "form" : "";
+  try {
+    const url = new URL(href);
+    url.hash = hash;
+    return url.href;
+  } catch(e) {
+    const base = String(href).split("#")[0];
+    return hash ? base + "#" + hash : base;
+  }
+}
+// 左端からの右スワイプ判定。ネイティブの端スワイプが履歴を使わない環境向けの保険です。
+// 開始位置が左端付近で、右への移動が十分大きく、縦の動きが小さいときだけ戻ります。
+const EDGE_SWIPE_MAX_START_X = 32;
+const EDGE_SWIPE_MIN_DX = 80;
+const EDGE_SWIPE_INTENT_DX = 12;
+function edgeSwipePhase({ view, startX, dx, dy }){
+  if (view !== "detail" && view !== "form") return "ignore";
+  if (!(startX <= EDGE_SWIPE_MAX_START_X)) return "ignore";
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+  // 横の意図がはっきりするまでは何もしない（縦スクロール・タップを邪魔しない）
+  if (dx < EDGE_SWIPE_INTENT_DX || adx <= ady) return "ignore";
+  // 横スワイプと分かった時点で、ネイティブの「閉じる」や横スクロールと競合しないよう止める
+  if (dx < EDGE_SWIPE_MIN_DX) return "hold";
+  if (ady > dx * 0.5) return "hold";
+  return "back";
+}
 // HISTORY_PURE_END
 // いまの履歴エントリが詳細／フォームかどうか（戻るボタンの行き先判定用）
 let detailEntryCurrent = false;
 let formEntryCurrent = false;
 function pushHistoryEntry(view, id){
   try {
-    window.history.pushState({ mbView: view, mbId: id || null }, "", window.location.href);
+    window.history.pushState({ mbView: view, mbId: id || null }, "",
+      historyUrlForView(view, window.location.href));
     return true;
   } catch(e) { return false; }
 }
 function replaceHistoryEntry(view, id){
   try {
-    window.history.replaceState({ mbView: view, mbId: id || null }, "", window.location.href);
+    window.history.replaceState({ mbView: view, mbId: id || null }, "",
+      historyUrlForView(view, window.location.href));
   } catch(e) { /* 履歴が使えない環境では画面表示だけで進めます */ }
 }
 function goBackToList(){
@@ -435,8 +473,61 @@ function goBackToList(){
     window.history.back();
     return;
   }
+  // 履歴を積めていない場合は直接戻り、URLのハッシュも一覧用に整えます。
+  replaceHistoryEntry(state.authorized ? "home" : "gate");
   showView(state.authorized ? "home" : "gate");
 }
+function goBackFromForm(){
+  saveDraftNow();
+  if (formEntryCurrent){
+    formEntryCurrent = false;
+    window.history.back();
+  } else if (state.editingId) openDetail(state.editingId);
+  else {
+    replaceHistoryEntry(state.authorized ? "home" : "gate");
+    showView(state.authorized ? "home" : "gate");
+  }
+}
+// 詳細・フォームで左端から右へスワイプしたら、戻るボタンと同じ動きをします。
+// 入力欄の中から始まったタッチ（カーソル移動・文字選択）や、
+// 確認ダイアログ表示中は対象にしません。
+let edgeSwipeStart = null;
+function isEditableTarget(el){
+  return !!(el && (el.isContentEditable ||
+    el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT"));
+}
+document.addEventListener("touchstart", event => {
+  edgeSwipeStart = null;
+  if (event.touches.length !== 1) return;
+  const view = currentViewName();
+  if (view !== "detail" && view !== "form") return;
+  if (!$("modalBack").classList.contains("hidden")) return;
+  if (isEditableTarget(event.target)) return;
+  const touch = event.touches[0];
+  if (touch.clientX > EDGE_SWIPE_MAX_START_X) return;
+  edgeSwipeStart = { x: touch.clientX, y: touch.clientY, view };
+}, { passive: true });
+document.addEventListener("touchmove", event => {
+  if (!edgeSwipeStart || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  const phase = edgeSwipePhase({
+    view: currentViewName(),
+    startX: edgeSwipeStart.x,
+    dx: touch.clientX - edgeSwipeStart.x,
+    dy: touch.clientY - edgeSwipeStart.y
+  });
+  if (phase === "ignore") return;
+  // 横スワイプの意図がはっきりしたので、ページが閉じたり横にずれたりしないよう止めます。
+  if (event.cancelable) event.preventDefault();
+  if (phase === "back"){
+    const view = edgeSwipeStart.view;
+    edgeSwipeStart = null;
+    if (view === "form") goBackFromForm();
+    else goBackToList();
+  }
+}, { passive: false });
+document.addEventListener("touchend", () => { edgeSwipeStart = null; }, { passive: true });
+document.addEventListener("touchcancel", () => { edgeSwipeStart = null; }, { passive: true });
 window.addEventListener("popstate", event => {
   // フォームからスワイプで戻っても、書きかけを残します。
   if (currentViewName() === "form") saveDraftNow();
@@ -2347,14 +2438,7 @@ $("detailBackBottom").addEventListener("click", goBackToList);
 $("detailLikeButton").addEventListener("click", () => {
   if (state.detailId) toggleLike(state.detailId);
 });
-$("formBack").addEventListener("click", () => {
-  saveDraftNow();
-  if (formEntryCurrent){
-    formEntryCurrent = false;
-    window.history.back();
-  } else if (state.editingId) openDetail(state.editingId);
-  else showView("home");
-});
+$("formBack").addEventListener("click", goBackFromForm);
 $("editButton").addEventListener("click", async () => {
   const member = state.members.find(m => m.id === state.detailId);
   if (!member) return;
