@@ -117,6 +117,7 @@
     opacity:0; pointer-events:none; transition:.25s; z-index:60; max-width:90vw; text-align:center;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   .back{margin:6px 0 0;}
+  .detail-bottom-back{margin:20px 0 6px;}
   .gate-card{background:var(--card); border:2px solid var(--pink-soft); border-radius:24px;
     padding:22px 18px; margin:18px 0; box-shadow:0 4px 0 var(--pink-soft);}
   .gate-card h2{font-size:20px; text-align:center; margin:0 0 8px; color:var(--pink-deep);}
@@ -198,6 +199,9 @@
       <button class="btn btn-soft" id="deleteButton" type="button">🗑 消す</button>
     </div>
     <p class="subtitle hidden" id="detailEditNote">自分のカードは、いつものメンバー名と暗証番号で入っていれば、そのまま直せます</p>
+    <div class="toolbar detail-bottom-back">
+      <button class="btn btn-soft btn-wide" id="detailBackBottom" type="button">‹ 一覧へ戻る</button>
+    </div>
   </div>
 
   <!-- 入力フォーム -->
@@ -381,6 +385,99 @@ function showView(name){
   // フォームを開いた直後も、既存の長い文章が全部見えるよう高さを合わせる
   if (name === "form") requestAnimationFrame(resizeAllTextareas);
 }
+function currentViewName(){
+  if (!$("viewDetail").classList.contains("hidden")) return "detail";
+  if (!$("viewForm").classList.contains("hidden")) return "form";
+  if (!$("viewHome").classList.contains("hidden")) return "home";
+  if (!$("viewAdmin").classList.contains("hidden")) return "admin";
+  return "gate";
+}
+
+// ---- スマホの端スワイプ／ブラウザの戻るで一覧へ戻るための履歴 ----
+// ホームから詳細を開いたときだけ履歴を1つ積みます。いいねやデータ更新で
+// 詳細が描き直されても積み直しません。フォームも1つ積むので、
+// 詳細→直す→戻る、保存→詳細、のあとのスワイプでも一覧へ戻れます。
+// HISTORY_PURE_START
+function shouldPushDetailHistory({ fromView, reopeningSameDetail, fromHistory, authorized }){
+  return !!(authorized && !fromHistory && !reopeningSameDetail && fromView === "home");
+}
+function shouldPushFormHistory({ fromView, fromHistory, authorized }){
+  return !!(authorized && !fromHistory && (fromView === "home" || fromView === "detail"));
+}
+function historyRouteFor({ entry, authorized, memberExists }){
+  if (!authorized) return { view: "gate", replace: true };
+  if (entry && entry.mbView === "detail"){
+    return memberExists
+      ? { view: "detail", id: entry.mbId }
+      : { view: "home", replace: true };
+  }
+  if (entry && entry.mbView === "form") return { view: "form" };
+  return { view: "home" };
+}
+// HISTORY_PURE_END
+// いまの履歴エントリが詳細／フォームかどうか（戻るボタンの行き先判定用）
+let detailEntryCurrent = false;
+let formEntryCurrent = false;
+function pushHistoryEntry(view, id){
+  try {
+    window.history.pushState({ mbView: view, mbId: id || null }, "", window.location.href);
+    return true;
+  } catch(e) { return false; }
+}
+function replaceHistoryEntry(view, id){
+  try {
+    window.history.replaceState({ mbView: view, mbId: id || null }, "", window.location.href);
+  } catch(e) { /* 履歴が使えない環境では画面表示だけで進めます */ }
+}
+function goBackToList(){
+  if (detailEntryCurrent){
+    detailEntryCurrent = false;
+    window.history.back();
+    return;
+  }
+  showView(state.authorized ? "home" : "gate");
+}
+window.addEventListener("popstate", event => {
+  // フォームからスワイプで戻っても、書きかけを残します。
+  if (currentViewName() === "form") saveDraftNow();
+  const entry = event.state;
+  const memberExists = !!(entry && entry.mbView === "detail" &&
+    state.members.some(m => m.id === entry.mbId));
+  const route = historyRouteFor({ entry, authorized: state.authorized, memberExists });
+  if (route.view === "gate"){
+    // ログアウト後などは、スワイプしても中身を表示しません。
+    detailEntryCurrent = false; formEntryCurrent = false;
+    replaceHistoryEntry("gate");
+    showView("gate");
+    return;
+  }
+  if (route.view === "detail"){
+    formEntryCurrent = false;
+    openDetail(route.id, { fromHistory: true });
+    return;
+  }
+  if (route.view === "form"){
+    // 進む操作でフォームの履歴に戻った場合だけ、書きかけを戻して開き直します。
+    detailEntryCurrent = false;
+    const member = state.editingId
+      ? state.members.find(m => m.id === state.editingId) : null;
+    if (member){
+      formEntryCurrent = true;
+      openEditForm(member, { fromHistory: true });
+    } else if (!state.editingId){
+      formEntryCurrent = true;
+      openCreateForm({ fromHistory: true });
+    } else {
+      formEntryCurrent = false;
+      replaceHistoryEntry("home");
+      showView("home");
+    }
+    return;
+  }
+  detailEntryCurrent = false; formEntryCurrent = false;
+  if (route.replace) replaceHistoryEntry("home");
+  showView("home");
+});
 // 入力内容に合わせて textarea の高さを伸ばし、文章全体が見えるようにする
 function autoResizeTextarea(el){
   el.style.height = "auto";
@@ -1009,6 +1106,8 @@ $("logoutButton").addEventListener("click", async () => {
   stopCardSubscription();
   try { await signOut(auth); } catch(e) { /* 入口へ戻す */ }
   state.authorized = false; state.isAdmin = false; state.role = null; state.user = null;
+  detailEntryCurrent = false; formEntryCurrent = false;
+  replaceHistoryEntry("gate");
   updateAuthUi(); showView("gate");
 });
 function openAdminView(){
@@ -1717,11 +1816,23 @@ function renderList(){
 // 詳細を見ている間は「NEW!!」を見せたままにし、一覧に戻ると消えるようにします。
 // いいね等で詳細が描き直されても、見ている間は消えません。
 let detailBadgeKey = null;
-function openDetail(id){
+function openDetail(id, options = {}){
   const member = state.members.find(m => m.id === id);
   if (!member) return;
   const reopeningSameDetail = state.detailId === id &&
     !$("viewDetail").classList.contains("hidden");
+  // ホームから開いたときだけ履歴を積み、端スワイプで一覧へ戻れるようにします。
+  // いいね・データ更新・同じカードの開き直しでは積み直しません。
+  if (shouldPushDetailHistory({
+    fromView: currentViewName(), reopeningSameDetail,
+    fromHistory: !!options.fromHistory, authorized: state.authorized
+  })){
+    detailEntryCurrent = pushHistoryEntry("detail", id);
+    formEntryCurrent = false;
+  } else if (options.fromHistory){
+    detailEntryCurrent = true;
+    formEntryCurrent = false;
+  }
   state.detailId = id;
   $("detailName").textContent = "💗 " + (text(member.name) || "（名前なし）");
   const detailBadge = $("detailBadge");
@@ -1958,6 +2069,8 @@ function prepareDraft(editingId){
 function clearCurrentDraft(){
   clearTimeout(state.draftTimer);
   removeDraft(state.draftKey);
+  // 保存後の画面遷移で、書きかけが再保存されないようにします。
+  state.draftKey = null;
   updateDraftUi("書きかけは、このスマホに自動で保存されます🌸", false);
 }
 $("formSections").addEventListener("input", scheduleDraftSave);
@@ -2062,27 +2175,38 @@ function applyLoginNamePolicy(member){
     }
   }
 }
-function openCreateForm(){
+function openCreateForm(options = {}){
   if (isRoleLogin()){
     showToast("自分のカードは、暗証番号ログインで入って作ってね🌸");
     return;
   }
   const existing = ownCard();
-  if (existing){ openEditForm(existing); return; }
+  if (existing){ openEditForm(existing, options); return; }
+  const fromView = currentViewName();
   state.editingId = null;
   $("formTitle").textContent = "自分のカードを作る";
   fillForm(null);
   applyLoginNamePolicy(null);
   prepareDraft(null);
+  if (shouldPushFormHistory({
+    fromView, fromHistory: !!options.fromHistory, authorized: state.authorized
+  })){
+    formEntryCurrent = pushHistoryEntry("form", null);
+    detailEntryCurrent = false;
+  } else if (options.fromHistory){
+    formEntryCurrent = true;
+    detailEntryCurrent = false;
+  }
   showView("form");
 }
-function openEditForm(member){
+function openEditForm(member, options = {}){
   if (!canEditCard(member)){
     showToast(isRoleLogin()
       ? "自分のカードは、暗証番号ログインで入って直してね🌸"
       : "他の人のカードは直せません🌸");
     return;
   }
+  const fromView = currentViewName();
   state.editingId = member.id;
   $("formTitle").textContent =
     auth.currentUser && member.ownerUid === auth.currentUser.uid
@@ -2090,6 +2214,15 @@ function openEditForm(member){
   fillForm(member);
   applyLoginNamePolicy(member);
   prepareDraft(member.id);
+  if (shouldPushFormHistory({
+    fromView, fromHistory: !!options.fromHistory, authorized: state.authorized
+  })){
+    formEntryCurrent = pushHistoryEntry("form", member.id);
+    detailEntryCurrent = false;
+  } else if (options.fromHistory){
+    formEntryCurrent = true;
+    detailEntryCurrent = false;
+  }
   showView("form");
 }
 
@@ -2154,7 +2287,15 @@ $("cardForm").addEventListener("submit", async event => {
       if (isGateMember()) rememberLoginName(user.uid, answers.loginName);
       clearCurrentDraft();
       showToast("カードを作りました💗");
-      showView("home");
+      if (formEntryCurrent){
+        // フォームの履歴をホームに置き換えてから戻り、進む操作でも
+        // 保存済みフォームが開き直されないようにします。
+        formEntryCurrent = false;
+        replaceHistoryEntry("home");
+        window.history.back();
+      } else {
+        showView("home");
+      }
     } else {
       const member = state.members.find(m => m.id === state.editingId);
       if (member && text(member.loginName)) answers.loginName = text(member.loginName);
@@ -2168,7 +2309,14 @@ $("cardForm").addEventListener("submit", async event => {
       }
       clearCurrentDraft();
       showToast("直しました💗");
-      if (member) openDetail(member.id); else showView("home");
+      if (formEntryCurrent && member){
+        // フォームの履歴を詳細に置き換えてから1つ戻ると、元の詳細に戻ります。
+        // その後の端スワイプでは一覧へ戻れ、進む操作でもフォームは開きません。
+        formEntryCurrent = false;
+        replaceHistoryEntry("detail", member.id);
+        window.history.back();
+      } else if (member) openDetail(member.id);
+      else showView("home");
     }
   } catch(e) {
     console.error(e);
@@ -2194,13 +2342,18 @@ $("randomButton").addEventListener("click", () => {
 $("searchInput").addEventListener("input", event => {
   state.query = event.target.value.trim(); renderList();
 });
-$("detailBack").addEventListener("click", () => showView("home"));
+$("detailBack").addEventListener("click", goBackToList);
+$("detailBackBottom").addEventListener("click", goBackToList);
 $("detailLikeButton").addEventListener("click", () => {
   if (state.detailId) toggleLike(state.detailId);
 });
 $("formBack").addEventListener("click", () => {
   saveDraftNow();
-  if (state.editingId) openDetail(state.editingId); else showView("home");
+  if (formEntryCurrent){
+    formEntryCurrent = false;
+    window.history.back();
+  } else if (state.editingId) openDetail(state.editingId);
+  else showView("home");
 });
 $("editButton").addEventListener("click", async () => {
   const member = state.members.find(m => m.id === state.detailId);
@@ -2236,6 +2389,10 @@ $("deleteButton").addEventListener("click", async () => {
     }
     removeDraft(draftStorageKey(auth.currentUser && auth.currentUser.uid, member.id));
     showToast("消しました🌸");
+    // 消えたカードの詳細が、スワイプや進む操作で復活しないようにします。
+    detailEntryCurrent = false; formEntryCurrent = false;
+    replaceHistoryEntry("home");
+    if (state.detailId === member.id) state.detailId = null;
     showView("home");
   } catch(e) {
     console.error(e);
@@ -2246,6 +2403,7 @@ $("deleteButton").addEventListener("click", async () => {
 // ---- 初期表示（カードは入口を通ったあとに読み込む） ----
 buildForm();
 updateAuthUi();
+replaceHistoryEntry("gate");
 showView("gate");
 </script>
 </body>
