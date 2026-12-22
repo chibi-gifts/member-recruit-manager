@@ -258,6 +258,50 @@ service cloud.firestore {
         && deleteClaimOk(cardId, resource.data.ownerUid);
     }
 
+
+    // はじまりの村（hajimari-mura.html）のリンク設定です。
+    // 入口を通ったメンバー・管理者・隊長だけが読め、書けるのは管理者だけです。
+    function optLinkText(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 2000);
+    }
+
+    function validHajimariLinks(data) {
+      return data.keys().hasOnly([
+          'confirmApp',
+          'pinForm',
+          'fumilogApp',
+          'fumilogInvite',
+          'mainAccount',
+          'mainOwner',
+          'subAccount',
+          'subOwner',
+          'borderAccount',
+          'borderOwner',
+          'uri1',
+          'uri1Owner',
+          'uri2',
+          'uri2Owner',
+          'uri3',
+          'uri3Owner',
+          'uri4',
+          'uri4Owner',
+          'uriApp',
+          'moneyApp',
+          'summaryApp',
+          'version', 'updatedAt'
+        ])
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && data.updatedAt is timestamp
+        && optLinkText(data, 'confirmApp') && optLinkText(data, 'pinForm') && optLinkText(data, 'fumilogApp') && optLinkText(data, 'fumilogInvite') && optLinkText(data, 'mainAccount') && optLinkText(data, 'mainOwner') && optLinkText(data, 'subAccount') && optLinkText(data, 'subOwner') && optLinkText(data, 'borderAccount') && optLinkText(data, 'borderOwner') && optLinkText(data, 'uri1') && optLinkText(data, 'uri1Owner') && optLinkText(data, 'uri2') && optLinkText(data, 'uri2Owner') && optLinkText(data, 'uri3') && optLinkText(data, 'uri3Owner') && optLinkText(data, 'uri4') && optLinkText(data, 'uri4Owner') && optLinkText(data, 'uriApp') && optLinkText(data, 'moneyApp') && optLinkText(data, 'summaryApp');
+    }
+
+    match /hajimariMura/links {
+      allow get: if canUseMemberBook();
+      allow list: if false;
+      allow create, update: if isAdmin() && validHajimariLinks(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

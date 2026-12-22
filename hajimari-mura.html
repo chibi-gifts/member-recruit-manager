@@ -1,0 +1,2713 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>はじまりの村</title>
+<style>
+
+:root{
+  --ink:#4a3421; --ink2:#7a5c3e; --paper:#fffaf0; --card:#fffdf7;
+  --wood:#b07a3f; --wood-d:#8a5a2b; --wood-l:#e9c48c;
+  --grass:#58b368; --grass-d:#35854a; --sky:#8fd8ff;
+  --pink:#ef6a9a; --pink-d:#d94f82; --blue:#3f9be0; --blue-d:#2478b8;
+  --purple:#9b6dd6; --purple-d:#7c4fc0; --amber:#f5a623; --orange:#f58a1f;
+  --red:#e8504f; --teal:#1fae8e; --line:#ecd9b4;
+  --shadow:0 5px 0 rgba(122,84,40,.16),0 16px 30px rgba(90,60,20,.15);
+  --radius:24px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans JP",system-ui,sans-serif;color:var(--ink);
+  background:
+    radial-gradient(120px 42px at 12% 70px,rgba(255,255,255,.95) 60%,transparent 61%),
+    radial-gradient(160px 52px at 88% 46px,rgba(255,255,255,.9) 60%,transparent 61%),
+    linear-gradient(180deg,#79cdf7 0,#c9efff 240px,#e9f9df 540px,#cdeed0 100%);
+  background-attachment:fixed;min-height:100vh}
+button{font-family:inherit;cursor:pointer;color:inherit}
+img{display:block;max-width:100%}
+.wrap{max-width:820px;margin:0 auto;padding:16px 14px 124px}
+.view{display:none;animation:pop .35s ease}
+.view.on{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ---------- 共通パーツ ---------- */
+.chip{display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--pink-d);
+  font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px;
+  box-shadow:0 3px 0 rgba(122,84,40,.18);border:2px solid var(--line)}
+.page-chip{display:inline-block;background:var(--pink);color:#fff;font-weight:800;font-size:13px;
+  padding:6px 15px;border-radius:999px;box-shadow:0 3px 0 var(--pink-d)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;
+  padding:13px 22px;border:none;border-radius:999px;font-size:17px;font-weight:800;color:#fff;
+  text-decoration:none;transition:transform .1s,box-shadow .1s;text-align:center}
+.btn:active{transform:translateY(3px)}
+.btn.orange{background:linear-gradient(180deg,#ffb03a,var(--orange));box-shadow:0 6px 0 #c96a0d,0 14px 24px rgba(201,106,13,.3)}
+.btn.orange:active{box-shadow:0 2px 0 #c96a0d}
+.btn.pink{background:linear-gradient(180deg,#ff7fab,var(--pink-d));box-shadow:0 5px 0 #b03a68}
+.btn.pink:active{box-shadow:0 2px 0 #b03a68}
+.btn.green{background:linear-gradient(180deg,#5fce7c,var(--grass-d));box-shadow:0 5px 0 #27683a}
+.btn.green:active{box-shadow:0 2px 0 #27683a}
+.btn.purple{background:linear-gradient(180deg,#b18ae8,var(--purple-d));box-shadow:0 5px 0 #5f3a99}
+.btn.purple:active{box-shadow:0 2px 0 #5f3a99}
+.btn.teal{background:linear-gradient(180deg,#3cc9a7,#14856d);box-shadow:0 5px 0 #0e6653}
+.btn.teal:active{box-shadow:0 2px 0 #0e6653}
+.btn.red{background:linear-gradient(180deg,#ff7a6e,#d93b3b);box-shadow:0 5px 0 #a82828}
+.btn.red:active{box-shadow:0 2px 0 #a82828}
+.btn.blue{background:linear-gradient(180deg,#4db2f0,var(--blue-d));box-shadow:0 5px 0 #1a5c8c}
+.btn.blue:active{box-shadow:0 2px 0 #1a5c8c}
+.btn.ghost{background:#fff;color:var(--wood-d);border:3px solid var(--line);box-shadow:0 4px 0 rgba(122,84,40,.18)}
+.btn[disabled]{background:#e6ddcb;color:#a08b6d;box-shadow:0 4px 0 #cfc2a8;cursor:not-allowed}
+.btn.wide{width:100%}
+.card{background:var(--card);border:3px solid var(--line);border-radius:var(--radius);
+  padding:20px;box-shadow:var(--shadow);margin-top:16px}
+.card h3{margin:0 0 8px;font-size:19px;line-height:1.45}
+.card p{margin:7px 0;line-height:1.85;font-size:15.5px}
+.card ul,.card ol{margin:8px 0;padding-left:1.35em;line-height:1.85;font-size:15.5px}
+.card li{margin:4px 0}
+.card li::marker{color:var(--grass-d);font-weight:800}
+.note{border-radius:16px;padding:13px 16px;font-weight:700;line-height:1.8;font-size:15px;margin-top:12px}
+.note.ok{background:#eef9ee;border:2px solid #bfe6bf}
+.note.warn{background:#fff3f0;border:2px solid #ffc9bc}
+.note.info{background:#eaf5ff;border:2px solid #bcdcF7}
+.note.sun{background:#fff7dd;border:2px dashed var(--amber)}
+.num-badge{flex:none;width:42px;height:42px;border-radius:50%;color:#fff;font-size:20px;font-weight:800;
+  display:flex;align-items:center;justify-content:center;border:3px solid #fff;
+  box-shadow:0 4px 10px rgba(90,60,20,.3)}
+.card-head{display:flex;align-items:center;gap:13px;margin-bottom:6px}
+.card-head h3{margin:0}
+.tag{font-size:11.5px;font-weight:800;color:#fff;background:var(--pink);border-radius:999px;
+  padding:3px 10px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.tag.green{background:var(--grass-d)} .tag.blue{background:var(--blue-d)} .tag.amber{background:#d98a00}
+.dots{display:flex;justify-content:center;gap:8px;margin:20px 0 2px}
+.dots i{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.dots i.on{background:var(--pink);border-color:var(--pink)}
+.section-label{display:flex;align-items:center;gap:12px;margin:26px 2px 4px;font-weight:800;font-size:17px;color:var(--wood-d)}
+.section-label::before,.section-label::after{content:"";flex:1;height:3px;border-radius:3px;
+  background:repeating-linear-gradient(90deg,var(--wood-l) 0 10px,transparent 10px 18px)}
+
+/* ---------- ヒーロー（施設の入口） ---------- */
+.hero{position:relative;overflow:hidden;border-radius:28px;border:4px solid #fff;box-shadow:var(--shadow);
+  background:linear-gradient(180deg,#a5e2ff 0,#dcf5ff 55%,#cdeecb 100%);padding:22px 20px 20px}
+.hero::after{content:"🌸 🌼 🌷";position:absolute;right:14px;bottom:8px;font-size:17px;letter-spacing:4px;opacity:.9}
+.hero-grid{display:grid;grid-template-columns:1fr 148px;gap:16px;align-items:center;position:relative;z-index:1}
+.hero h1,.hero h2{margin:10px 0 8px;font-size:clamp(27px,6.4vw,38px);line-height:1.25;font-weight:800;
+  color:#6b4423;text-shadow:0 2px 0 #fff}
+.hero .lead{margin:0;font-weight:700;color:#6d5138;line-height:1.75;font-size:15.5px}
+.hero-img{border-radius:20px;border:3px solid #fff;box-shadow:0 10px 22px rgba(90,60,20,.25);
+  width:148px;height:168px;object-fit:cover}
+.speech{position:relative;background:#fff;border:3px solid var(--line);border-radius:18px;
+  padding:12px 16px;font-weight:800;line-height:1.65;font-size:15px;margin-top:14px;z-index:1}
+.speech::before{content:"";position:absolute;top:-13px;left:34px;width:20px;height:20px;background:#fff;
+  border-left:3px solid var(--line);border-top:3px solid var(--line);transform:rotate(45deg);border-radius:4px}
+
+/* ---------- 表紙 ---------- */
+.cover-top{text-align:center;margin:2px 0 12px}
+.cover-sign{text-align:center;background:linear-gradient(180deg,#c98d4b,#a56c33);border:4px solid #8a5a2b;
+  border-radius:26px;padding:20px 16px 16px;box-shadow:0 7px 0 #6e451f,0 18px 32px rgba(90,60,20,.3);color:#fff}
+.cover-sign .welcome{display:inline-block;background:#fff3d6;color:#7a4d1d;font-weight:800;font-size:14.5px;
+  padding:6px 18px;border-radius:999px}
+.cover-sign h1{margin:10px 0 2px;font-size:clamp(40px,10.5vw,62px);line-height:1.15;font-weight:800;letter-spacing:.02em;
+  color:#ffe27a;text-shadow:0 3px 0 #8a5a2b,0 6px 14px rgba(0,0,0,.25)}
+.cover-sign h1 .no{color:#8ee08a}.cover-sign h1 .mura{color:#5b3a1e;text-shadow:0 2px 0 #e9c48c}
+.cover-sign p{margin:6px 0 2px;font-weight:800;color:#fff7e6}
+.village-scene{position:relative;margin-top:16px;border-radius:28px;border:4px solid #fff;overflow:hidden;
+  box-shadow:var(--shadow);background:linear-gradient(180deg,#9fdcff 0 42%,#b9ecb2 42%,#8fd694 100%);
+  padding:18px 14px 0}
+.village-scene .path{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);
+  width:120px;height:190px;background:radial-gradient(closest-side,#f2d492 78%,transparent 79%) 0 0/52px 34px repeat;
+  opacity:.5;border-radius:50% 50% 0 0}
+.scene-buildings{display:grid;grid-template-columns:1fr 1.08fr 1fr;gap:10px;position:relative;z-index:1}
+.scene-building{text-align:center;min-width:0}
+.scene-building img{width:100%;height:104px;border-radius:16px;border:3px solid #fff;box-shadow:0 8px 18px rgba(90,60,20,.28);object-fit:cover}
+.scene-building span{display:inline-block;margin-top:6px;background:#fff8e7;border:2px solid var(--wood-l);
+  color:#6b4423;font-weight:800;font-size:12.5px;line-height:1.35;padding:5px 8px;border-radius:999px;box-shadow:0 3px 0 rgba(122,84,40,.25);max-width:100%}
+.scene-bottom{display:flex;align-items:flex-end;gap:12px;margin-top:14px;position:relative;z-index:1}
+.scene-mascot{flex:none;width:132px;height:196px;object-fit:cover;object-position:top;
+  border-radius:18px 18px 0 0;border:3px solid #fff;border-bottom:none;box-shadow:0 10px 22px rgba(90,60,20,.3)}
+.scene-bubble{flex:1;margin-bottom:24px;background:#fff;border:3px solid var(--line);
+  border-radius:18px;padding:12px 15px;font-weight:800;line-height:1.65;font-size:14.5px;
+  box-shadow:0 8px 18px rgba(90,60,20,.18)}
+.start-btn{width:100%;margin-top:18px;font-size:21px;min-height:64px}
+.route-mini{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.route-mini .step{background:#fff;border:2px solid var(--line);border-radius:999px;padding:9px 15px;
+  font-weight:800;font-size:14px;box-shadow:0 3px 0 rgba(122,84,40,.15)}
+.route-mini .arrow{color:var(--pink-d);font-weight:800}
+.cover-note{text-align:center;color:var(--ink2);font-weight:700;font-size:14.5px;margin:14px 6px 0;line-height:1.75}
+
+/* ---------- 全体マップ ---------- */
+.map-scene{position:relative;border-radius:28px;border:4px solid #fff;overflow:hidden;box-shadow:var(--shadow);
+  background:
+    radial-gradient(90px 34px at 16% 8%,rgba(255,255,255,.95) 60%,transparent 61%),
+    radial-gradient(110px 40px at 84% 5%,rgba(255,255,255,.9) 60%,transparent 61%),
+    linear-gradient(180deg,#8fd8ff 0 18%,#c9f0bd 18%,#9ede97 78%,#7ccbff 78% 88%,#a5e39b 88%);
+  min-height:600px;margin-top:16px}
+.map-path{position:absolute;inset:0;width:100%;height:100%}
+.map-node{position:absolute;background:none;border:none;padding:0;text-align:center;z-index:2}
+.map-node img{border-radius:18px;border:3px solid #fff;object-fit:cover;margin:0 auto;
+  box-shadow:0 10px 20px rgba(60,90,40,.35);transition:transform .15s}
+.map-node:active img{transform:scale(.96)}
+.map-node .label{display:inline-block;margin-top:7px;background:#fff8e7;border:2.5px solid var(--wood);
+  color:#6b4423;font-weight:800;font-size:14.5px;padding:6px 16px;border-radius:999px;
+  box-shadow:0 4px 0 rgba(122,84,40,.35);white-space:nowrap}
+.map-node .route-num{position:absolute;top:-10px;left:-4px;z-index:3;width:42px;height:42px;border-radius:50%;
+  color:#fff;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  border:3px solid #fff;box-shadow:0 5px 12px rgba(0,0,0,.3);animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.spark{position:absolute;color:#ffe14d;font-size:24px;line-height:1;pointer-events:none;z-index:3;
+  text-shadow:0 0 9px #ffb03a,0 2px 2px rgba(0,0,0,.25);animation:twinkle 1.3s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.25;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(25deg)}}
+.node-warp{left:3%;top:64px}.node-warp img{width:128px;height:104px}
+.node-rules{left:50%;top:44px;transform:translateX(-50%)}.node-rules img{width:146px;height:118px}
+.node-library{right:3%;top:150px}.node-library img{width:128px;height:104px}
+.node-station{left:3%;top:308px}.node-station img{width:164px;height:96px}
+.node-guild{right:4%;top:330px}.node-guild img{width:128px;height:108px}
+.map-gate{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:2;
+  background:linear-gradient(180deg,#c98d4b,#a56c33);color:#fff;font-weight:800;font-size:17px;
+  padding:10px 26px;border-radius:14px;border:3px solid #8a5a2b;box-shadow:0 5px 0 #6e451f;white-space:nowrap}
+.map-mascot{display:none}
+.map-hint{text-align:center;font-weight:800;color:var(--grass-d);margin:16px 0 2px;font-size:15.5px}
+.fac-list{display:grid;gap:12px;margin-top:14px}
+.fac-btn{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:13px 16px 13px 13px;
+  background:var(--paper);border:3px solid var(--line);border-radius:20px;
+  box-shadow:0 4px 0 rgba(122,84,40,.15);transition:transform .1s}
+.fac-btn:active{transform:translateY(3px)}
+.fac-btn img{flex:none;width:74px;height:62px;object-fit:cover;border-radius:14px;border:2.5px solid #fff;
+  box-shadow:0 5px 12px rgba(90,60,20,.22)}
+.fac-btn .tx{flex:1;min-width:0}
+.fac-btn .tx b{display:block;font-size:17.5px}
+.fac-btn .tx span{display:block;color:var(--ink2);font-size:13.5px;font-weight:700;margin-top:2px;line-height:1.55}
+.fac-btn .go{flex:none;color:var(--wood);font-size:24px;font-weight:800}
+.fac-btn .rnum{flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:800;
+  display:flex;align-items:center;justify-content:center;border:2.5px solid #fff;box-shadow:0 3px 7px rgba(0,0,0,.2)}
+.route-card{background:linear-gradient(180deg,#fffaf0,#fff3da)}
+.route-flow{display:grid;gap:10px;margin-top:12px}
+.route-step{display:flex;gap:13px;align-items:center;background:#fff;border:2.5px solid var(--line);
+  border-radius:18px;padding:13px 15px;width:100%;text-align:left;box-shadow:0 3px 0 rgba(122,84,40,.12)}
+.route-step:active{transform:translateY(2px)}
+.route-step b{display:block;font-size:16px}
+.route-step span{color:var(--ink2);font-size:13.5px;font-weight:700;line-height:1.55;display:block;margin-top:1px}
+.route-arrow{text-align:center;color:var(--pink-d);font-weight:800;font-size:18px;line-height:1}
+
+/* ---------- ステップ・一覧 ---------- */
+.steps{display:grid;gap:14px;margin-top:16px}
+.step-card{margin-top:0;position:relative}
+.step-card .mock{margin-top:12px}
+.flow{display:flex;align-items:stretch;gap:8px;margin-top:14px;flex-wrap:wrap}
+.flow .box{flex:1;min-width:96px;text-align:center;font-weight:800;border-radius:16px;padding:14px 8px;
+  border:2.5px solid var(--line);background:#fff;line-height:1.5;font-size:15px}
+.flow .box small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}
+.flow .box.done{background:#e6f7e6;border-color:#9ed69e;color:#27683a}
+.flow .arr{align-self:center;color:var(--pink-d);font-weight:800;font-size:20px}
+.check-list{list-style:none;padding:0!important}
+.check-list li{position:relative;padding-left:34px;margin:9px 0}
+.check-list li::before{content:"✓";position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;
+  background:var(--pink);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px}
+.cross-list{list-style:none;padding:0!important}
+.cross-list li{position:relative;padding-left:34px;margin:9px 0;font-weight:700}
+.cross-list li::before{content:"✕";position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;
+  background:var(--red);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.kv{display:grid;gap:0;margin-top:12px;border:2.5px solid var(--line);border-radius:16px;overflow:hidden}
+.kv .row{display:grid;grid-template-columns:1fr auto;gap:12px;padding:11px 15px;background:#fff;
+  font-size:15px;align-items:center}
+.kv .row:nth-child(even){background:#fff8ea}
+.kv .row b{text-align:right}
+.kv .row .must{color:var(--red)} .kv .row .free{color:var(--grass-d)}
+.formula{background:#ffe3ec;border:2.5px solid #ffb9d0;border-radius:16px;padding:15px 12px;text-align:center;
+  font-weight:800;font-size:clamp(15px,4.4vw,18px);margin:12px 0;line-height:1.6}
+
+/* スマホ画面のミニ再現パーツ */
+.mock{background:#fff;border:2.5px solid #e3dcc9;border-radius:18px;padding:14px;
+  box-shadow:inset 0 0 0 4px #faf6ea}
+.mock .mock-title{font-size:12.5px;font-weight:800;color:#9a8a70;margin-bottom:9px}
+.mock-row{display:flex;align-items:center;gap:10px;background:#fdfaf2;border:2px solid #efe6cf;
+  border-radius:12px;padding:10px 12px;font-size:13.5px;font-weight:700;line-height:1.5}
+.mock-row .avatar{flex:none;width:34px;height:34px;border-radius:50%;background:#cfe8ff;
+  display:flex;align-items:center;justify-content:center;font-size:17px}
+.mock-row .pts{margin-left:auto;color:#d98a00;font-weight:800;white-space:nowrap}
+.mock-tabs{display:flex;gap:8px;margin-top:11px}
+.mock-tabs span{flex:1;text-align:center;font-size:13px;font-weight:800;padding:9px 4px;border-radius:11px;
+  background:#f3ecdb;color:#8a7554;border:2px solid transparent}
+.mock-tabs span.on{background:#ffe3ec;color:var(--pink-d);border-color:var(--pink)}
+.mock-btn{display:block;width:100%;margin-top:11px;border:none;border-radius:999px;padding:13px;
+  background:linear-gradient(180deg,#ff8f8f,#f05252);color:#fff;font-weight:800;font-size:15.5px;
+  box-shadow:0 4px 0 #c23b3b}
+.mock-btn.pill-outline{background:#fff;color:#c23b3b;border:3px solid #f05252;box-shadow:none}
+.mock-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.mock-chips span{font-size:13px;font-weight:800;padding:8px 13px;border-radius:999px;background:#f3ecdb;color:#8a7554}
+.mock-chips span.on{background:#f05252;color:#fff}
+.mock-chips span.ring{background:#fff;color:#c23b3b;border:3px solid #f05252;padding:5px 10px}
+.tap-hint{display:inline-block;margin-top:10px;background:#fff0f5;color:var(--pink-d);font-weight:800;
+  font-size:13px;padding:6px 13px;border-radius:999px;border:2px dashed var(--pink)}
+
+/* ---------- ワープゲート ---------- */
+.link-card{overflow:hidden;padding:0}
+.link-card .lc-head{display:flex;align-items:center;gap:12px;padding:16px 20px;color:#fff}
+.link-card .lc-head h3{margin:0;color:#fff;font-size:20px}
+.link-card .lc-head .flower{font-size:22px}
+.link-card .lc-body{padding:18px 20px 20px}
+.link-card .lc-grid{display:grid;grid-template-columns:1fr 118px;gap:16px;align-items:start}
+.link-card p{margin-top:0}
+.qr-box{border:3px dashed #cdbb96;border-radius:16px;background:#fffaf0;min-height:118px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  color:#a08b6d;font-weight:800;font-size:13px;text-align:center;padding:10px;line-height:1.5}
+.qr-box img{width:100%;border-radius:8px}
+.qr-box .qr-ico{font-size:34px;line-height:1}
+.seller{display:inline-block;background:#fff3d6;border:2.5px solid var(--wood-l);border-radius:14px;
+  padding:9px 20px;font-weight:800;font-size:18px;margin:4px 0 2px}
+.portal-hero{grid-template-columns:1fr 132px}
+.portal-hero .hero-img{width:132px;height:168px}
+
+/* ---------- ギルド / アイテム図鑑 ---------- */
+.search-box{display:flex;gap:10px;margin-top:16px}
+.search-box input{flex:1;min-width:0;min-height:54px;border:3px solid var(--line);border-radius:999px;
+  padding:12px 20px;font-family:inherit;font-size:16px;font-weight:700;color:var(--ink);background:#fff;
+  box-shadow:0 4px 0 rgba(122,84,40,.12)}
+.search-box input:focus{outline:3px solid #ffd3e2;border-color:var(--pink)}
+.item-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.item-card{background:#fffdf7;border:3px solid var(--line);border-radius:20px;padding:16px 12px 14px;
+  text-align:center;box-shadow:0 4px 0 rgba(122,84,40,.13)}
+.item-card .brand{font-weight:800;font-size:19px;line-height:1.3;min-height:50px;
+  display:flex;align-items:center;justify-content:center;padding:0 2px}
+.item-card .name{font-size:13px;font-weight:800;color:var(--ink2);line-height:1.5;min-height:40px;
+  display:flex;align-items:center;justify-content:center}
+.item-card .unit{display:inline-block;margin-top:8px;background:#fff3d6;border:2px solid var(--wood-l);
+  border-radius:999px;padding:5px 16px;font-weight:800;font-size:16px;color:#8a5a2b}
+.item-card .unit small{font-size:12px;color:var(--ink2)}
+.item-empty{grid-column:1/-1;text-align:center;font-weight:800;color:var(--ink2);padding:26px 10px}
+.paypay-amounts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.paypay-amounts span{flex:1;min-width:92px;text-align:center;background:#fff;border:2.5px solid #ffc9d6;
+  color:#d81f4e;font-weight:800;font-size:19px;border-radius:16px;padding:14px 6px}
+
+/* ---------- Q&A ---------- */
+.qa{background:var(--card);border:3px solid var(--line);border-radius:20px;margin-top:13px;overflow:hidden;
+  box-shadow:0 4px 0 rgba(122,84,40,.12)}
+.qa summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:800;font-size:16.5px;
+  display:flex;align-items:center;gap:12px;min-height:60px;line-height:1.55}
+.qa summary::-webkit-details-marker{display:none}
+.qa .q-badge{flex:none;color:#fff;font-weight:800;font-size:14px;padding:6px 12px;border-radius:11px;
+  box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.qa .chev{margin-left:auto;flex:none;color:var(--wood);font-size:20px;transition:transform .2s}
+.qa[open] .chev{transform:rotate(180deg)}
+.qa .a-body{padding:2px 20px 19px 20px;line-height:1.9;font-size:15.5px;border-top:2.5px dashed var(--line)}
+.qa .a-body p{margin:12px 0 0}
+.qa .a-body ul{margin:8px 0;padding-left:1.35em;line-height:1.85}
+
+/* ---------- 下部ナビ・トースト ---------- */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(255,248,231,.95);backdrop-filter:blur(8px);border-top:3px solid var(--line);
+  padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.bottom-nav .inner{max-width:820px;margin:0 auto;display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px}
+.nav-btn{min-height:58px;border-radius:16px;border:3px solid var(--line);background:#fff;color:var(--ink);
+  font-weight:800;font-size:15.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;padding:6px 4px}
+.nav-btn:active{transform:translateY(2px)}
+.nav-btn.primary{background:linear-gradient(180deg,#ffb03a,var(--orange));border-color:#e07c10;color:#fff;box-shadow:0 4px 0 #c96a0d}
+.nav-btn.map-btn{background:linear-gradient(180deg,#7ed491,var(--grass-d));border-color:var(--grass-d);color:#fff;box-shadow:0 4px 0 #27683a}
+.nav-btn[disabled]{opacity:.35;pointer-events:none}
+.nav-btn small{display:block;font-size:11px;font-weight:700;opacity:.88;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);z-index:50;background:rgba(74,52,33,.94);color:#fff;font-weight:800;
+  font-size:15px;padding:14px 24px;border-radius:999px;opacity:0;pointer-events:none;
+  transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center;line-height:1.5}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+
+/* ---------- 全体マップ（参考画像そのままの1画面） ---------- */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.exact-map-wrap{margin:-16px -14px 0}
+.exact-map{position:relative;max-width:600px;margin:0 auto;line-height:0;
+  box-shadow:0 18px 40px rgba(60,90,40,.35)}
+.exact-map>img{width:100%;height:auto}
+.hotspot{position:absolute;background:transparent;border:none;padding:0;border-radius:16px;cursor:pointer}
+.hotspot:active{background:rgba(255,255,255,.22);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.95),inset 0 0 26px rgba(255,225,77,.6)}
+.hotspot:focus-visible{outline:3px dashed var(--pink-d);outline-offset:-3px;background:rgba(255,255,255,.18)}
+.hotspot .spark{font-size:19px}
+.map-tap-hint{display:block;width:fit-content;max-width:calc(100% - 8px);margin:16px auto 0;text-align:center;
+  background:#fff8e7;border:2.5px solid var(--wood-l);color:#6b4423;font-weight:800;font-size:14.5px;
+  line-height:1.6;padding:10px 20px;border-radius:999px;box-shadow:0 4px 0 rgba(122,84,40,.22)}
+
+
+/* ---------- 元画像そのまま（表紙・各施設）＋浮かぶ①〜③ ---------- */
+.exact-art-wrap{margin:-16px -14px 0}
+.exact-art{position:relative;max-width:600px;margin:0 auto;line-height:0;
+  box-shadow:0 18px 40px rgba(60,90,40,.35)}
+.exact-art>img{width:100%;height:auto}
+.read-label{display:block;width:fit-content;max-width:calc(100% - 8px);margin:20px auto 2px;text-align:center;
+  background:#fff8e7;border:2.5px solid var(--wood-l);color:#6b4423;font-weight:800;font-size:14.5px;
+  line-height:1.6;padding:10px 22px;border-radius:999px;box-shadow:0 4px 0 rgba(122,84,40,.22)}
+.float-num{position:absolute;z-index:4;width:clamp(38px,9.5vw,50px);height:clamp(38px,9.5vw,50px);
+  border-radius:50%;color:#fff;font-size:clamp(20px,5vw,26px);font-weight:800;line-height:1;
+  display:flex;align-items:center;justify-content:center;border:3.5px solid #fff;
+  box-shadow:0 6px 16px rgba(60,40,10,.45),0 0 0 3px rgba(255,225,77,.55),0 0 18px rgba(255,200,60,.75);
+  animation:floatNum 1.9s ease-in-out infinite;pointer-events:none}
+@keyframes floatNum{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-10px) rotate(4deg)}}
+
+
+/* ---------- 画像のパーツをタップして読む（ルールの館で試作中） ---------- */
+.part-hotspot{border-radius:20px}
+.part-hotspot::before{content:"";position:absolute;inset:3px;border-radius:17px;
+  border:3.5px dashed var(--part-color,var(--pink-d));opacity:.35;pointer-events:none;
+  animation:partPulse 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes partPulse{0%,100%{opacity:.22}50%{opacity:.95}}
+.part-hotspot:active{background:rgba(255,255,255,.28)}
+.part-hotspot .part-check{position:absolute;top:7px;right:7px;width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(180deg,#5fce7c,var(--grass-d));color:#fff;font-size:19px;font-weight:800;
+  line-height:1;display:none;align-items:center;justify-content:center;border:3px solid #fff;
+  box-shadow:0 4px 10px rgba(40,90,50,.45);pointer-events:none}
+.part-hotspot.read .part-check{display:flex}
+.part-hotspot.read::before{border-style:solid;border-color:var(--grass-d);animation:none;opacity:.55}
+.read-progress{display:block;margin-top:6px;color:var(--grass-d)}
+.part-backdrop{position:fixed;inset:0;z-index:70;background:rgba(58,38,18,.55);
+  backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center}
+.part-backdrop.on{display:flex}
+.part-sheet{width:min(620px,100%);max-height:calc(100dvh - 24px);overflow-y:auto;
+  background:linear-gradient(180deg,#fffdf7,#fff6df);border:3.5px solid var(--line);border-bottom:none;
+  border-radius:30px 30px 0 0;box-shadow:0 -14px 44px rgba(60,40,10,.4);
+  padding:18px 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  animation:sheetUpX .32s cubic-bezier(.3,1.2,.5,1)}
+  @keyframes sheetUpX{from{transform:translate(-50%,46px);opacity:.4}to{transform:translate(-50%,0);opacity:1}}
+@keyframes sheetUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}
+.part-sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.part-sheet-head .chip{color:var(--wood-d)}
+.part-close{margin-left:auto;flex:none;width:46px;height:46px;border-radius:50%;border:3px solid var(--line);
+  background:#fff;font-size:19px;font-weight:800;color:var(--wood-d);box-shadow:0 3px 0 rgba(122,84,40,.2)}
+.part-close:active{transform:translateY(2px)}
+.part-sheet-body .num-badge{width:50px;height:50px;font-size:24px}
+.part-sheet-body h3{margin:0;font-size:clamp(21px,5.6vw,25px);line-height:1.45}
+.part-sheet-body p{margin:10px 0;line-height:1.95;font-size:17px}
+.part-sheet-body ul,.part-sheet-body ol{margin:10px 0;padding-left:1.35em;line-height:1.95;font-size:17px}
+.part-sheet-body li{margin:6px 0}
+.part-sheet-body .note{font-size:16px}
+.part-sheet-body .flow .box{font-size:16px}
+.part-sheet-nav{display:grid;grid-template-columns:1fr 1.25fr;gap:11px;margin-top:20px}
+.part-sheet-nav .btn{min-height:56px;font-size:16.5px}
+.part-dots{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.part-dots i{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--line)}
+.part-dots i.on{background:var(--pink);border-color:var(--pink)}
+.part-dots i.done{background:var(--grass);border-color:var(--grass-d)}
+@media (min-width:700px){
+  .part-backdrop{align-items:center;padding:22px}
+  .part-sheet{border-bottom:3.5px solid var(--line);border-radius:30px;max-height:calc(100dvh - 44px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .part-hotspot::before,.part-sheet{animation:none}
+}
+
+/* ---------- 外部アプリへのボタン ---------- */
+.app-card{text-align:center;background:linear-gradient(180deg,#fffdf7,#fff6df)}
+.app-card .app-ico{width:58px;height:58px;margin:0 auto 8px;border-radius:50%;color:#fff;font-size:27px;
+  display:flex;align-items:center;justify-content:center;border:3px solid #fff;
+  box-shadow:0 6px 14px rgba(90,60,20,.28)}
+.app-card h3{font-size:20px}
+.app-actions{display:grid;gap:11px;margin-top:14px}
+@media (min-width:700px){.app-actions.two{grid-template-columns:1fr 1fr}}
+
+/* ---------- 入場演出（看板くぐり・扉・電車・渦） ---------- */
+.scene-transition{position:fixed;inset:0;z-index:80;overflow:hidden;background:#241708;
+  visibility:hidden;opacity:0;perspective:1100px}
+.scene-transition.on{visibility:visible;opacity:1}
+.scene-transition.fade-out{opacity:0;transition:opacity .3s ease}
+.tr-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  transform:scale(1.14);filter:brightness(.72)}
+.tr-door{position:absolute;top:0;bottom:0;width:50.6%;z-index:3;display:none;
+  background:
+    radial-gradient(circle at 50% 30%,rgba(255,235,180,.28),transparent 34%),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 3px,transparent 3px 64px),
+    linear-gradient(180deg,#c98d4b,#9c6630 55%,#7c4f22);
+  border:5px solid #6e451f;box-shadow:inset 0 0 0 4px rgba(255,220,160,.35),inset 0 0 70px rgba(40,20,0,.5)}
+.tr-door.left{left:0;transform-origin:left center;border-radius:0 18px 18px 0}
+.tr-door.right{right:0;transform-origin:right center;border-radius:18px 0 0 18px}
+.tr-window{position:absolute;top:17%;left:50%;transform:translateX(-50%);width:34%;aspect-ratio:1;
+  border-radius:50%;border:7px solid #6e451f;
+  background:radial-gradient(circle at 35% 30%,#fffbe8,#ffe9a8 45%,#f7c65c);
+  box-shadow:0 0 34px rgba(255,205,90,.85),inset 0 0 18px rgba(180,110,20,.45)}
+.tr-knob{position:absolute;top:52%;width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffeeb0,#d99a2b 70%);border:3px solid #8a5a2b;
+  box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.tr-door.left .tr-knob{right:22px}.tr-door.right .tr-knob{left:22px}
+.scene-transition.type-door .tr-door{display:block}
+.scene-transition.type-door.run .tr-bg{transform:scale(1.02);filter:brightness(1.04);
+  transition:transform 1.05s ease,filter 1.05s ease}
+.scene-transition.type-door.run .tr-door.left{transform:rotateY(-84deg);transition:transform .9s cubic-bezier(.6,.05,.3,1) .16s}
+.scene-transition.type-door.run .tr-door.right{transform:rotateY(84deg);transition:transform .9s cubic-bezier(.6,.05,.3,1) .16s}
+/* 電車の扉 */
+.scene-transition.type-train .tr-door{display:block;border-color:#31565e;border-radius:0;
+  background:
+    linear-gradient(180deg,transparent 62%,#ffd94d 62%,#ffd94d 68%,transparent 68%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 3px,transparent 3px 90px),
+    linear-gradient(180deg,#3f8f9e,#2b6b7a 55%,#1f4f5c);
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.25),inset 0 0 60px rgba(0,30,40,.45)}
+.scene-transition.type-train .tr-window{top:14%;width:58%;aspect-ratio:1.15;border-radius:26px;
+  border-color:#1f4f5c;background:linear-gradient(160deg,#eafaff,#a8ddf2 55%,#fff3c9);
+  box-shadow:0 0 30px rgba(190,235,255,.8)}
+.scene-transition.type-train .tr-knob{top:46%;width:12px;height:110px;border-radius:8px;
+  background:linear-gradient(180deg,#e8f4f6,#9fc4cc);border-color:#31565e}
+.scene-transition.type-train .tr-door.left .tr-knob{right:18px}
+.scene-transition.type-train .tr-door.right .tr-knob{left:18px}
+.scene-transition.type-train.run .tr-bg{transform:scale(1.02);filter:brightness(1.05);
+  transition:transform 1.05s ease,filter 1.05s ease}
+.scene-transition.type-train.run .tr-door.left{transform:translateX(-103%);
+  transition:transform .82s cubic-bezier(.55,0,.25,1.12) .2s}
+.scene-transition.type-train.run .tr-door.right{transform:translateX(103%);
+  transition:transform .82s cubic-bezier(.55,0,.25,1.12) .2s}
+/* 看板の下をくぐる */
+.scene-transition.type-gate .tr-bg{transform:scale(1.03);filter:brightness(.96);
+  transform-origin:50% 41%;object-position:50% 38%}
+.scene-transition.type-gate.run .tr-bg{transform:scale(2.85) translateY(4%);
+  filter:brightness(1.22) saturate(1.1);
+  transition:transform 1.05s cubic-bezier(.5,0,.9,.55),filter 1.05s ease}
+/* 渦に吸い込まれる */
+.tr-vortex{position:absolute;left:50%;top:45%;z-index:3;width:58vmin;height:58vmin;border-radius:50%;
+  transform:translate(-50%,-50%) scale(.5) rotate(0deg);opacity:0;pointer-events:none;
+  background:
+    radial-gradient(circle,#fff 0 4%,rgba(170,220,255,.95) 10%,transparent 34%),
+    repeating-conic-gradient(from 0deg,rgba(125,211,252,.95) 0deg 14deg,rgba(59,90,246,.9) 14deg 30deg,rgba(168,85,247,.85) 30deg 44deg,rgba(30,27,120,.9) 44deg 58deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
+  mask-image:radial-gradient(circle,#000 0 58%,transparent 72%);
+  filter:blur(1px) saturate(1.25);box-shadow:0 0 90px 30px rgba(96,140,255,.65)}
+.scene-transition.type-warp .tr-bg{transform-origin:50% 45%}
+.scene-transition.type-warp.run .tr-bg{transform:scale(1.95) rotate(9deg);
+  filter:brightness(1.35) blur(3px) saturate(1.3);
+  transition:transform 1.05s cubic-bezier(.55,0,.95,.6),filter 1.05s ease}
+.scene-transition.type-warp.run .tr-vortex{opacity:1;
+  transform:translate(-50%,-50%) scale(3.4) rotate(560deg);
+  transition:transform 1.05s cubic-bezier(.35,.1,.75,.8),opacity .25s ease}
+.tr-flash{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 45%,#fff 0,rgba(255,246,214,.92) 42%,transparent 78%)}
+.scene-transition.run .tr-flash{opacity:.95;transition:opacity .32s ease .74s}
+.tr-sign{position:absolute;top:max(26px,env(safe-area-inset-top,0px));left:50%;z-index:5;
+  transform:translate(-50%,-14px);opacity:0;white-space:nowrap;
+  background:linear-gradient(180deg,#c98d4b,#a56c33);color:#fff7e6;font-weight:800;
+  font-size:clamp(19px,5.4vw,27px);padding:12px 30px;border-radius:16px;border:4px solid #8a5a2b;
+  box-shadow:0 7px 0 #6e451f,0 16px 30px rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(90,50,10,.6)}
+.scene-transition.type-train .tr-sign{background:linear-gradient(180deg,#fffdf7,#eef6f8);color:#1f4f5c;
+  border-color:#2b6b7a;box-shadow:0 7px 0 #1f4f5c,0 16px 30px rgba(0,0,0,.3);text-shadow:none}
+.scene-transition.on .tr-sign{opacity:1;transform:translate(-50%,0);transition:opacity .3s ease,transform .3s ease}
+.tr-caption{position:absolute;left:50%;bottom:calc(38px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%);z-index:5;margin:0;white-space:nowrap;max-width:calc(100vw - 28px);
+  background:rgba(74,52,33,.92);color:#fff;font-weight:800;font-size:15.5px;
+  padding:12px 24px;border-radius:999px;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+/* 歩く子が施設の中へ入っていく */
+.tr-walker{position:absolute;left:50%;bottom:5%;z-index:4;width:min(24vw,118px);
+  transform:translate(-50%,0) scale(1);opacity:1;pointer-events:none;
+  filter:drop-shadow(0 8px 8px rgba(40,25,0,.45))}
+.tr-walker img{width:100%;display:block;transform-origin:50% 94%;
+  animation:trWalkBob .4s ease-in-out infinite alternate}
+@keyframes trWalkBob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-6px) rotate(3deg)}}
+.scene-transition.run .tr-walker{transform:translate(-50%,-40dvh) scale(.42);opacity:0;
+  transition:transform .95s cubic-bezier(.45,.05,.7,.9) .12s,opacity .3s ease .78s}
+.scene-transition.type-warp.run .tr-walker{transform:translate(-50%,-46dvh) scale(.06) rotate(540deg);
+  transition:transform 1s cubic-bezier(.4,.05,.8,.9) .05s,opacity .25s ease .8s}
+.scene-transition.type-gate.run .tr-walker{transform:translate(-50%,-34dvh) scale(.5);opacity:0}
+@media (prefers-reduced-motion:reduce){.scene-transition *{transition:none!important}
+  .tr-walker{display:none}}
+
+@media (min-width:700px){
+  .fac-list{grid-template-columns:1fr 1fr}
+  .fac-btn.wide{grid-column:1/-1}
+  .route-flow{grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch}
+  .route-arrow{align-self:center;transform:rotate(-90deg)}
+  .item-grid{grid-template-columns:repeat(3,1fr)}
+  .steps.two{grid-template-columns:1fr 1fr}
+  .hero-grid{grid-template-columns:1fr 190px}
+  .hero-img{width:190px;height:200px}
+  .portal-hero{grid-template-columns:1fr 170px}
+  .portal-hero .hero-img{width:170px;height:200px}
+  .map-scene{min-height:640px}
+  .node-warp img{width:158px;height:128px}
+  .node-rules img{width:182px;height:146px}
+  .node-library img{width:158px;height:128px}
+  .node-station img{width:208px;height:118px}
+  .node-guild img{width:158px;height:132px}
+  .scene-building img{height:138px}
+  .scene-building span{font-size:14px;padding:6px 14px}
+  .scene-mascot{width:158px;height:232px}
+}
+@media (max-width:430px){
+  .hero-grid{grid-template-columns:1fr 118px;gap:12px}
+  .hero-img{width:118px;height:146px}
+  .portal-hero{grid-template-columns:1fr 108px}
+  .portal-hero .hero-img{width:108px;height:146px}
+  .link-card .lc-grid{grid-template-columns:1fr 104px;gap:12px}
+  .qr-box{min-height:104px}
+  .map-scene{min-height:700px}
+  .node-warp{top:96px}
+  .node-rules{top:36px}
+  .node-library{top:196px}
+  .node-station{top:356px}
+  .node-guild{top:398px}
+  .map-gate{bottom:52px}
+  .node-warp img{width:100px;height:82px}
+  .node-rules img{width:112px;height:92px}
+  .node-library img{width:100px;height:82px}
+  .node-station img{width:132px;height:78px}
+  .node-guild img{width:100px;height:86px}
+  .map-node .label{font-size:12.5px;padding:5px 10px}
+  .scene-buildings{gap:7px}
+  .scene-building img{height:82px}
+  .scene-building span{font-size:11.5px;padding:4px 5px}
+  .scene-mascot{width:108px;height:164px}
+  .scene-bubble{font-size:13.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .spark,.map-node .route-num,.float-num,.view{animation:none}
+  html{scroll-behavior:auto}
+}
+
+
+/* ---------- 入口カギ ---------- */
+body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked .toast,body.locked .confirm-backdrop,body.locked .confirm-card{visibility:hidden}
+#gateOverlay{position:fixed;inset:0;z-index:1000;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px 16px;
+ background:radial-gradient(120px 42px at 12% 70px,rgba(255,255,255,.95) 60%,transparent 61%),radial-gradient(160px 52px at 88% 46px,rgba(255,255,255,.9) 60%,transparent 61%),linear-gradient(180deg,#79cdf7 0,#c9efff 240px,#e9f9df 540px,#cdeed0 100%)}
+#gateOverlay[hidden]{display:none}
+.gate-card{background:#fffdf7;border:3px solid #ecd9b4;border-radius:28px;box-shadow:0 5px 0 rgba(122,84,40,.16),0 16px 30px rgba(90,60,20,.15);padding:26px 22px;max-width:420px;width:100%;text-align:center}
+.gate-card h1{font-size:26px;margin:0 0 6px;color:#8a5a2b}
+.gate-card .gate-sub{font-size:14px;line-height:1.8;color:#7a5c3e;margin:0 0 16px}
+.gate-field{text-align:left;margin:12px 0}
+.gate-field label{display:block;font-weight:800;font-size:14px;margin-bottom:6px;color:#8a5a2b}
+.gate-field input,.gate-field textarea{width:100%;padding:13px 14px;border:2px solid #ecd9b4;border-radius:16px;font-size:16px;font-family:inherit;background:#fff}
+.gate-msg{min-height:22px;font-size:14px;font-weight:700;color:#d93b3b;line-height:1.6}
+.gate-note{font-size:13px;color:#7a5c3e;line-height:1.7}
+.gate-small{background:none;border:none;color:#a83a5c;font-weight:800;font-size:13px;text-decoration:underline;padding:10px}
+#logoutBtn,#adminPanelBtn{position:fixed;left:10px;z-index:900;background:rgba(255,240,246,.94);color:#a83a5c;border:2px solid #f2a7c3;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+#logoutBtn{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+#adminPanelBtn{bottom:calc(52px + env(safe-area-inset-bottom,0px))}
+#logoutBtn[hidden],#adminPanelBtn[hidden]{display:none}
+#adminOverlay{position:fixed;inset:0;z-index:1001;overflow:auto;background:rgba(58,38,18,.55);padding:16px}
+#adminOverlay[hidden]{display:none}
+.admin-card{background:#fffdf7;border-radius:24px;max-width:560px;margin:0 auto;padding:22px 18px}
+.admin-card h2{margin:0 0 8px;font-size:20px;color:#8a5a2b}
+.admin-card p{font-size:13.5px;line-height:1.8;color:#7a5c3e}
+</style>
+<style>
+  /* ===== 読みやすさ重視版：スクロールで全部読めるノート形式 ===== */
+  html{scroll-behavior:smooth}
+  body{background:linear-gradient(180deg,#8fd8f7 0,#cdeffb 300px,#dff3cf 900px,#bfe6ae 100%);overflow-x:hidden}
+  .phone{max-width:600px;margin:0 auto;padding:10px 12px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px dashed #e8507c;outline-offset:2px}
+  [hidden]{display:none!important}
+
+  /* 木の看板ヘッダー */
+  .signboard{position:relative;margin:2px 0 0;padding:8px 14px 10px;display:flex;align-items:center;gap:10px;
+    background:repeating-linear-gradient(180deg,rgba(0,0,0,.055) 0 2px,transparent 2px 30px),linear-gradient(180deg,#e8a34e,#d98a35 55%,#c4742a);
+    border:3.5px solid #8a5a2b;border-radius:18px;
+    box-shadow:inset 0 3px 0 rgba(255,235,190,.75),inset 0 -4px 0 rgba(110,60,10,.35),0 4px 10px rgba(80,45,5,.35)}
+  .sign-texts{flex:1 1 auto;min-width:0;text-align:center}
+  .sign-sub{display:inline-block;background:linear-gradient(180deg,#fdf3d0,#f7e3a1);border:2px solid #a8732f;
+    border-radius:999px;padding:2px 14px;font-size:13px;font-weight:800;color:#6b4514;letter-spacing:.04em}
+  .sign-title{margin:2px 0 0;font-size:clamp(30px,9vw,42px);font-weight:900;letter-spacing:.02em;line-height:1.15;
+    color:#ffe14d;text-shadow:2.5px 2.5px 0 #9a5a12,-1px -1px 0 #9a5a12,1px -1px 0 #9a5a12,-1px 1px 0 #9a5a12,0 4px 5px rgba(90,45,0,.35)}
+  .sign-title .no{color:#58c93c}
+  .sign-title .mura{color:#7a4a1e;text-shadow:2.5px 2.5px 0 #f2d492,-1px -1px 0 #f2d492,1px -1px 0 #f2d492,-1px 1px 0 #f2d492,0 4px 5px rgba(90,45,0,.3)}
+  .progress-pill{flex:0 0 auto;background:rgba(255,248,226,.96);border:2.5px solid #a8732f;color:#6b4514;
+    border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:900;box-shadow:0 3px 7px rgba(60,40,0,.25);
+    text-align:center;line-height:1.4;white-space:nowrap}
+
+  /* いつも見える目次バー */
+  .sticky-nav{position:sticky;top:0;z-index:30;display:flex;gap:5px;margin:10px -12px 0;padding:8px 12px;
+    background:rgba(255,250,238,.94);backdrop-filter:blur(6px);border-bottom:3px solid #e3c07e}
+  .sticky-nav button{flex:1 1 0;min-width:0;min-height:44px;border:2.5px solid #a8732f;border-radius:999px;
+    background:#fffdf7;color:#6b4514;font-size:12.5px;font-weight:900;padding:6px 0;letter-spacing:0;white-space:nowrap;
+    box-shadow:0 3px 0 #a8732f}
+  .sticky-nav button:active{transform:translateY(2px);box-shadow:0 1px 0 #a8732f}
+
+  /* 村マップ（少しだけ動く） */
+  .scene{position:relative;margin:12px auto 0;aspect-ratio:780/888;width:100%;
+    border:5px solid #8a5a2b;border-radius:24px;overflow:hidden;line-height:0;cursor:pointer;
+    box-shadow:0 8px 18px rgba(50,80,20,.4),inset 0 0 0 3px rgba(255,244,200,.65);
+    background:#8fd06a;touch-action:manipulation}
+  .scene .layer{position:absolute;pointer-events:none;-webkit-user-drag:none;user-select:none}
+  .scene .bg{inset:0;width:100%;height:100%;z-index:1}
+  .vortex{left:14.87%;top:10.03%;width:20%;z-index:2;transform-origin:50% 50%;
+    animation:vortexSpin 16s linear infinite;filter:drop-shadow(0 0 12px rgba(90,170,255,.85))}
+  @keyframes vortexSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+  .warp-glow{position:absolute;z-index:2;left:14.5%;top:9.5%;width:21%;height:18%;border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(120,220,255,.5),rgba(80,140,255,.18) 55%,transparent 72%);
+    animation:warpPulse 3s ease-in-out infinite}
+  @keyframes warpPulse{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:.95;transform:scale(1.08)}}
+  .building{z-index:3;transform-origin:50% 100%;animation:breathe 4s ease-in-out infinite alternate}
+  .building.b-library{animation-delay:-1.2s}.building.b-guild{animation-delay:-2.1s}.building.b-warp{animation-delay:-.6s}
+  @keyframes breathe{from{transform:scale(1)}to{transform:scale(1.009)}}
+  .train{z-index:4;animation:trainMove 9s ease-in-out infinite alternate;filter:drop-shadow(0 3px 2px rgba(60,40,0,.3))}
+  @keyframes trainMove{0%{transform:translate(-15%,0)}50%{transform:translate(0,-0.8%)}100%{transform:translate(15%,0)}}
+  .station-front{z-index:5;transform-origin:50% 100%}
+  .front{z-index:6}
+  .smoke{position:absolute;z-index:6;left:23.5%;top:31%;width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);pointer-events:none;
+    opacity:0;animation:smokeUp 3.8s ease-out infinite}
+  .smoke.s2{animation-delay:1.3s;left:24.5%}
+  .smoke.s3{animation-delay:2.6s;left:22.5%}
+  @keyframes smokeUp{0%{transform:translate(0,0) scale(.5);opacity:0}25%{opacity:.9}
+    100%{transform:translate(-16px,-52px) scale(1.9);opacity:0}}
+  .map-hotspot{position:absolute;z-index:8;background:transparent;border:none;padding:0;border-radius:18px;min-height:44px}
+  .map-hotspot:active{background:rgba(255,255,255,.28)}
+  .map-hotspot .num{position:absolute;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:19px;font-weight:900;border:3px solid #fff;line-height:1;
+    box-shadow:0 3px 7px rgba(0,0,0,.35);animation:floaty 2.4s ease-in-out infinite}
+  .map-hotspot .spark{position:absolute;color:#fff36b;font-size:18px;line-height:1;
+    text-shadow:0 0 7px #ffb300,0 1px 2px rgba(120,70,0,.6);animation:twinkle 1.9s ease-in-out infinite;pointer-events:none}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes twinkle{0%,100%{opacity:.25;transform:scale(.75) rotate(0deg)}50%{opacity:1;transform:scale(1.2) rotate(25deg)}}
+  .walker{position:absolute;z-index:7;width:11.5%;pointer-events:none;left:50%;top:90%;
+    transform:translate(-50%,-100%);will-change:left,top,transform}
+  .walker .shadow{position:absolute;left:50%;bottom:-3px;width:72%;height:11px;transform:translateX(-50%);
+    border-radius:50%;background:radial-gradient(ellipse,rgba(40,60,10,.45),transparent 70%)}
+  .walker img{width:100%;display:block;position:relative;filter:drop-shadow(0 4px 3px rgba(60,40,0,.35));
+    transform-origin:50% 94%;animation:idleSway 2.6s ease-in-out infinite}
+  .walker.walking img{animation:bob .42s ease-in-out infinite alternate}
+  @keyframes idleSway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg) translateY(-1.5px)}}
+  @keyframes bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
+  .scene-hint{position:absolute;z-index:9;left:50%;bottom:8px;transform:translateX(-50%);pointer-events:none;
+    width:max-content;max-width:calc(100% - 18px);text-align:center;
+    background:rgba(74,50,32,.85);color:#fff8ea;border:2px solid rgba(242,212,146,.9);
+    border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;line-height:1.45;
+    box-shadow:0 4px 10px rgba(40,25,0,.35)}
+  .petal{position:absolute;z-index:9;top:-4%;pointer-events:none;border-radius:80% 0 80% 0;
+    background:linear-gradient(135deg,#ffd3e4,#ff9ec4);opacity:0;animation:fall linear infinite}
+  @keyframes fall{0%{transform:translate3d(0,-10px,0) rotate(0deg);opacity:0}10%{opacity:.9}
+    50%{transform:translate3d(26px,300px,0) rotate(210deg)}90%{opacity:.85}
+    100%{transform:translate3d(-8px,560px,0) rotate(420deg);opacity:0}}
+  .butterfly{position:absolute;z-index:9;width:24px;height:18px;pointer-events:none;animation:flutter 13s ease-in-out infinite}
+  .butterfly i{position:absolute;top:1px;width:11px;height:15px;border-radius:70% 70% 55% 55%;display:block}
+  .butterfly i:first-child{left:0;transform-origin:right center;animation:wing .34s ease-in-out infinite alternate}
+  .butterfly i:last-child{right:0;transform-origin:left center;animation:wingR .34s ease-in-out infinite alternate}
+  @keyframes wing{from{transform:rotateY(12deg)}to{transform:rotateY(68deg)}}
+  @keyframes wingR{from{transform:rotateY(-12deg)}to{transform:rotateY(-68deg)}}
+  @keyframes flutter{0%{left:8%;top:56%}22%{left:30%;top:44%}45%{left:58%;top:50%}
+    68%{left:76%;top:38%}86%{left:52%;top:30%}100%{left:8%;top:56%}}
+  .butterfly.b2{animation-duration:16s;animation-delay:-6s;transform:scale(.8)}
+
+  /* ちっびーの案内 */
+  .plaza{position:relative;margin-top:14px;display:flex;align-items:flex-end;gap:10px;padding:14px 12px 8px;
+    border-radius:24px;border:3px solid #e3c07e;overflow:hidden;
+    background:url(var(--img-93657d9bf1b5)) center 62%/cover no-repeat;box-shadow:0 6px 16px rgba(90,60,20,.25)}
+  .bubble{position:relative;z-index:2;flex:1 1 auto;min-width:0;margin:0 0 12px;
+    background:rgba(255,255,255,.97);border:3px solid #f0b7c8;border-radius:18px;
+    padding:12px 14px 10px;font-size:16px;font-weight:800;line-height:1.65;color:#5a3a22;
+    box-shadow:0 6px 14px rgba(90,50,20,.28)}
+  .bubble::after{content:"";position:absolute;right:-11px;bottom:24px;width:18px;height:18px;background:#fff;
+    border-right:3px solid #f0b7c8;border-top:3px solid #f0b7c8;transform:rotate(45deg);border-top-right-radius:5px}
+  .bubble .msg{display:block}
+  .bubble-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .guide-dots{display:flex;gap:5px}
+  .guide-dots i{width:8px;height:8px;border-radius:50%;background:#f3c9d6;display:block}
+  .guide-dots i.on{background:#e8507c}
+  .next-msg{min-height:40px;border:none;border-radius:999px;padding:8px 16px;font-size:14.5px;font-weight:900;
+    background:linear-gradient(180deg,#ff8fab,#e8507c);color:#fff;box-shadow:0 3px 0 #b02c52}
+  .next-msg:active{transform:translateY(2px);box-shadow:0 1px 0 #b02c52}
+  .guide-zone{position:relative;z-index:2;flex:0 0 29%;max-width:150px;text-align:center}
+  .guide-img{height:clamp(130px,36vw,180px);width:auto;max-width:100%;display:block;margin:0 auto;cursor:pointer;
+    filter:drop-shadow(0 7px 6px rgba(60,40,0,.4));animation:guideBob 2.8s ease-in-out infinite}
+  @keyframes guideBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .guide-name{display:inline-block;margin:3px 0 6px;background:rgba(255,248,226,.95);border:2px solid #d98a35;
+    color:#8a5522;border-radius:999px;padding:2px 14px;font-size:13.5px;font-weight:900}
+
+  /* 目次カード */
+  .toc{margin-top:26px}
+  .toc h2{margin:0;font-size:25px;line-height:1.3;color:#5a3a16;text-align:center}
+  .toc .toc-note{margin:8px 0 16px;text-align:center;font-size:15.5px;font-weight:800;line-height:1.7;color:#6b4a26}
+  .toc-card{display:flex;gap:13px;align-items:center;width:100%;text-align:left;margin:0 0 13px;
+    background:linear-gradient(180deg,#fffdf7,#fff6e2);border:3px solid #e3c07e;border-radius:22px;
+    padding:13px 14px;box-shadow:0 5px 0 rgba(122,84,40,.18),0 12px 24px rgba(90,60,20,.14)}
+  .toc-card:active{transform:translateY(2px)}
+  .toc-thumb{flex:0 0 86px;width:86px;height:80px;object-fit:cover;border-radius:16px;border:3px solid #fff;
+    box-shadow:0 4px 10px rgba(90,55,10,.3)}
+  .toc-texts{flex:1 1 auto;min-width:0;display:block}
+  .toc-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .toc-chip{display:inline-block;color:#fff;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:900}
+  .toc-check{display:none;background:#43a047;color:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:900}
+  .toc-check.on{display:inline-block}
+  .toc-name{display:block;margin-top:5px;font-size:21px;font-weight:900;line-height:1.3;color:#5a3a16}
+  .toc-lead{display:block;margin-top:3px;font-size:15px;font-weight:700;line-height:1.6;color:#6b4a26}
+  .toc-items{display:block;margin-top:5px;font-size:13.5px;font-weight:700;line-height:1.6;color:#8a6a42}
+  .toc-arrow{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:#fff3d9;border:2.5px solid #d9b877;
+    color:#8a5a2b;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900}
+
+  /* 施設セクション */
+  .facility{margin-top:44px;scroll-margin-top:70px}
+  .fac-banner{border-radius:24px;border:4px solid rgba(255,255,255,.85);color:#fff;text-align:center;
+    padding:20px 18px 18px;box-shadow:0 10px 24px rgba(90,60,20,.3)}
+  .fac-banner-chip{display:inline-block;background:rgba(255,255,255,.92);color:#5a3a16;border-radius:999px;
+    padding:4px 14px;font-size:13.5px;font-weight:900}
+  .fac-banner h2{margin:8px 0 6px;font-size:31px;line-height:1.25;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .fac-banner p{margin:0;font-size:16px;font-weight:800;line-height:1.65}
+  .page-block{margin-top:30px;scroll-margin-top:70px}
+  .page-title{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:0 0 10px;
+    font-size:22px;line-height:1.4;color:#5a3a16}
+  .page-no{color:#fff;border-radius:999px;padding:4px 13px;font-size:14px;font-weight:900;white-space:nowrap}
+  .chibbi-msg{display:flex;gap:10px;align-items:center;margin:0 0 14px;background:rgba(255,255,255,.95);
+    border:3px solid #f0b7c8;border-radius:18px;padding:9px 14px 9px 8px;
+    font-size:15.5px;font-weight:700;line-height:1.65;color:#5a3a22}
+  .chibbi-msg img{flex:0 0 auto;height:58px;width:auto;animation:guideBob 2.8s ease-in-out infinite}
+  .page-art-wrap{border:5px solid #8a5a2b;border-radius:22px;overflow:hidden;background:#fff3d9;
+    box-shadow:0 8px 18px rgba(50,80,20,.35)}
+  .page-art-wrap.zoomed{overflow:auto;max-height:82dvh;-webkit-overflow-scrolling:touch}
+  .page-art{position:relative;line-height:0;width:100%}
+  .page-art-wrap.zoomed .page-art{width:220%}
+  .page-art img{width:100%;height:auto;display:block;cursor:zoom-in;-webkit-user-drag:none;user-select:none}
+  .page-art-wrap.zoomed img{cursor:zoom-out}
+  .art-caption{margin:9px 2px 0;text-align:center;font-size:14px;font-weight:800;line-height:1.6;color:#6b4a26}
+  .img-hotspot{position:absolute;z-index:3;background:transparent;border:none;padding:0;border-radius:14px;min-height:40px}
+  .img-hotspot:active{background:rgba(255,255,255,.35)}
+  .img-hotspot .copy-pill{position:absolute;right:5px;bottom:4px;display:inline-flex;align-items:center;gap:3px;
+    background:linear-gradient(180deg,#ff8fab,#e8507c);color:#fff;border:2.5px solid #fff;border-radius:999px;
+    padding:4px 11px;font-size:13px;font-weight:900;line-height:1.25;white-space:nowrap;
+    box-shadow:0 3px 8px rgba(120,30,60,.45);animation:pulseDot 2.4s ease-in-out infinite}
+  .img-hotspot .copy-pill.off{background:linear-gradient(180deg,#b8a88f,#96876c);animation:none}
+  @keyframes pulseDot{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
+  /* アプリ・リンクのボタン（隠さずそのまま置く） */
+  .page-actions{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+  .action-card{background:linear-gradient(180deg,#fffdf7,#fff3d9);border:3px solid #e3c07e;border-radius:20px;
+    padding:15px 16px 16px;box-shadow:0 5px 13px rgba(90,55,10,.22)}
+  .action-head{display:flex;gap:12px;align-items:center}
+  .action-ico{flex:0 0 auto;width:50px;height:50px;border-radius:50%;color:#fff;font-size:24px;
+    display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 4px 10px rgba(90,60,20,.3)}
+  .action-card h3{margin:0;font-size:20px;line-height:1.35;color:#5a3a16}
+  .action-card p{margin:4px 0 0;font-size:15px;font-weight:700;line-height:1.65;color:#7a5a33}
+  .owner-plate{display:inline-flex;align-items:center;gap:8px;margin-top:8px;background:#fff;
+    border:2.5px dashed #e8507c;border-radius:999px;padding:6px 14px 6px 12px;line-height:1.35}
+  .owner-plate .owner-label{font-size:12px;font-weight:900;color:#8a6a42;white-space:nowrap}
+  .owner-plate .owner-name{font-size:18px;font-weight:900;color:#5a3a16;overflow-wrap:anywhere}
+  .owner-plate.is-empty{border-color:#c9b896;background:#fffaf0}
+  .owner-plate.is-empty .owner-name{font-size:15.5px;color:#8a7554}
+  .action-btns{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+  .action-btns .btn{flex:1 1 100%;min-height:56px;font-size:17px}
+  .btn[disabled]{opacity:.6}
+  .qr-box{margin-top:13px;text-align:center;background:#fff;border:3px dashed #c9a7e8;
+    border-radius:18px;padding:16px 14px 14px}
+  .qr-box img{display:block;width:min(240px,72vw);height:auto;margin:0 auto;
+    border-radius:10px;image-rendering:pixelated}
+  .qr-box p{margin:12px 0 0;font-size:15px;font-weight:800;line-height:1.7;color:#5a3a16}
+  .qr-box .qr-steps{margin:6px 0 0;font-size:14px;font-weight:700;line-height:1.7;color:#7a5a33}
+
+  /* 文字カードを大きく読みやすく */
+  .section-label{margin:24px 0 14px;font-size:19px}
+  .card{font-size:16.5px;line-height:1.8}
+  .card h3{font-size:20px;line-height:1.45}
+  .card p,.card li{font-size:16.5px;line-height:1.8}
+  .steps{display:grid;gap:14px}
+  .steps.two{grid-template-columns:1fr}
+  @media (min-width:700px){.steps.two{grid-template-columns:1fr 1fr}}
+  .note{font-size:15.5px;line-height:1.75}
+  .qa summary{font-size:16.5px;line-height:1.6}
+  .qa .a-body,.qa .a-body p,.qa .a-body li{font-size:16px;line-height:1.8}
+  .search-box input{font-size:16px;min-height:52px}
+  .item-grid{grid-template-columns:1fr 1fr}
+  .back-map{margin-top:30px}
+  .footer-note{margin:44px 0 0;text-align:center;font-size:15.5px;font-weight:800;line-height:1.8;color:#5a3a16}
+  .footer-guide{display:block;height:120px;width:auto;margin:0 auto 6px;
+    filter:drop-shadow(0 7px 6px rgba(60,40,0,.35));animation:guideBob 2.8s ease-in-out infinite}
+
+  /* トースト＆コピー確認 */
+  .toast{position:fixed;z-index:60;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,24px);opacity:0;pointer-events:none;transition:all .3s ease;
+    width:min(480px,calc(100% - 36px));background:rgba(74,50,32,.96);color:#fff8ea;border:2.5px solid #f2d492;
+    border-radius:16px;padding:14px 17px;font-size:16px;font-weight:800;line-height:1.6;text-align:center;
+    box-shadow:0 10px 24px rgba(40,25,0,.45)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .confirm-backdrop{position:fixed;inset:0;z-index:62;background:rgba(46,32,12,.52);
+    opacity:0;pointer-events:none;transition:opacity .25s ease}
+  .confirm-backdrop.open{opacity:1;pointer-events:auto}
+  .confirm-card{position:fixed;z-index:63;left:50%;top:50%;width:min(400px,calc(100% - 40px));
+    transform:translate(-50%,-46%) scale(.94);opacity:0;pointer-events:none;
+    transition:transform .28s cubic-bezier(.22,1.2,.36,1),opacity .25s ease;
+    background:linear-gradient(180deg,#fffdf7,#fff3d9);border:4px solid #a8732f;border-radius:26px;
+    box-shadow:0 18px 44px rgba(50,30,0,.5);padding:20px 20px 22px;text-align:center}
+  .confirm-card.open{transform:translate(-50%,-50%) scale(1);opacity:1;pointer-events:auto}
+  .confirm-guide{height:76px;width:auto;display:block;margin:0 auto 2px;filter:drop-shadow(0 6px 5px rgba(60,40,0,.35))}
+  .confirm-card h2{margin:4px 0 6px;font-size:23px;line-height:1.3;color:#5a3a16}
+  .confirm-card p{margin:0;font-size:16px;font-weight:800;line-height:1.7;color:#6b4a26}
+  .confirm-owner{margin:12px auto 14px;background:#fff;border:3px dashed #e8507c;border-radius:18px;
+    padding:10px 14px 12px;line-height:1.35}
+  .confirm-owner .owner-label{display:block;font-size:12.5px;font-weight:900;color:#8a6a42}
+  .confirm-owner .owner-name{display:block;margin-top:2px;font-size:27px;font-weight:900;color:#5a3a16;overflow-wrap:anywhere}
+  .confirm-owner.is-empty{border-color:#c9b896;background:#fffaf0}
+  .confirm-owner.is-empty .owner-name{font-size:20px;color:#8a7554}
+  .confirm-card p.confirm-notice{margin:0 0 12px;background:#fff3f0;border:2.5px solid #ffb9a3;
+    color:#a83a22;border-radius:16px;padding:11px 14px;font-size:15.5px;line-height:1.65;white-space:pre-line}
+  .confirm-actions{display:flex;gap:10px;margin-top:18px}
+  .confirm-actions .btn{flex:1 1 0;min-height:56px;font-size:17px;padding-left:10px;padding-right:10px;line-height:1.35}
+
+  @media (max-width:380px){
+    .sticky-nav button{font-size:12.5px}
+    .toc-thumb{flex-basis:72px;width:72px;height:68px}
+    .toc-name{font-size:19px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .walker img,.petal,.butterfly,.butterfly i,.guide-img,.chibbi-msg img,.footer-guide,
+    .train,.vortex,.building,.smoke,.map-hotspot .num,.map-hotspot .spark,.warp-glow,
+    .img-hotspot .copy-pill{animation:none!important}
+    .petal,.smoke{display:none}
+    .toast,.confirm-card,.confirm-backdrop{transition:none}
+  }
+</style>
+
+<style>
+  /* ===== 一画面版：スクロールせず、画像を大きく／文字は重ねて読む ===== */
+  html,body{height:100%}
+  body{overflow:hidden}
+  .phone{max-width:620px;height:100dvh;margin:0 auto;padding:0;display:flex;flex-direction:column}
+  .screen{display:none}
+  #screenMap{--plaza-h:clamp(158px,23dvh,196px)}
+  #screenMap.on{display:flex;flex-direction:column;height:100%;min-height:0;
+    padding:calc(6px + env(safe-area-inset-top,0px)) 10px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .signboard{flex:none;padding:5px 12px 7px}
+  .sign-sub{font-size:11.5px;padding:1px 12px}
+  .sign-title{font-size:clamp(25px,7.6vw,34px)}
+  .progress-pill{font-size:11.5px;padding:4px 9px}
+  .scene{flex:none;margin:8px auto 0;
+    width:min(100%,calc((100dvh - var(--plaza-h) - 104px
+      - env(safe-area-inset-top,0px)
+      - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))*0.878))}
+  .scene-hint{font-size:12.5px;padding:5px 12px;bottom:6px}
+  .map-hotspot .fac-check{position:absolute;right:2px;top:2px;width:28px;height:28px;border-radius:50%;
+    background:linear-gradient(180deg,#5fce7c,#35854a);color:#fff;font-size:16px;font-weight:900;line-height:1;
+    display:none;align-items:center;justify-content:center;border:2.5px solid #fff;
+    box-shadow:0 3px 8px rgba(40,90,50,.5);pointer-events:none}
+  .map-hotspot .fac-check.on{display:flex}
+  .plaza{flex:none;height:var(--plaza-h);margin-top:8px;padding:8px 10px 2px;align-items:stretch}
+  .bubble{font-size:15px;padding:10px 13px 8px;margin-bottom:8px;line-height:1.55;align-self:center}
+  .bubble .msg{overflow-y:auto;max-height:calc(var(--plaza-h) - 98px);padding-right:2px}
+  .next-msg{min-height:38px}
+  .guide-zone{align-self:stretch;display:flex;flex-direction:column;align-items:center;
+    justify-content:flex-end;min-height:0}
+  .guide-img{height:auto;width:auto;max-width:100%;max-height:calc(100% - 30px);
+    object-fit:contain;flex:0 1 auto;min-height:0}
+  .guide-name{font-size:12.5px;margin-bottom:4px;flex:none}
+
+  /* 施設画面：画像が主役 */
+  .facility{display:none;height:100dvh;margin:0;
+    padding:calc(56px + env(safe-area-inset-top,0px)) 0 calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .facility.on{display:block}
+  .fac-banner,.back-map{display:none!important}
+  .page-block{display:none;height:100%;margin:0;flex-direction:column;min-height:0}
+  .page-block.on{display:flex;animation:pop .3s ease}
+  .page-title{flex:none;margin:0;padding:4px 14px 5px;font-size:18.5px;flex-wrap:nowrap}
+  .page-title .page-no{font-size:12.5px;padding:3px 10px}
+  .page-art-wrap{flex:1 1 auto;min-height:0;border:none;border-radius:0;box-shadow:none;background:transparent;
+    display:flex;align-items:center;justify-content:center;overflow:visible;
+    --art-h:calc(100dvh - 212px - env(safe-area-inset-top,0px) - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .page-art{position:relative;line-height:0;--ar:.7;
+    width:min(100%,620px,calc(var(--art-h)*var(--ar)))}
+  .page-art img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;
+    border:4px solid #8a5a2b;border-radius:18px;box-shadow:0 10px 24px rgba(50,80,20,.4)}
+  .art-caption{flex:none;margin:0;padding:6px 12px 2px;font-size:13px}
+  .stash{display:none!important}
+  .chibbi-msg{margin:0 0 14px}
+
+  /* 上バー（戻るはここ1つだけ）・下バー（必要なボタンだけ） */
+  #facTop{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:40;
+    width:min(620px,100%);display:none;align-items:center;gap:9px;
+    padding:calc(7px + env(safe-area-inset-top,0px)) 10px 7px;
+    background:rgba(255,250,238,.94);backdrop-filter:blur(6px);border-bottom:3px solid #e3c07e}
+  body.fac-mode #facTop{display:flex}
+  #facBack{flex:0 1 auto;min-height:42px;border:2.5px solid #35854a;border-radius:999px;
+    background:linear-gradient(180deg,#7ed491,#35854a);color:#fff;
+    font-size:clamp(11.5px,3.4vw,13.5px);font-weight:900;
+    padding:7px 10px;box-shadow:0 3px 0 #27683a;white-space:nowrap}
+  #facBack:active{transform:translateY(2px);box-shadow:0 1px 0 #27683a}
+  #facTop #btnNext{flex:0 1 auto;min-height:42px;border:2.5px solid #c96a0d;border-radius:999px;
+    background:linear-gradient(180deg,#ffb03a,#f58a1f);color:#fff;
+    font-size:clamp(11.5px,3.4vw,13.5px);font-weight:900;
+    padding:7px 10px;box-shadow:0 3px 0 #c96a0d;white-space:nowrap}
+  #facTop #btnNext:active{transform:translateY(2px);box-shadow:0 1px 0 #c96a0d}
+  .fac-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px}
+  #facName{max-width:100%;font-size:clamp(11px,3.2vw,13.5px);font-weight:900;color:#5a3a16;
+    line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #facPageNo{background:#fff3d9;border:2px solid #d9b877;color:#8a5a2b;border-radius:999px;
+    padding:0 9px;font-size:11.5px;font-weight:900;line-height:1.5}
+  #facBottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:40;
+    width:min(620px,100%);display:none;gap:6px;align-items:stretch;
+    padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:rgba(255,250,238,.95);backdrop-filter:blur(6px);border-top:3px solid #e3c07e}
+  body.fac-mode #facBottom{display:flex}
+  #facBottom button{min-height:52px;min-width:0;overflow:visible;border-radius:999px;font-weight:900;
+    font-size:clamp(12.5px,4vw,15px);padding:8px 4px;
+    border:2.5px solid #a8732f;background:#fffdf7;color:#6b4514;box-shadow:0 3px 0 #a8732f;white-space:nowrap}
+  #facBottom button:active{transform:translateY(2px);box-shadow:0 1px 0 #a8732f}
+  #btnPrev{flex:.72 1 0}
+  #btnText{flex:1.12 1 0;background:linear-gradient(180deg,#ff8fab,#e8507c);border-color:#b02c52;color:#fff;box-shadow:0 3px 0 #b02c52}
+  #btnLinks{flex:1.38 1 0;background:linear-gradient(180deg,#ffb03a,#f58a1f);border-color:#c96a0d;color:#fff;box-shadow:0 3px 0 #c96a0d}
+  #btnLinks[hidden]{display:none}
+
+  /* 文字・リンクの重ねシート */
+  #sheetBackdrop{position:fixed;inset:0;z-index:55;background:rgba(58,38,18,.55);backdrop-filter:blur(3px)}
+  #sheetBackdrop[hidden]{display:none}
+  #sheet{position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:min(620px,100%);height:min(93dvh,100%);display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#fffdf7,#fff6df);border:3.5px solid #e3c07e;border-bottom:none;
+    border-radius:28px 28px 0 0;box-shadow:0 -14px 44px rgba(60,40,10,.45);
+    animation:sheetUpX .32s cubic-bezier(.3,1.2,.5,1)}
+  @keyframes sheetUpX{from{transform:translate(-50%,46px);opacity:.4}to{transform:translate(-50%,0);opacity:1}}
+  #sheetHead{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px 10px;
+    border-bottom:2.5px dashed #e3c07e}
+  #sheetHead img{height:52px;width:auto;animation:guideBob 2.8s ease-in-out infinite}
+  #sheetTitle{flex:1 1 auto;min-width:0;margin:0;font-size:19px;line-height:1.4;color:#5a3a16}
+  #sheetClose{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid #e3c07e;background:#fff;
+    font-size:17px;font-weight:900;color:#8a5a2b;box-shadow:0 3px 0 rgba(122,84,40,.2)}
+  #sheetBody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:6px 16px 18px}
+  #sheetBody .page-actions{margin-top:12px}
+  #sheetFoot{flex:none;display:grid;grid-template-columns:1fr 1.3fr;gap:10px;
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    border-top:2.5px dashed #e3c07e;background:rgba(255,250,238,.96)}
+  #sheetFoot .btn{min-height:52px;font-size:16px}
+
+  
+/* ---------- 入口カギを通ったあとにリンクを受け取る ---------- */
+function makeQrDataUrl(text){
+  try{
+    var qr=qrcode(0,"M");qr.addData(text);qr.make();
+    return qr.createDataURL(8,16);
+  }catch(e){return ""}
+}
+window.__applyHajimariLinks=function(cfg){
+  cfg=cfg||{};
+  Object.keys(PAGE_ACTIONS).forEach(function(pageKey){
+    (PAGE_ACTIONS[pageKey]||[]).forEach(function(a){
+      if(a.key)a.url=cfg[a.key]||"";
+      if(a.qrKey)a.qr=cfg[a.qrKey]?makeQrDataUrl(cfg[a.qrKey]):"";
+      if(a.ownerKey&&typeof cfg[a.ownerKey]==="string"&&cfg[a.ownerKey])a.owner=cfg[a.ownerKey];
+    });
+  });
+  document.querySelectorAll("[data-actions]").forEach(function(c){
+    c.innerHTML="";renderActions(c,PAGE_ACTIONS[c.getAttribute("data-actions")]||[]);
+  });
+  document.querySelectorAll(".img-hotspot").forEach(function(b){
+    var pill=b.querySelector(".copy-pill");if(!pill)return;
+    /* pillの表示は、対応する垢アクションの状態に合わせ直す */
+  });
+  Object.keys(IMG_HOTSPOTS).forEach(function(pageKey){
+    var art=document.querySelector('.page-art[data-page="'+pageKey+'"]');if(!art)return;
+    var copies=(PAGE_ACTIONS[pageKey]||[]).filter(function(a){return a.mode==="copy"});
+    var spots=art.querySelectorAll(".img-hotspot");
+    copies.forEach(function(a,i){
+      var b=spots[i];if(!b)return;
+      b.setAttribute("aria-label",a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中");
+      var pill=b.querySelector(".copy-pill");
+      if(pill){pill.textContent=a.url?"🔗 コピー":"準備中";pill.classList.toggle("off",!a.url)}
+    });
+  });
+  var pinBtn=document.getElementById("pinFormBtn");
+  if(pinBtn){
+    if(cfg.pinForm){pinBtn.href=cfg.pinForm;pinBtn.removeAttribute("aria-disabled");pinBtn.style.opacity=""}
+    else{pinBtn.href="#";pinBtn.setAttribute("aria-disabled","true");pinBtn.style.opacity=".6"}
+  }
+};
+/* 画像の拡大 */
+  #zoomOverlay{position:fixed;inset:0;z-index:58;background:rgba(36,22,8,.94)}
+  #zoomOverlay[hidden]{display:none}
+  #zoomScroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch}
+  #zoomImg{display:block;width:230%;max-width:none;height:auto}
+  #zoomHint{position:absolute;left:50%;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%);margin:0;background:rgba(74,50,32,.9);color:#fff8ea;font-weight:800;
+    font-size:13.5px;padding:8px 18px;border-radius:999px;white-space:nowrap;pointer-events:none}
+  #zoomClose{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;min-height:46px;
+    border:3px solid #f2d492;border-radius:999px;background:rgba(74,50,32,.92);color:#fff8ea;
+    font-size:15px;font-weight:900;padding:9px 18px}
+  .toast{z-index:96}
+  .route-sign{display:none}
+
+  /* 最初のページ：入り口の画像そのまま。タップで看板の下をくぐって全体マップへ */
+  #screenEntrance{display:none}
+  #screenEntrance.on{display:flex;flex:1 1 auto;min-height:0;position:relative;overflow:hidden;
+    background:linear-gradient(180deg,#79cdf7 0,#c9efff 34%,#e9f9df 68%,#a5e39b 100%)}
+  #screenEntrance::before{content:"";position:absolute;inset:-24px;
+    background:url(var(--img-7e66b7b4e33c)) center/cover no-repeat;
+    filter:blur(20px) saturate(1.15) brightness(1.02);transform:scale(1.08)}
+  .entrance-btn{position:relative;z-index:1;flex:1 1 auto;min-width:0;width:100%;
+    display:flex;align-items:center;justify-content:center;
+    background:none;border:none;padding:0;cursor:pointer;touch-action:manipulation}
+  .entrance-img{display:block;width:min(100%,calc(100dvh*0.75));height:auto;aspect-ratio:1086/1448;
+    object-fit:cover;box-shadow:0 18px 44px rgba(50,80,20,.45);
+    transform-origin:50% 41%;will-change:transform,filter}
+  .entrance-hint{position:absolute;z-index:2;left:50%;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateX(-50%);pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);
+    background:linear-gradient(180deg,#c98d4b,#a56c33);color:#fff7e6;font-weight:900;
+    font-size:clamp(15px,4.4vw,18px);padding:12px 26px;border-radius:999px;
+    border:3.5px solid #8a5a2b;box-shadow:0 6px 0 #6e451f,0 14px 28px rgba(60,40,10,.4);
+    text-shadow:0 2px 0 rgba(90,50,10,.6);animation:entranceHintBob 1.9s ease-in-out infinite}
+  @keyframes entranceHintBob{0%,100%{transform:translateX(-50%) translateY(0)}
+    50%{transform:translateX(-50%) translateY(-6px)}}
+  .entrance-flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
+    background:radial-gradient(circle at 50% 42%,#fff 0,rgba(255,246,214,.92) 45%,transparent 80%)}
+  /* 看板の下をくぐる：門の開口部（中央やや上）へ進んでいくように拡大する */
+  #screenEntrance.entering .entrance-img{transform:scale(3.1) translateY(2.5%);
+    filter:brightness(1.24) saturate(1.12);
+    transition:transform 1.15s cubic-bezier(.5,0,.9,.55),filter 1.15s ease}
+  #screenEntrance.entering .entrance-hint{opacity:0;transition:opacity .25s ease}
+  #screenEntrance.entering .entrance-flash{opacity:.95;transition:opacity .34s ease .8s}
+  @media (prefers-reduced-motion:reduce){
+    .entrance-hint{animation:none}
+    #screenEntrance.entering .entrance-img,#screenEntrance.entering .entrance-flash{transition:none}
+  }
+  @media (max-width:699px) and (min-height:780px){
+    #screenMap{--plaza-h:292px}
+    .bubble{align-self:flex-end}
+    .guide-img{max-height:calc(100% - 106px)}
+    .route-sign{display:block;position:absolute;z-index:2;top:12px;left:50%;transform:translateX(-50%) rotate(-1deg);
+      width:max-content;max-width:calc(100% - 24px);text-align:center;z-index:3;
+      background:linear-gradient(180deg,#c98d4b,#a56c33);border:3.5px solid #8a5a2b;border-radius:16px;
+      color:#fff7e6;font-weight:900;font-size:13.5px;line-height:1.55;padding:9px 14px;white-space:nowrap;
+      box-shadow:0 5px 0 #6e451f,0 12px 22px rgba(90,60,20,.35);text-shadow:0 2px 0 rgba(90,50,10,.55)}
+    .route-sign small{display:block;font-size:12px;color:#ffe9b8}
+  }
+  @media (prefers-reduced-motion:reduce){#sheet,#sheetHead img{animation:none}}
+</style>
+</head>
+<body class="locked">
+
+<div id="gateOverlay" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gate-card">
+    <h1 id="gateTitle">🏡 はじまりの村</h1>
+    <p class="gate-sub">メンバーさん向けの村です🌸<br>メンバー帳と同じメンバー名と暗証番号で入ってね。</p>
+    <div class="gate-msg" id="gateMsg" role="status"></div>
+    <form id="gateForm">
+      <div class="gate-field"><label for="gateName">メンバー名</label>
+      <input id="gateName" type="text" autocomplete="username" placeholder="メンバー名"></div>
+      <div class="gate-field"><label for="gatePin">暗証番号</label>
+      <input id="gatePin" type="password" autocomplete="current-password" placeholder="暗証番号"></div>
+      <button class="btn pink wide" id="gateBtn" type="submit">💗 村へ入る</button>
+    </form>
+    <p class="gate-note" id="gateStatus">確認しています…</p>
+    <button type="button" class="gate-small" id="gateAdminToggle">管理者・隊長用</button>
+    <form id="adminLoginForm" hidden>
+      <div class="gate-field"><label for="adminEmail">ログインID</label>
+      <input id="adminEmail" type="email" autocomplete="username" placeholder="ログインID"></div>
+      <div class="gate-field"><label for="adminPassword">パスワード</label>
+      <input id="adminPassword" type="password" autocomplete="current-password" placeholder="パスワード"></div>
+      <button class="btn blue wide" id="adminLoginBtn" type="submit">ログイン</button>
+    </form>
+  </div>
+</div>
+<button type="button" id="adminPanelBtn" hidden>🔧 リンク設定</button>
+<button type="button" id="logoutBtn" hidden>🚪 村から出る</button>
+<div id="adminOverlay" hidden>
+  <div class="admin-card">
+    <h2>🔧 リンク設定（管理者だけ）</h2>
+    <p>ここで保存したリンクは、カギを通ったメンバーさんだけが受け取れます。公開ファイルには入りません。空欄のものは「準備中」になります。</p>
+    <div class="gate-msg" id="adminMsg" role="status"></div>
+    <div id="adminFields"></div>
+    <div class="gate-field"><label for="adminImport">まとめて貼り付け（JSON）</label>
+    <textarea id="adminImport" rows="4" placeholder="むーから受け取った設定を貼り付けて「読み込む」を押してね"></textarea></div>
+    <button type="button" class="btn ghost wide" id="adminImportBtn">読み込む</button>
+    <button type="button" class="btn pink wide" id="adminSaveBtn" style="margin-top:12px">保存する</button>
+    <button type="button" class="btn ghost wide" id="adminCloseBtn" style="margin-top:12px">閉じる</button>
+  </div>
+</div>
+<main class="phone" id="top">
+<section id="screenEntrance" class="screen on" aria-label="はじまりの村の入り口">
+  <button type="button" class="entrance-btn" id="entranceBtn"
+    aria-label="はじまりの村の入り口。タップすると看板の下をくぐって全体マップへ進みます。">
+    <img class="entrance-img" data-img="7e66b7b4e33c" draggable="false"
+      alt="争奪戦オプチャへようこそ！はじまりの村、と書かれた木の看板の門。門の向こうにワープゲート、ルールの館、新ふみログ図書館が見え、左に各施設への道標、右下で案内役のちっびーが手を振っています。">
+  </button>
+  <p class="entrance-hint" aria-hidden="true">👆 タップして村へ入ろう♪</p>
+  <div class="entrance-flash" aria-hidden="true"></div>
+</section>
+
+<section id="screenMap" class="screen" aria-label="全体マップ">
+  <header class="signboard">
+    <div class="sign-texts">
+      <span class="sign-sub">争奪戦オプチャへようこそ！</span>
+      <h1 class="sign-title">はじまり<span class="no">の</span><span class="mura">村</span></h1>
+    </div>
+    <span class="progress-pill" id="progressPill">🏡 読んだ施設<br>0 / 5</span>
+  </header>
+
+
+  <div class="scene" id="scene" aria-label="はじまりの村の全体マップ。施設をタップすると、その施設の説明まで移動します。地面をタップすると歩く子がお散歩します。">
+    <img class="layer bg" data-img="a7bac14f1585"
+      alt="はじまりの村の全体マップ。ワープゲート、ルールの館、新ふみログ図書館、おたすけ駅、ギルド受付の5つの施設と、はじまりの村の木の門、川と橋が描かれています。">
+    <div class="warp-glow" aria-hidden="true"></div>
+    <img class="layer vortex" data-img="e82c0920e6d5" alt="" aria-hidden="true">
+    <img class="layer building b-warp" data-img="e05c04985658" alt="" aria-hidden="true" style="left:10%;top:6.98%;width:26.41%">
+    <img class="layer building" data-img="b0a2735e5f5d" alt="" aria-hidden="true" style="left:42.05%;top:0.23%;width:32.56%">
+    <img class="layer building b-library" data-img="e0f164cd129d" alt="" aria-hidden="true" style="left:72.82%;top:11.04%;width:27.18%">
+    <img class="layer building b-guild" data-img="4689918bb00f" alt="" aria-hidden="true" style="left:72.05%;top:41.44%;width:27.95%">
+    <img class="layer train" data-img="ed4a328cf254" alt="" aria-hidden="true" style="left:2.31%;top:37.39%;width:19.23%">
+    <img class="layer train" data-img="080194805bd7" alt="" aria-hidden="true" style="left:31.79%;top:39.19%;width:19.23%">
+    <img class="layer station-front" data-img="ac056948b85b" alt="" aria-hidden="true" style="left:10.51%;top:32.43%;width:28.97%">
+    <img class="layer front" data-img="35c09f8a3bfc" alt="" aria-hidden="true" style="left:35.64%;top:43.69%;width:16.67%">
+    <img class="layer front" data-img="44ea815eb18e" alt="" aria-hidden="true" style="left:4.87%;top:44.14%;width:11.54%">
+    <span class="smoke" aria-hidden="true"></span>
+    <span class="smoke s2" aria-hidden="true"></span>
+    <span class="smoke s3" aria-hidden="true"></span>
+    <button type="button" class="map-hotspot" data-scroll="fac-warp" aria-label="③ワープゲートの説明へ移動する" style="left:7%;top:4%;width:29%;height:26%">
+      <span class="num" style="left:0;top:0;background:linear-gradient(180deg,#4db2f0,#2478b8);animation-delay:.6s" aria-hidden="true">3</span>
+      <span class="spark" style="left:2px;top:42px" aria-hidden="true">✦</span>
+      <span class="spark" style="right:2px;top:8px;animation-delay:.5s" aria-hidden="true">✦</span>
+    </button>
+    <button type="button" class="map-hotspot" data-scroll="fac-rules" aria-label="①ルールの館の説明へ移動する" style="left:40%;top:0;width:36%;height:27%">
+      <span class="num" style="left:2px;top:4px;background:linear-gradient(180deg,#b18ae8,#7c4fc0)" aria-hidden="true">1</span>
+      <span class="spark" style="left:0;top:46px;animation-delay:.2s" aria-hidden="true">✦</span>
+      <span class="spark" style="right:0;top:14px;animation-delay:.7s" aria-hidden="true">✦</span>
+    </button>
+    <button type="button" class="map-hotspot" data-scroll="fac-library" aria-label="② 新ふみログ図書館の説明へ移動する" style="left:69%;top:9%;width:30%;height:28%">
+      <span class="num" style="left:-4px;top:0;background:linear-gradient(180deg,#ff7fab,#d94f82);animation-delay:.3s" aria-hidden="true">2</span>
+      <span class="spark" style="left:4px;top:38px;animation-delay:.4s" aria-hidden="true">✦</span>
+      <span class="spark" style="right:4px;top:4px;animation-delay:.9s" aria-hidden="true">✦</span>
+    </button>
+    <button type="button" class="map-hotspot" data-scroll="fac-station" aria-label="おたすけ駅の説明へ移動する" style="left:2%;top:31%;width:39%;height:30%"></button>
+    <button type="button" class="map-hotspot" data-scroll="fac-guild" aria-label="ギルド受付の説明へ移動する" style="left:68%;top:39%;width:31%;height:30%"></button>
+    <div class="walker" id="walker" aria-hidden="true">
+      <span class="shadow"></span>
+      <img data-img="f8657c894ade" alt="">
+    </div>
+    <div class="butterfly" aria-hidden="true">
+      <i style="background:linear-gradient(180deg,#ffb3d1,#ff7fab)"></i>
+      <i style="background:linear-gradient(180deg,#ffb3d1,#ff7fab)"></i>
+    </div>
+    <div class="butterfly b2" aria-hidden="true">
+      <i style="background:linear-gradient(180deg,#a8dcff,#5aa9e6)"></i>
+      <i style="background:linear-gradient(180deg,#a8dcff,#5aa9e6)"></i>
+    </div>
+    <p class="scene-hint">👆 施設タップで中へ入るよ・地面タップでお散歩♪</p>
+  </div>
+
+  <section class="plaza" aria-label="ちっびーの案内">
+    <p class="route-sign"><small>🌸 はじめての人へ・おすすめルート 🌸</small>① ルールの館 → ② 図書館 → ③ ワープゲート</p>
+    <div class="bubble" role="status" aria-live="polite">
+      <span class="msg" id="guideMsg">ようこそ！わたしは案内役のちっびーだよ♪ 施設をタップすると、扉が開いて中へ入れるよ！</span>
+      <div class="bubble-row">
+        <span class="guide-dots" id="guideDots" aria-hidden="true"></span>
+        <button type="button" class="next-msg" id="nextMsg">つぎへ ▶</button>
+      </div>
+    </div>
+    <div class="guide-zone">
+      <img class="guide-img" id="guideImg" data-img="ad6c83474951"
+        alt="ちっびー。茶色い髪に紫の瞳、白い羽とグレーのワンピースで、茶色いポシェットをかけています。タップすると次の案内が聞けます。"
+        role="button" tabindex="0" aria-label="ちっびーの次の案内を聞く">
+      <span class="guide-name">ちっびー</span>
+    </div>
+  </section>
+
+</section>
+
+<section class="facility" id="fac-rules" aria-labelledby="fac-title-rules">
+    <div class="fac-banner" style="background:linear-gradient(180deg,#7c4fc0,#7c4fc0)">
+      <span class="fac-banner-chip">おすすめルート ①</span>
+      <h2 id="fac-title-rules">📖 ルールの館</h2>
+      <p>争奪戦のルールや参加方法などを確認できるよ！まずはここを読もう♪</p>
+    </div>
+    <div class="page-block" id="page-rules-0">
+      <h3 class="page-title"><span class="page-no" style="background:#7c4fc0">1 / 1</span>まずはここを読もう！</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>ルールの館だよ📖 まずはこの5つを読んでから、冒険へ出発しようね♪</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="rules:0">
+        <img data-img="cbdd3c90d7f5" alt="ルールの館。まずはここを読もう！石造りの館の中で案内役がスマホを持ち、固定参加のお約束、参加後の流れ、報酬について、チームの基本方針、禁止事項・注意点の5つを紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <div class="steps">
+    <article class="card step-card" data-rule-card="1">
+      <div class="card-head"><span class="num-badge" style="background:var(--red)">1</span><h3>🏠 固定参加のお約束</h3></div>
+      <p><strong>イベント期間中は、最初から最後まで固定で参加しよう！</strong></p>
+      <p>自垢以外に、参加が不安定なお友達がいる場合は、事前にご相談いただければ、<strong>毎日数垢程度の増減はOK</strong>です♪</p>
+    </article>
+
+    <article class="card step-card" data-rule-card="2">
+      <div class="card-head"><span class="num-badge" style="background:var(--blue)">2</span><h3>📝 参加後の流れ</h3></div>
+      <div class="flow">
+        <div class="box">① 垢を登録<small>イベント開始から数日後</small></div>
+        <span class="arr">→</span>
+        <div class="box done">② 正式登録<small>翌日以降・その後は自動カウント！</small></div>
+      </div>
+    </article>
+
+    <article class="card step-card" data-rule-card="3">
+      <div class="card-head"><span class="num-badge" style="background:var(--grass-d)">3</span><h3>🎁 報酬について</h3></div>
+      <p>イベント終了後、集計が終わり次第分配開始！<br>誰が、何踏みしたかを集計してからのお渡しになります。</p>
+      <div class="note sun">🕐 目安：イベント終了から<strong>約1週間後</strong></div>
+      <p>報酬のお渡し方法は、ライトから出せる方法でお渡しします♪</p>
+      <div class="mock-chips" aria-label="お渡し方法の例">
+        <span>PayPayコード</span><span>えらべるPay など</span>
+      </div>
+    </article>
+
+    <article class="card step-card" data-rule-card="4">
+      <div class="card-head"><span class="num-badge" style="background:var(--amber)">4</span><h3>⚔️ チームの基本方針</h3></div>
+      <p style="font-size:18px">基本は<strong>「100位狙い＋売り」</strong>！</p>
+      <p>参加人数を見ながら、狙える順位を判断します。</p>
+      <div class="flow">
+        <div class="box">🚩 早めに踏む<small>できるだけ早くボーダーを超える</small></div>
+        <span class="arr">→</span>
+        <div class="box">🪙 後半は売る<small>余った分を他所へ売って報酬UP</small></div>
+      </div>
+      <div class="note ok">⭐ 特に<strong>最終日は高く売れやすい</strong>ので、売れる分は売るのがおすすめ！</div>
+    </article>
+
+    <article class="card step-card" data-rule-card="5">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink-d)">5</span><h3>🚫 禁止事項・注意点</h3></div>
+      <ul class="cross-list">
+        <li>無断でのリンク貼り・勧誘</li>
+        <li>悪質な虚偽申告</li>
+        <li>その他、迷惑行為</li>
+      </ul>
+      <div class="note warn">⚠️ <strong>隊長は初見さんに対して厳しめです！</strong><br>ルールを守って、みんなで気持ちよく参加しましょう。</div>
+    </article>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <h3>みんなで楽しくがんばろう！🍀</h3>
+    <p>読み終わったら、次は新ふみログ図書館へ進もう♪</p>
+    <button class="btn pink" data-go="library1">② 新ふみログ図書館へ →</button>
+  </div>
+      <div class="page-actions" data-actions="rules:0"></div>
+    </div>
+    <button type="button" class="btn ghost wide back-map" data-scroll="top">🏡 全体マップへ戻る</button>
+  </section>
+<section class="facility" id="fac-library" aria-labelledby="fac-title-library">
+    <div class="fac-banner" style="background:linear-gradient(180deg,#d94f82,#d94f82)">
+      <span class="fac-banner-chip">おすすめルート ②</span>
+      <h2 id="fac-title-library">📕 新ふみログ図書館</h2>
+      <p>参加後の垢の登録の仕方や、集計の流れをチェックしよう！</p>
+    </div>
+    <div class="page-block" id="page-library-0">
+      <h3 class="page-title"><span class="page-no" style="background:#d94f82">1 / 3</span>暗証番号設定とログインの準備</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>まずは暗証番号の設定だよ🔐 最初に一度だけだから、落ち着いてやってね♪</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="library:0">
+        <img data-img="d8a8d32c78db" alt="新ふみログ図書館。ふみログの使い方として、暗証番号設定とログインと準備を、本棚に囲まれた図書館の背景で紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      <div class="page-actions" data-actions="library:0"></div>
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <article class="card">
+    <div class="card-head"><span class="num-badge" style="background:var(--pink-d)">1</span>
+      <h3>🔐 暗証番号設定<span class="tag">最初に一度だけ！</span></h3></div>
+    <p>今後ログインに使いたい暗証番号（<strong>4〜8桁</strong>）をフォームから送信して、スレで報告してください♪</p>
+    <ul class="check-list">
+      <li>Google垢のログインは不要です</li>
+      <li>隊長にはみられるので、知られたくない番号は避けてね</li>
+      <li>何度でも変更できるから安心して😊</li>
+    </ul>
+    <a class="btn pink wide" id="pinFormBtn" href="#" target="_blank" rel="noopener" aria-disabled="true" style="opacity:.6">🌸 暗証番号送信フォームを開く</a>
+    
+  </article>
+
+  <article class="card">
+    <div class="card-head"><span class="num-badge" style="background:var(--blue-d)">2</span><h3>🌐 ログインと準備</h3></div>
+    <div class="steps two" style="margin-top:8px">
+      <div class="note info" style="margin-top:0">📱 <strong>同じブラウザで開こう</strong><br>LINE / Safari / Chrome など、固定で開くことをオススメします</div>
+      <div class="note sun" style="margin-top:0">⏳ <strong>ログイン後はすぐ触らない</strong><br>数秒待ってね（設定読込中）</div>
+    </div>
+  </article>
+
+  <article class="card">
+    <h3>🌸 覚えておこう！</h3>
+    <ul>
+      <li>ログイン情報やボタン位置設定はブラウザに保存されるよ</li>
+      <li>同じブラウザで開くと、設定がそのまま使えて便利！</li>
+      <li>ログイン後は、数秒待ってから操作しよう♪</li>
+    </ul>
+    <div class="note ok">🏮 設定が終わったら、次は操作方法を確認しよう！<br>次のページの「操作ガイド」で詳しく説明しているよ♪</div>
+    <button class="btn orange wide" data-go="library2" style="margin-top:14px">操作ガイド①へ進もう →</button>
+  </article>
+      
+    </div><div class="page-block" id="page-library-1">
+      <h3 class="page-title"><span class="page-no" style="background:#d94f82">2 / 3</span>操作ガイド① 自分の垢を登録しよう</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>自分の垢の探し方だよ📕「持ち主なし」で絞り込むと探しやすいよ♪</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="library:1">
+        <img data-img="ef33d7c28662" alt="新ふみログ図書館 操作ガイド①。自分の垢を登録しよう！履歴画面を開くところから、絞り込み、自分の垢を探して名乗るまでの6ステップを紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <div class="steps">
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">1</span><h3>履歴画面を開こう！</h3></div>
+      <p>まずは下部の<strong>『履歴』</strong>をタップ！</p>
+      <div class="mock"><div class="mock-title">新ふみログアプリの下部メニュー</div>
+        <div class="mock-tabs"><span>🏠 ホーム</span><span class="on">📖 履歴</span><span>🧸 自分の垢</span></div>
+      </div>
+      <span class="tap-hint">👆 「履歴」をタップ</span>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">2</span><h3>絞り込みをタップ！</h3></div>
+      <p>履歴画面上部の<strong>『絞り込み』</strong>を開こう！</p>
+      <div class="mock"><div class="mock-title">履歴画面の上部</div>
+        <button class="mock-btn pill-outline" type="button" tabindex="-1">▲ 絞り込み</button>
+      </div>
+      <span class="tap-hint">👆 「絞り込み」をタップ</span>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">3</span><h3>条件を選んで探そう！</h3></div>
+      <p>参加先・日付・持ち主などを選択！</p>
+      <div class="mock"><div class="mock-title">絞り込みの条件</div>
+        <div class="mock-chips"><span class="on">参加先を選ぶ</span><span>日付を選ぶ</span></div>
+        <div class="mock-chips"><span>全部</span><span>自分の垢</span><span class="on">持ち主なし</span><span>初登場</span></div>
+      </div>
+      <div class="note ok">💡 <strong>「持ち主なし」</strong>を選ぶと探しやすいよ♪</div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">4</span><h3>絞り込みを閉じよう！</h3></div>
+      <p>条件を選んだら、下のボタンをタップ！</p>
+      <div class="mock"><div class="mock-title">条件を選んだら…</div>
+        <button class="mock-btn" type="button" tabindex="-1">▲ 絞り込みを閉じる</button>
+      </div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">5</span><h3>履歴から自分の垢を探そう！</h3></div>
+      <p>表示された履歴から、自分の垢を見つけてね♪</p>
+      <div class="mock"><div class="mock-title">履歴の一覧（例）</div>
+        <div class="mock-row"><span class="avatar">👤</span>
+          <span>今日アプリを使っていない人を招待する<br><small>2026年11月16日 14:28:45</small></span>
+          <span class="pts">+40</span></div>
+      </div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">6</span><h3>自分の垢なら、こちらをタップ！</h3></div>
+      <p>垢の詳細を確認して、間違いなければ<strong>『これは私の垢』</strong>をタップ！</p>
+      <div class="mock"><div class="mock-title">垢の詳細（例）</div>
+        <div class="mock-row"><span class="avatar">👤</span>
+          <span>今日アプリを使っていない人を招待する<br><small>2026年11月16日 14:28:45</small></span>
+          <span class="pts">+40</span></div>
+        <button class="mock-btn" type="button" tabindex="-1">これは私の垢</button>
+      </div>
+      <span class="tap-hint">👆 間違いなければタップ！</span>
+    </article>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <h3>自分の垢を見つけたら、忘れずに<span style="color:var(--pink-d)">名乗ろうね</span>♪</h3>
+    <p>持ち主なし・初登場の絞り込みも活用してみてね！</p>
+    <button class="btn orange" data-go="library3">操作ガイド②へ →</button>
+  </div>
+      
+    </div><div class="page-block" id="page-library-2">
+      <h3 class="page-title"><span class="page-no" style="background:#d94f82">3 / 3</span>操作ガイド② 名乗った後の流れ</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>名乗ったら、履歴の更新を待ってね♪ 見つからないときは「初登場」も確認してみよう！</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="library:2">
+        <img data-img="3d8082d01935" alt="新ふみログ図書館 操作ガイド②。名乗った後の流れとして、名乗り中から履歴の更新後に本登録されるまでと、初登場の絞り込みを紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <div class="steps">
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">1</span><h3>「これは私の垢」をタップ！</h3></div>
+      <p>自分の垢だと確認できたら、名乗りを行おう！</p>
+      <div class="mock"><div class="mock-title">垢の詳細（例）</div>
+        <button class="mock-btn" type="button" tabindex="-1">▲ これは私の垢</button>
+      </div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">2</span><h3>まずは「名乗り中」になるよ！</h3></div>
+      <p>名乗った直後は、一時的に<strong>「名乗り中」</strong>という状態になります。</p>
+      <div class="mock"><div class="mock-title">新ふみログの画面（例）</div>
+        <button class="mock-btn pill-outline" type="button" tabindex="-1">▲ 名乗り中</button>
+      </div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">3</span><h3>履歴の更新後に本登録されるよ！</h3></div>
+      <p>名乗った後、最初に履歴が読み込まれたタイミングで本登録されます。</p>
+      <div class="flow">
+        <div class="box">名乗り中</div><span class="arr">→</span>
+        <div class="box">最初の履歴更新</div><span class="arr">→</span>
+        <div class="box done">本登録完了！</div>
+      </div>
+      <div class="note warn">基本的には、<strong>1日1回行われる最新日の履歴更新時</strong>に登録されます！</div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">4</span><h3>間違えて名乗られていても大丈夫！</h3></div>
+      <p>「初登場」の絞り込みでは、名乗り済み（登録済み）の垢も表示されます。</p>
+      <div class="mock"><div class="mock-title">持ち主の絞り込み</div>
+        <div class="mock-chips"><span>全部</span><span>自分の垢</span><span>持ち主なし</span><span class="ring">初登場</span></div>
+      </div>
+      <div class="note ok">自分の垢が見つからないときは、<strong>「初登場」</strong>でも確認してみてね♪</div>
+      <div class="kv" aria-label="持ち主なしと初登場の違い">
+        <div class="row"><span>⚠️ <strong>持ち主なし</strong></span><b>まだ誰も名乗り出ていない垢</b></div>
+        <div class="row"><span>⚠️ <strong>初登場</strong></span><b>名乗り済み・登録済みの垢も表示</b></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <h3><span style="color:var(--pink-d)">名乗ったら、履歴の更新を待ってね</span>♪</h3>
+    <p>自分の垢が見つからないときは、「初登場」も確認してみよう！<br>次はワープゲートから最新イベントへ出発しよう♪</p>
+    <button class="btn orange" data-go="warp1">③ ワープゲートへ →</button>
+  </div>
+      <div class="page-actions" data-actions="library:2"></div>
+    </div>
+    <button type="button" class="btn ghost wide back-map" data-scroll="top">🏡 全体マップへ戻る</button>
+  </section>
+<section class="facility" id="fac-warp" aria-labelledby="fac-title-warp">
+    <div class="fac-banner" style="background:linear-gradient(180deg,#2478b8,#2478b8)">
+      <span class="fac-banner-chip">おすすめルート ③</span>
+      <h2 id="fac-title-warp">🌀 ワープゲート</h2>
+      <p>最新リンクへ出発しよう！参加する垢に合わせてゲートを選んでね♪</p>
+    </div>
+    <div class="page-block" id="page-warp-0">
+      <h3 class="page-title"><span class="page-no" style="background:#2478b8">1 / 2</span>① イベント参加リンク</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>参加する垢に合わせてゲートを選んでね🌀 今のメイン垢は<strong>ゆかさん垢</strong>だよ🌸 絵をタップして、名前を確認してからリンクをコピーしてね♪</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="warp:0">
+        <img data-img="9519d8287b80" alt="ワープゲート① イベント参加リンク。青く光るゲートを見つめる案内役の横に、メイン垢①、サブ垢②、ボーダー垢③の案内と、参加までのカンタン4ステップを紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">🔗 垢の絵タップでコピー確認・他タップで拡大</p>
+      <div class="page-actions" data-actions="warp:0"></div>
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <div class="steps">
+    
+
+    
+
+    
+
+    
+  </div>
+
+  <div class="section-label">参加までのカンタン4ステップ</div>
+  <div class="steps two">
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--red)">1</span><h3>URLをコピー</h3></div>
+      <p>参加したい垢のURLをコピーしよう！</p>
+    </article>
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--purple)">2</span><h3>TikTok Liteが開く</h3></div>
+      <p>アプリが開いたらそのまま進もう♪</p>
+    </article>
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--grass-d)">3</span><h3>そのまま参加</h3></div>
+      <p>画面の指示に従ってそのまま参加してね♪</p>
+    </article>
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--blue)">4</span><h3>新ふみログで自動カウント</h3></div>
+      <p>参加2〜3日後に垢登録♪ 登録後は自動カウント！</p>
+    </article>
+  </div>
+
+  <div class="card" style="text-align:center">
+    <h3>❤️ ルールを守って楽しく参加しよう♪</h3>
+    <button class="btn purple" data-go="warp2">ワープゲート② 臨時ワープへ →</button>
+  </div>
+      
+    </div><div class="page-block" id="page-warp-1">
+      <h3 class="page-title"><span class="page-no" style="background:#2478b8">2 / 2</span>② 臨時ワープ・売りリンク</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>うり垢の絵をタップして、名前を確認してからリンクをコピーしてね🌀 参加条件は、うりアプリで確認してね！</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="warp:1">
+        <img data-img="df538a297e41" alt="ワープゲート② 臨時ワープ・売りリンク。青く光るゲートを見つめる案内役の横に、現在の売り先一覧としてうり垢①からうり垢④までが並び、参加条件はうりアプリにて確認するよう案内しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">🔗 垢の絵タップでコピー確認・他タップで拡大</p>
+      <div class="page-actions" data-actions="warp:1"></div>
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <div class="steps">
+    
+
+    
+
+    
+
+    
+  </div>
+  <div class="note info">📱 <strong>参加条件はうりアプリにて確認してね</strong><br>
+  うりアプリは、画像の下にあるQRコードから開けるよ♪</div>
+
+  <article class="card">
+    <h3>🪧 臨時ワープの使い方</h3>
+    <ol>
+      <li>売り先と条件を確認</li>
+      <li>参加リンクをタップ</li>
+      <li>条件に従って参加</li>
+      <li>垢名・時間などを報告しよう！</li>
+    </ol>
+  </article>
+
+  <article class="card">
+    <h3>🌸 臨時ワープ参加時のお願い</h3>
+    <ul class="check-list">
+      <li><strong>垢名報告は必ずしよう！</strong>（アイコン統一の方は除く）</li>
+      <li><strong>時間報告が必須の時は忘れずに！</strong></li>
+      <li>条件をよく確認して、ルールを守って参加してね♪</li>
+    </ul>
+    <div class="note ok">❤️ 協力するほど、もらえる報酬もUP！</div>
+  </article>
+      
+    </div>
+    <button type="button" class="btn ghost wide back-map" data-scroll="top">🏡 全体マップへ戻る</button>
+  </section>
+<section class="facility" id="fac-guild" aria-labelledby="fac-title-guild">
+    <div class="fac-banner" style="background:linear-gradient(180deg,#d98a00,#d98a00)">
+      <span class="fac-banner-chip">報酬の受け取り</span>
+      <h2 id="fac-title-guild">🎁 ギルド受付</h2>
+      <p>報酬の確認や受け取りは、ここで行えるよ！</p>
+    </div>
+    <div class="page-block" id="page-guild-0">
+      <h3 class="page-title"><span class="page-no" style="background:#d98a00">1 / 2</span>報酬を受け取る5ステップ</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>報酬の受け取りは、この5ステップだよ🎁「うけとるーむ」の申請は、おかね台帳アプリからでもできるよ♪</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="guild:0">
+        <img data-img="043aa5f00c1f" alt="ギルド受付。冒険の報酬を受け取ろう！プレゼントを持つ案内役と一緒に、ちょきん額の確認から受け取り後の最終確認までの5ステップを紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      <div class="page-actions" data-actions="guild:0"></div>
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <div class="steps">
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">1</span><h3>🪙 ちょきん額を確認</h3></div>
+      <p>「おかね台帳アプリ」で自分の現在のちょきん額を確認しよう！</p>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">2</span><h3>📜 受取申請する</h3></div>
+      <p>おかね台帳アプリから申請した際、発行されたコードを「✨報酬受取申請スレ✨」で伝えてください</p>
+      <div class="mock"><div class="mock-title">伝え方の例</div>
+        <div class="mock-row"><span>💬</span><span><strong>「受取申請 A1BC」</strong></span></div>
+      </div>
+      <div class="note sun">📌 ポイントによって出せる量が変わります！</div>
+      <div class="note info">🏠 「うけとるーむ」の申請は、「おかね台帳アプリ」からでもできるよ♪</div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">3</span><h3>🔔 呼ばれるまで待とう</h3></div>
+      <p>基本は先着順で案内します。<br>順番が来たら、隊長からメンションで「この部屋に来てー！」とお知らせします♪</p>
+      <div class="note warn">💗 急ぎの人は、アプリ申請時に <strong>✅</strong> 入れてね</div>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">4</span><h3>🎁 専用部屋で受け取る</h3></div>
+      <p>案内された<strong>お渡し専用部屋</strong>へ移動して、報酬を受け取ろう！<br>分からないことがあれば、その場で聞いてね♪</p>
+    </article>
+
+    <article class="card step-card">
+      <div class="card-head"><span class="num-badge" style="background:var(--pink)">5</span><h3>✅ 受け取ったらアプリで最終確認</h3></div>
+      <p>受け取りが終わったら、実際に受け取った最終金額をおかね台帳アプリで確認！<br>受け取った内容に間違いがなければ確認ボタンを押す</p>
+      <p style="color:var(--ink2);font-weight:700;font-size:13.5px">※申請時と実際の受取額が変わる場合があります</p>
+      <div class="note ok">おかね台帳アプリで確認ボタン押したら<strong>完了</strong> ✨</div>
+    </article>
+  </div>
+
+  <div class="steps two">
+    <article class="card step-card">
+      <h3>💡 ペペ希望の方へ</h3>
+      <p>可能な方は、<strong style="font-size:20px;color:var(--pink-d)">15,000</strong>でまとめて申請してもらえるととっても助かります🥺💕</p>
+    </article>
+    <article class="card step-card">
+      <h3>🪧 困ったときは？</h3>
+      <p>分からないことがあれば、いつでも気軽に聞いてくださいね♪<br>詳しい申請方法や交換できるポイントは、<strong>次のページ</strong>で詳しく案内しています！</p>
+    </article>
+  </div>
+
+  <button class="btn orange wide" data-go="guild2" style="margin-top:18px">交換アイテム図鑑を見る →</button>
+      
+    </div><div class="page-block" id="page-guild-1">
+      <h3 class="page-title"><span class="page-no" style="background:#d98a00">2 / 2</span>交換アイテム図鑑</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>交換できるアイテムは、こんなにたくさん♪ アイテムによって交換単位が違うから、確認してね！</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="guild:1">
+        <img data-img="41c6264262ce" alt="ギルド受付 交換アイテム図鑑。大きな本の上に、PayPayポイントコードとえらべるPayの交換できるアイテム一覧を紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <article class="card">
+    <div class="card-head"><span class="num-badge" style="background:var(--red)">1</span>
+      <h3><span style="color:#d81f4e">PayPay</span>ポイントコード</h3></div>
+    <p><strong>交換可能額</strong>はこちら♪</p>
+    <div class="paypay-amounts"><span>3,000円</span><span>5,000円</span><span>15,000円</span></div>
+  </article>
+
+  <div class="section-label">② えらべるPay アイテム一覧</div>
+  <div class="search-box">
+    <input type="search" id="itemSearch" placeholder="🔍 アイテム名で探す（例：楽天、Suica）" aria-label="交換アイテムを名前で探す">
+  </div>
+  <div class="item-grid" id="itemGrid" aria-live="polite"></div>
+
+  <article class="card">
+    <h3>💡 交換するときのポイント！</h3>
+    <p>交換できるアイテムはこんなにたくさん♪<br>
+    アイテムによって交換単位や受け取れる金額が異なるよ！<br>
+    <strong>PayPay・Ponta・ファミペイ</strong>など、一部のポイントは交換比率が少し下がるので確認してね♪</p>
+  </article>
+      
+    </div>
+    <button type="button" class="btn ghost wide back-map" data-scroll="top">🏡 全体マップへ戻る</button>
+  </section>
+<section class="facility" id="fac-station" aria-labelledby="fac-title-station">
+    <div class="fac-banner" style="background:linear-gradient(180deg,#35854a,#35854a)">
+      <span class="fac-banner-chip">困ったときはここ</span>
+      <h2 id="fac-title-station">🚃 おたすけ駅</h2>
+      <p>困ったときのFAQや操作方法などを案内しているよ！</p>
+    </div>
+    <div class="page-block" id="page-station-0">
+      <h3 class="page-title"><span class="page-no" style="background:#35854a">1 / 2</span>よくある質問 Q1〜Q6</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>困ったときは、おたすけ駅だよ🚃 まずはQ1〜Q6をチェックしてね♪</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="station:0">
+        <img data-img="fa80f3541903" alt="おたすけ駅。困ったときはここで聞いてね♪駅員さんの案内役と一緒に、よくある質問Q1からQ6を紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <details class="qa" open>
+<summary><span class="q-badge" style="background:var(--pink-d)">Q1</span>初心者・初参加でも大丈夫ですか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> はい、大丈夫です！<br>
+質問・雑談部屋もありますので、わからないことはいつでも聞いてください。🔰</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--grass-d)">Q2</span>垢数が少なくても参加できますか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 問題ありません。<br>
+垢数の多さは問いません。大切なのは<strong>「毎日固定で参加してくれること」</strong>です。</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--pink-d)">Q3</span>毎日必ず参加しないといけませんか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> はい、開催期間中は原則<strong>「毎日固定で参加して頂くこと」</strong>が前提です！<br>
+途中抜けや、急な垢数減少はNGです。（イベント切り替わり時の退出はOKです）📅</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--grass-d)">Q4</span>報告はどのようにしますか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 2026年11月より導入した「新ふみログアプリ」を使用して、報告していただいています！<br>
+こちらは、隊長がAIを活用して開発した専用アプリです✨ 詳しい使い方については、「新ふみログ図書館」でご確認ください。</p>
+<p><button class="btn pink" data-go="library1">📚 新ふみログ図書館へ</button></p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--pink-d)">Q5</span>イベント期間中にリンクは変わりますか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 基本は変わりません。<br>
+順位に余裕が出た場合のみ変更の可能性があります。変更時はできるだけ早めに案内します。📣</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--grass-d)">Q6</span>「起動済み」もカウントされますか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> はい！ 現在は点数での集計に変更しているため、<strong>「起動済み」の5点分も含めて</strong>すべてカウントしています。⭐</p></div>
+</details>
+
+<article class="card">
+<h3>🚃 おたすけ駅の使い方</h3>
+<p>困ったことやわからないことがあったら、ここにある案内を一つずつ読んでみてね♪</p>
+<button class="btn orange wide" data-go="station2">次のページへ（Q7〜Q11）→</button>
+</article>
+      
+    </div><div class="page-block" id="page-station-1">
+      <h3 class="page-title"><span class="page-no" style="background:#35854a">2 / 2</span>よくある質問 Q7〜Q11</h3>
+      <p class="chibbi-msg"><img data-img="ad6c83474951" alt="" aria-hidden="true"><span><strong>ちっびー：</strong>報酬の計算方法はQ7にあるよ♪ 一人で悩まず、気軽に聞いてね！</span></p>
+      <div class="page-art-wrap"><div class="page-art" data-page="station:1">
+        <img data-img="05ba0dfc80ca" alt="おたすけ駅 よくある質問Q&A②。駅員さんの案内役と一緒に、報酬の計算方法などQ7からQ11を紹介しています。" loading="lazy" decoding="async" draggable="false">
+      </div></div>
+      <p class="art-caption">👆 画像タップで拡大・文字は下のボタンから</p>
+      
+      <div class="section-label">📖 文字でゆっくり読む</div>
+      <details class="qa" open>
+<summary><span class="q-badge" style="background:var(--pink-d)">Q7</span>報酬について教えてください<span class="chev">▾</span></summary>
+<div class="a-body">
+<p><strong>A.</strong> イベント終了後、約1週間で集計いたします。</p>
+<p style="text-align:center;font-weight:800"></p>
+<div class="formula">（順位報酬 ＋ 売上報酬）× 92% ÷ 総獲得ポイント数</div>
+<p>※管理費5%＋お手伝い費・ボーナスなど3%を差し引いて計算します。<br>
+※内訳の割合は状況により多少変動する場合があります。</p>
+<p>集計完了後は、みなさんの獲得報酬を確認できる「おかね台帳アプリ」で自分のちょきん額を見たり、引き出し申請をしたりできます。報酬をそのまま貯めておく方もいますし、毎イベントごとに全額引き出す方もいます✨<br>
+尚、お渡し方法は、ライトからだせるぺいぺいコードかえらぺいになります。</p>
+<p><button class="btn pink" data-go="guild1">🎁 ギルド受付で受け取り方を見る</button></p>
+</div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--grass-d)">Q8</span>なぜ余った分を他へ売るのですか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 目標順位達成後も踏み続けると単価が下がるため、余剰分を高値で売却し、部屋全体の単価を上げる方針です。💰</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--grass-d)">Q9</span>売る時に必要な報告は何ですか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 踏んだ<strong>「時間」</strong>と<strong>「垢名」</strong>の報告が必要です。<br>
+報告は、売り専用アプリを使用して行います。主にイベント後半、余りが出た場合のみ発生します。</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--pink-d)">Q10</span>新ふみログアプリに反映されていない場合、再度確認して頂けますか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 新ふみログ更新前に必ず</p>
+<ul><li>履歴の数</li><li>獲得点数</li></ul>
+<p>を確認しており、履歴抜けは基本ないように徹底しています。まずは、前回や今までに踏んでいたリンクの履歴を確認してください。それでも見当たらなければ再読み込み対応致します。🔍</p></div>
+</details>
+
+<details class="qa" open>
+<summary><span class="q-badge" style="background:var(--grass-d)">Q11</span>友達を招待したい時はどうすればいいですか？<span class="chev">▾</span></summary>
+<div class="a-body"><p><strong>A.</strong> 友達の参加は大歓迎です！ ただし、活動に参加しない可能性のある方を無差別に招待するのはご遠慮ください。<br>
+「この人はきちんと参加してくれる！」と自信をもって言える場合のみ、<strong>事前に隊長へ一声かけてから</strong>招待をお願いします。🤝</p></div>
+</details>
+
+<article class="card">
+<h3>🪧 おたすけ駅からのお願い</h3>
+<p>困ったことやわからないことがあったら、ここにある案内を一つずつ読んでみてね♪<br>
+一人で悩まず、気軽に聞いてね。</p>
+<div class="mock-chips" aria-label="行き先の案内">
+<span>はじまりの村方面</span><span>ギルド受付</span><span>新ふみログ図書館</span>
+</div>
+<div style="display:grid;gap:10px;margin-top:14px">
+<button class="btn green wide" data-go="guild1">🎁 ギルド受付へ</button>
+<button class="btn pink wide" data-go="library1">📚 新ふみログ図書館へ</button>
+<button class="btn ghost wide" data-go="map">🗺️ 全体マップへ戻る</button>
+</div>
+</article>
+      
+    </div>
+    <button type="button" class="btn ghost wide back-map" data-scroll="top">🏡 全体マップへ戻る</button>
+  </section>
+
+</main>
+
+
+<header id="facTop" aria-label="施設の案内バー">
+  <button type="button" id="facBack">🏡 全体マップへ戻る</button>
+  <button type="button" id="btnNext">次の施設へ →</button>
+  <span class="fac-info"><span id="facName"></span><span id="facPageNo"></span></span>
+</header>
+<nav id="facBottom" aria-label="ページの操作">
+  <button type="button" id="btnPrev" aria-label="前のページへ">‹ 前へ</button>
+  <button type="button" id="btnText">📖 文字で読む</button>
+  <button type="button" id="btnLinks">🔗 リンク・アプリ</button>
+</nav>
+
+<div id="sheetBackdrop" hidden>
+  <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div id="sheetHead">
+      <img data-img="ad6c83474951" alt="" aria-hidden="true">
+      <h2 id="sheetTitle"></h2>
+      <button type="button" id="sheetClose" aria-label="閉じる">✕</button>
+    </div>
+    <div id="sheetBody"></div>
+    <div id="sheetFoot">
+      <button type="button" class="btn ghost" id="sheetClose2">閉じる</button>
+      <button type="button" class="btn orange" id="sheetNext">次へ →</button>
+    </div>
+  </section>
+</div>
+
+<div id="zoomOverlay" hidden role="dialog" aria-modal="true" aria-label="画像を大きく表示">
+  <div id="zoomScroll"><img id="zoomImg" alt=""></div>
+  <p id="zoomHint">指で動かして見られるよ♪</p>
+  <button type="button" id="zoomClose" aria-label="拡大を閉じる">✕ 閉じる</button>
+</div>
+
+<div class="scene-transition" id="sceneTransition" aria-hidden="true">
+  <img class="tr-bg" id="trBg" alt="">
+  <div class="tr-door left"><span class="tr-window"></span><span class="tr-knob"></span></div>
+  <div class="tr-door right"><span class="tr-window"></span><span class="tr-knob"></span></div>
+  <div class="tr-vortex"></div>
+  <div class="tr-flash"></div>
+  <div class="tr-walker" aria-hidden="true"><img data-img="f8657c894ade" alt=""></div>
+  <div class="tr-sign" id="trSign"></div>
+  <p class="tr-caption" id="trCaption"></p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="confirm-backdrop" id="confirmBackdrop"></div>
+<section class="confirm-card" id="copyConfirm" role="alertdialog" aria-modal="true"
+  aria-labelledby="confirmTitle" aria-describedby="confirmNotice confirmText" aria-hidden="true">
+  <img class="confirm-guide" data-img="ad6c83474951" alt="" aria-hidden="true">
+  <h2 id="confirmTitle">🔗 コピーする？</h2>
+  <div class="confirm-owner" id="confirmOwner">
+    <span class="owner-label">コピーするリンクの名前</span>
+    <span class="owner-name" id="confirmOwnerName">ゆかさん垢</span>
+  </div>
+  <p class="confirm-notice" id="confirmNotice" hidden></p>
+  <p id="confirmText">メイン垢 ①（ゆかさん垢）のリンクをコピーするよ♪ 名前が合っているか確認してね</p>
+  <div class="confirm-actions">
+    <button type="button" class="btn ghost" id="confirmCancel">やめる</button>
+    <button type="button" class="btn pink" id="confirmCopy">コピーする</button>
+  </div>
+</section>
+<script src="hajimari-mura-assets-1.js"></script>
+<script src="hajimari-mura-assets-2.js"></script>
+<script src="hajimari-mura-assets-3.js"></script>
+<script src="hajimari-mura-assets-4.js"></script>
+<script src="hajimari-mura-assets-5.js"></script>
+<script src="hajimari-mura-assets-6.js"></script>
+<script>
+(function(){var r=document.documentElement;
+Object.keys(window.__IMG).forEach(function(k){r.style.setProperty("--img-"+k,'url("'+window.__IMG[k]+'")')});
+document.querySelectorAll("img[data-img]").forEach(function(im){im.src=window.__IMG[im.getAttribute("data-img")]});
+})();
+</script>
+<script>
+var PAGE_ACTIONS = {
+  "rules:0": [
+    { icon: "🍀", color: "#d94f82", title: "みんなへの確認アプリ", key: "confirmApp",
+      desc: "ルールを読んだら、こちらで確認してね♪", mode: "app",
+      url: "" }
+  ],
+  "library:0": [
+    { icon: "🌸", color: "#d94f82", title: "暗証番号送信フォーム", key: "pinForm",
+      desc: "暗証番号の設定はこちらから♪", mode: "app",
+      url: "" }
+  ],
+  "library:2": [
+    { icon: "📱", color: "#43a047", title: "新ふみログアプリ", key: "fumilogApp",
+      desc: "操作が分かったら、さっそく開いてみよう♪ 垢の登録・参加履歴の確認はこちら（参加履歴は翌日以降に反映されます）♪",
+      mode: "qr", qr: "",
+      qrLead: "📷 初めて開く人は、このQRコードを長押しして招待を受けてね🌸 もう開ける人は下のボタンからどうぞ♪", qrKey: "fumilogInvite",
+      url: "" }
+  ],
+  "warp:0": [
+    { icon: "🌸", color: "#d94f82", title: "メイン垢 ①", key: "mainAccount", ownerKey: "mainOwner", owner: "ゆかさん",
+      desc: "リンク変更できる垢はこちら♪", mode: "copy",
+      url: "" },
+    { icon: "🌸", color: "#7c4fc0", title: "サブ垢 ②", key: "subAccount", ownerKey: "subOwner", owner: "",
+      desc: "リンク変更できない垢はこちら♪", mode: "copy", url: "" },
+    { icon: "🌸", color: "#14856d", title: "ボーダー垢 ③", key: "borderAccount", ownerKey: "borderOwner", owner: "",
+      desc: "指定メンバー専用の垢はこちら♪", mode: "copy", url: "" },
+    { icon: "📱", color: "#43a047", title: "新ふみログアプリ", key: "fumilogApp",
+      desc: "垢の登録・参加履歴の確認はこちら♪（参加履歴は翌日以降に反映されます）♪",
+      mode: "qr", qr: "",
+      qrLead: "📷 初めて開く人は、このQRコードを長押しして招待を受けてね🌸 もう開ける人は下のボタンからどうぞ♪", qrKey: "fumilogInvite",
+      url: "" }
+  ],
+  "warp:1": [
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ①", key: "uri1", ownerKey: "uri1Owner", owner: "し..う(アイコン⑧)", ownerExact: true,
+      desc: "⚠️ 指定メンバー／条件を満たす人はOK", mode: "copy",
+      notice: "⚠️ 踏める人の条件を確認してね\n指定メンバー、または「毎日安定して踏める垢があり、状況に合わせてすぐにリンク変更できる人」は踏んでOKです。\nどちらにも当てはまらない人は、コピーしないでね。",
+      done: "🌀 うり垢 ①のリンクをコピーしたよ！指定メンバー、または毎日安定して踏める垢があり、状況に合わせてすぐにリンク変更できる人だけ踏んでね⚠️",
+      url: "" },
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ②", key: "uri2", ownerKey: "uri2Owner", ownerExact: true, owner: "", desc: "", mode: "copy", url: "" },
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ③", key: "uri3", ownerKey: "uri3Owner", ownerExact: true, owner: "", desc: "", mode: "copy", url: "" },
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ④", key: "uri4", ownerKey: "uri4Owner", ownerExact: true, owner: "", desc: "", mode: "copy", url: "" },
+    { icon: "🌀", color: "#7c4fc0", title: "うりアプリ",
+      desc: "臨時ワープで参加したら、踏んだ「時間」と「垢名」の報告はこちらから♪ 参加条件もここで確認してね♪",
+      mode: "qr", qr: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc0ODAnIGhlaWdodD0nNDgwJz48cmVjdCB3aWR0aD0nNDgwJyBoZWlnaHQ9JzQ4MCcgcng9JzM2JyBmaWxsPScjZmZmMGY2Jy8+PHJlY3QgeD0nMjQnIHk9JzI0JyB3aWR0aD0nNDMyJyBoZWlnaHQ9JzQzMicgcng9JzI4JyBmaWxsPSdub25lJyBzdHJva2U9JyNlODUwN2MnIHN0cm9rZS13aWR0aD0nNicgc3Ryb2tlLWRhc2hhcnJheT0nMTYgMTInLz48dGV4dCB4PScyNDAnIHk9JzIxNScgZm9udC1zaXplPSc0NCcgZm9udC13ZWlnaHQ9J2JvbGQnIGZpbGw9JyNhODNhNWMnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGZvbnQtZmFtaWx5PSdzYW5zLXNlcmlmJz7oqabjgZfniYg8L3RleHQ+PHRleHQgeD0nMjQwJyB5PScyNzUnIGZvbnQtc2l6ZT0nMzAnIGZpbGw9JyM3YTRhNWEnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGZvbnQtZmFtaWx5PSdzYW5zLXNlcmlmJz5RUuOCs+ODvOODieOBrzwvdGV4dD48dGV4dCB4PScyNDAnIHk9JzMyMCcgZm9udC1zaXplPSczMCcgZmlsbD0nIzdhNGE1YScgdGV4dC1hbmNob3I9J21pZGRsZScgZm9udC1mYW1pbHk9J3NhbnMtc2VyaWYnPumaoOOBl+OBpuOBhOOBvuOBmTwvdGV4dD48L3N2Zz4=" }
+  ],
+  "guild:0": [
+    { icon: "🎁", color: "#d98a00", title: "おかね台帳アプリ", key: "moneyApp",
+      desc: "ちょきん額の確認や受取申請はこちら♪「うけとるーむ」の申請も、ここからできるよ",
+      mode: "app",
+      url: "" },
+    { icon: "📊", color: "#14856d", title: "集計結果確認マイページアプリ", key: "summaryApp",
+      desc: "集計結果の確認はこちら♪", mode: "app",
+      url: "" }
+  ]
+};
+
+var IMG_HOTSPOTS = {
+  "warp:0": [
+    { left: 33.5, top: 17.6, width: 58, height: 13.4 },
+    { left: 33.5, top: 31.6, width: 58, height: 13.2 },
+    { left: 33.5, top: 45.2, width: 58, height: 13.2 }
+  ],
+  "warp:1": [
+    { left: 34, top: 24.4, width: 58, height: 8.8 },
+    { left: 34, top: 33.6, width: 58, height: 8.8 },
+    { left: 34, top: 42.8, width: 58, height: 8.8 },
+    { left: 34, top: 52, width: 58, height: 8.8 }
+  ]
+};
+
+var ITEMS = [
+{brand:"au PAY", name:"au PAY ギフトカード", unit:"50", color:"#f26522"},
+{brand:"VISA", name:"VISA eギフト", unit:"500", color:"#1a1f71"},
+{brand:"Amazon", name:"Amazonギフトカード", unit:"1", color:"#232f3e"},
+{brand:"Google Play", name:"Google Play ギフトコード",unit:"100", color:"#01875f"},
+{brand:"R POINT", name:"楽天ポイント", unit:"60", note:"50p分", color:"#bf0000"},
+{brand:"R Edy", name:"EdyギフトID", unit:"1", color:"#bf0000"},
+{brand:"nanaco", name:"nanacoギフト", unit:"1", color:"#009944"},
+{brand:"PayPay", name:"PayPayポイント", unit:"50", note:"45p分", color:"#d81f4e"},
+{brand:"Ponta", name:"Pontaポイント", unit:"50", note:"45p分", color:"#e60012"},
+{brand:"WAON POINT", name:"WAON POINT eギフト", unit:"1", color:"#7a4d9e"},
+{brand:"JAL Pay", name:"JAL Pay ポイント", unit:"100", color:"#c8102e"},
+{brand:"V-preca", name:"Vプリカギフト", unit:"300", color:"#005bac"},
+{brand:"d POINT", name:"dポイント", unit:"50", color:"#cc0033"},
+{brand:"ANA Pay", name:"ANA Pay ギフトコード", unit:"200", note:"190p分", color:"#13448f"},
+{brand:"メルカリ", name:"メルカリポイント", unit:"1", color:"#ff0211"},
+{brand:"V POINT", name:"Vポイント", unit:"1", color:"#f5a800"},
+{brand:"FamiPay", name:"FamiPayギフト", unit:"50", note:"45p分", color:"#00a0e9"},
+{brand:"Suica", name:"モバイルSuicaチャージ", unit:"100", color:"#333333"}
+];
+
+
+
+function reduceMotion(){return window.matchMedia("(prefers-reduced-motion: reduce)").matches}
+var toast=document.getElementById("toast"),toastTimer=null;
+window.__hajimariToast=function(t){showToast(t)};
+function showToast(text){
+  toast.textContent=text;toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toast.classList.remove("show")},Math.max(3400,Math.min(7500,text.length*95)));
+}
+function copyUrl(url,doneMsg){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=url;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");showToast(doneMsg)}
+    catch(e){showToast("コピーできなかったよ。長押しでコピーしてね")}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){showToast(doneMsg)},fallback);
+  }else fallback();
+}
+
+/* ---------- 画面の移動（一画面ずつ） ---------- */
+function handleScrollTarget(id,btn){ navigateScroll(id,btn) }
+function handleGoTarget(key){ navigateGo(key) }
+document.querySelectorAll("[data-scroll]").forEach(function(b){
+  b.addEventListener("click",function(){handleScrollTarget(b.getAttribute("data-scroll"),b)});
+});
+document.querySelectorAll("[data-go]").forEach(function(b){
+  b.addEventListener("click",function(){handleGoTarget(b.getAttribute("data-go"))});
+});
+document.querySelectorAll("[data-copy-url]").forEach(function(b){
+  b.addEventListener("click",function(){copyUrl(b.getAttribute("data-copy-url"),"🔗 URLをコピーしたよ♪")});
+});
+
+/* ---------- ちっびーの吹き出し ---------- */
+var MESSAGES=[
+  "ようこそ！わたしは案内役のちっびーだよ♪ 施設をタップすると、扉が開いて中へ入れるよ！",
+  "はじめての人は、①ルールの館 → ②図書館 → ③ワープゲートの順番がおすすめ！",
+  "施設の中では、画像が大きく見られるよ📖 文字でゆっくり読みたいときは、下の「文字で読む」を押してね♪",
+  "ワープゲートでは、今のメイン垢はゆかさん垢だよ🌸 絵をタップすると、名前を確認してからリンクがコピーできるよ🔗",
+  "電車が線路を行ったり来たりしてるよ🚃 地面をタップすると、歩く子がお散歩するよ👣"
+];
+var msgIndex=0,guideMsg=document.getElementById("guideMsg"),guideDots=document.getElementById("guideDots");
+MESSAGES.forEach(function(_,i){
+  var d=document.createElement("i");if(i===0)d.className="on";guideDots.appendChild(d);
+});
+function nextMessage(){
+  msgIndex=(msgIndex+1)%MESSAGES.length;
+  guideMsg.textContent=MESSAGES[msgIndex];
+  Array.prototype.forEach.call(guideDots.children,function(d,i){d.className=i===msgIndex?"on":""});
+}
+document.getElementById("nextMsg").addEventListener("click",nextMessage);
+var guideImg=document.getElementById("guideImg");
+guideImg.addEventListener("click",nextMessage);
+guideImg.addEventListener("keydown",function(e){
+  if(e.key==="Enter"||e.key===" "){e.preventDefault();nextMessage()}
+});
+
+/* ---------- 読んだ施設 ---------- */
+var visited={},progressPill=document.getElementById("progressPill"),celebrated=false;
+function markVisited(key){
+  if(visited[key])return;
+  visited[key]=true;
+  var check=document.querySelector('[data-check="'+key+'"]');
+  if(check)check.classList.add("on");
+  var n=Object.keys(visited).length;
+  progressPill.innerHTML=n===5?"🎉 全部読んだよ！<br>5 / 5":"🏡 読んだ施設<br>"+n+" / 5";
+  if(n===5&&!celebrated){
+    celebrated=true;
+    showToast("🎉 5つの施設、全部読んだよ！ちっびーと一緒に、村の案内はばっちりだね♪");
+  }
+}
+
+/* ---------- アプリ・リンクのボタン ---------- */
+/* コピーするリンクの名前（メイン垢・うり垢）。owner が空の間は「名前は準備中」と出す */
+function hasOwner(a){return Object.prototype.hasOwnProperty.call(a,"owner")}
+function ownerLabel(a){return a.owner?(a.ownerExact?a.owner:a.owner+"垢"):"名前は準備中"}
+function copyLabel(a){return a.title+(hasOwner(a)&&a.owner?"（"+ownerLabel(a)+"）":"")}
+function renderActions(container,list){
+  list.forEach(function(a){
+    var card=document.createElement("div");card.className="action-card";
+    var head=document.createElement("div");head.className="action-head";
+    var ico=document.createElement("span");ico.className="action-ico";
+    ico.style.background="linear-gradient(180deg,"+a.color+","+a.color+")";
+    ico.setAttribute("aria-hidden","true");ico.textContent=a.icon;
+    var texts=document.createElement("div");
+    var h=document.createElement("h3");h.textContent=a.title;texts.appendChild(h);
+    if(a.desc){var p=document.createElement("p");p.textContent=a.desc;texts.appendChild(p)}
+    if(hasOwner(a)){
+      var plate=document.createElement("span");
+      plate.className="owner-plate"+(a.owner?"":" is-empty");
+      plate.style.borderColor=a.owner?a.color:"";
+      var plateLabel=document.createElement("span");plateLabel.className="owner-label";
+      plateLabel.textContent="🌸 垢の名前";
+      var plateName=document.createElement("span");plateName.className="owner-name";
+      plateName.textContent=ownerLabel(a);
+      plate.appendChild(plateLabel);plate.appendChild(plateName);
+      texts.appendChild(plate);
+    }
+    head.appendChild(ico);head.appendChild(texts);card.appendChild(head);
+    var btns=document.createElement("div");btns.className="action-btns";
+    if(a.mode==="app"||(a.mode==="qr"&&a.url)){
+      if(a.url){
+        var open=document.createElement("a");
+        open.className="btn";open.style.background="linear-gradient(180deg,"+a.color+","+a.color+")";
+        open.style.boxShadow="0 5px 0 rgba(90,45,0,.4)";
+        open.href=a.url;open.target="_blank";open.rel="noopener";
+        open.textContent="↗ "+a.title+"を開く";btns.appendChild(open);
+      }else{
+        var off=document.createElement("button");off.type="button";off.className="btn";off.disabled=true;
+        off.textContent="↗ "+a.title+"を開く（一時停止中）";btns.appendChild(off);
+      }
+    }
+    if(a.mode==="copy"){
+      var copy=document.createElement("button");copy.type="button";copy.className="btn";
+      copy.style.background="linear-gradient(180deg,"+a.color+","+a.color+")";
+      copy.style.boxShadow="0 5px 0 rgba(90,45,0,.4)";
+      if(a.url){
+        copy.textContent="🔗 "+copyLabel(a)+"のリンクをコピー";
+        copy.setAttribute("aria-label",copyLabel(a)+"のリンクをコピーするか確認する");
+        copy.addEventListener("click",function(){openCopyConfirm(a,copy)});
+      }else{
+        copy.disabled=true;copy.textContent="🔗 "+copyLabel(a)+"のリンクをコピー（準備中）";
+      }
+      btns.appendChild(copy);
+    }
+    if(a.mode==="qr"&&a.qr){
+      var qrBox=document.createElement("div");qrBox.className="qr-box";
+      var qrImg=document.createElement("img");
+      qrImg.src=a.qr;qrImg.alt=a.title+"を開くQRコード";
+      qrImg.loading="lazy";qrImg.decoding="async";qrImg.draggable=false;
+      qrBox.appendChild(qrImg);
+      var qrLead=document.createElement("p");
+      qrLead.textContent=a.qrLead||("📷 このQRコードを読み取ると、"+a.title+"が開くよ♪");
+      qrBox.appendChild(qrLead);
+      var qrSteps=document.createElement("p");qrSteps.className="qr-steps";
+      qrSteps.textContent="スマホで見ている人は、QRコードを長押しして画像を保存してね。写真アプリで保存した画像を開くと、QRコードを読み取れるよ♪";
+      qrBox.appendChild(qrSteps);
+      card.appendChild(qrBox);
+      if(a.url)card.appendChild(btns);
+    }else{
+      card.appendChild(btns);
+    }
+    container.appendChild(card);
+  });
+}
+document.querySelectorAll("[data-actions]").forEach(function(c){
+  renderActions(c,PAGE_ACTIONS[c.getAttribute("data-actions")]||[]);
+});
+
+/* ---------- 画像の中の垢パネル＝確認してからコピー ---------- */
+var confirmBackdrop=document.getElementById("confirmBackdrop");
+var copyConfirm=document.getElementById("copyConfirm");
+var confirmText=document.getElementById("confirmText");
+var confirmTitle=document.getElementById("confirmTitle");
+var confirmOwner=document.getElementById("confirmOwner");
+var confirmOwnerName=document.getElementById("confirmOwnerName");
+var confirmNotice=document.getElementById("confirmNotice");
+var confirmCopyBtn=document.getElementById("confirmCopy");
+var pendingCopy=null,confirmReturnFocus=null;
+function openCopyConfirm(action,returnFocus){
+  pendingCopy=action;confirmReturnFocus=returnFocus||null;
+  confirmTitle.textContent="🔗 "+action.title+"をコピーする？";
+  if(hasOwner(action)){
+    confirmOwner.hidden=false;
+    confirmOwner.className="confirm-owner"+(action.owner?"":" is-empty");
+    confirmOwner.style.borderColor=action.owner?action.color:"";
+    confirmOwnerName.textContent=ownerLabel(action);
+  }else{
+    confirmOwner.hidden=true;
+  }
+  confirmNotice.hidden=!action.notice;
+  confirmNotice.textContent=action.notice||"";
+  confirmText.textContent=copyLabel(action)+"のリンクをコピーするよ♪ "+
+    (hasOwner(action)?"名前が合っているか確認してね。":"")+"まちがえたら「やめる」を押してね";
+  confirmCopyBtn.textContent=hasOwner(action)&&action.owner?ownerLabel(action)+"をコピーする":"コピーする";
+  confirmBackdrop.classList.add("open");copyConfirm.classList.add("open");
+  copyConfirm.setAttribute("aria-hidden","false");
+  document.getElementById("confirmCancel").focus({preventScroll:true});
+}
+function closeCopyConfirm(){
+  pendingCopy=null;
+  confirmBackdrop.classList.remove("open");copyConfirm.classList.remove("open");
+  copyConfirm.setAttribute("aria-hidden","true");
+  if(confirmReturnFocus&&confirmReturnFocus.focus)confirmReturnFocus.focus({preventScroll:true});
+  confirmReturnFocus=null;
+}
+document.getElementById("confirmCancel").addEventListener("click",function(){
+  closeCopyConfirm();showToast("コピーはやめたよ♪");
+});
+confirmBackdrop.addEventListener("click",function(){
+  closeCopyConfirm();showToast("コピーはやめたよ♪");
+});
+document.getElementById("confirmCopy").addEventListener("click",function(){
+  var a=pendingCopy;closeCopyConfirm();
+  if(a&&a.url)copyUrl(a.url,a.done||"🌀 "+copyLabel(a)+"のリンクをコピーしたよ！ TikTok Liteを開いてね♪");
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape"&&copyConfirm.classList.contains("open"))closeCopyConfirm();
+});
+Object.keys(IMG_HOTSPOTS).forEach(function(pageKey){
+  var art=document.querySelector('.page-art[data-page="'+pageKey+'"]');
+  if(!art)return;
+  var copies=(PAGE_ACTIONS[pageKey]||[]).filter(function(a){return a.mode==="copy"});
+  IMG_HOTSPOTS[pageKey].forEach(function(r,i){
+    var a=copies[i];if(!a)return;
+    var b=document.createElement("button");b.type="button";b.className="img-hotspot";
+    b.style.left=r.left+"%";b.style.top=r.top+"%";
+    b.style.width=r.width+"%";b.style.height=r.height+"%";
+    b.setAttribute("aria-label",a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中");
+    var pill=document.createElement("span");
+    pill.className="copy-pill"+(a.url?"":" off");
+    pill.textContent=a.url?"🔗 コピー":"準備中";
+    pill.setAttribute("aria-hidden","true");b.appendChild(pill);
+    b.addEventListener("click",function(e){
+      e.stopPropagation();
+      if(a.url)openCopyConfirm(a,b);
+      else showToast(hasOwner(a)&&!a.owner
+        ?"🌀 "+a.title+"は、名前もリンクも準備中だよ。決まったら、名前を確認してからコピーできるようになるよ♪"
+        :"🌀 "+copyLabel(a)+"のリンクは準備中だよ。決まったら、ここをタップでコピーできるようになるよ♪");
+    });
+    art.appendChild(b);
+  });
+});
+
+/* ---------- 画像タップでさらに大きく ---------- */
+document.querySelectorAll(".page-art").forEach(function(art){
+  var img=art.querySelector("img");
+  function setRatio(){ if(img.naturalWidth) art.style.setProperty("--ar", img.naturalWidth/img.naturalHeight) }
+  if(img.complete) setRatio(); else img.addEventListener("load",setRatio);
+  img.addEventListener("click",function(e){
+    var rect=art.getBoundingClientRect();
+    openZoom(img,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
+  });
+});
+
+/* ---------- 交換アイテム図鑑 ---------- */
+var grid=document.getElementById("itemGrid"),search=document.getElementById("itemSearch");
+function renderItems(keyword){
+  if(!grid)return;
+  var kw=(keyword||"").trim().toLowerCase();
+  grid.innerHTML="";var hit=0;
+  ITEMS.forEach(function(item){
+    if(kw&&(item.brand+" "+item.name).toLowerCase().indexOf(kw)===-1)return;
+    hit++;
+    var card=document.createElement("div");card.className="item-card";
+    var brand=document.createElement("div");brand.className="brand";
+    brand.textContent=item.brand;brand.style.color=item.color;
+    var name=document.createElement("div");name.className="name";name.textContent=item.name;
+    var unitLabel=document.createElement("div");
+    unitLabel.style.cssText="font-size:12.5px;font-weight:800;color:var(--ink2);margin-top:8px";
+    unitLabel.textContent="交換単位";
+    var unit=document.createElement("span");unit.className="unit";unit.textContent=item.unit;
+    if(item.note){var small=document.createElement("small");small.textContent="（"+item.note+"）";unit.appendChild(small)}
+    card.appendChild(brand);card.appendChild(name);card.appendChild(unitLabel);card.appendChild(unit);
+    grid.appendChild(card);
+  });
+  if(hit===0){
+    var empty=document.createElement("div");empty.className="item-empty";
+    empty.textContent="見つからなかったよ。別の名前で探してみてね♪";
+    grid.appendChild(empty);
+  }
+}
+renderItems("");
+if(search)search.addEventListener("input",function(){renderItems(search.value)});
+
+/* ---------- 歩く子のお散歩 ---------- */
+var scene=document.getElementById("scene"),walker=document.getElementById("walker");
+var walkerPos={x:50,y:90},walkerDir=1,walkToken=0;
+function walkerScale(y){return Math.max(0.55,Math.min(1.08,0.58+(y-18)/75*0.5))}
+function setWalker(x,y,dir){
+  walkerPos={x:x,y:y};if(dir)walkerDir=dir;
+  var s=walkerScale(y);
+  walker.style.left=x+"%";walker.style.top=y+"%";
+  walker.style.transform="translate(-50%,-100%) scale("+(walkerDir*s)+","+s+")";
+  walker.style.zIndex=y>62?7:6;
+}
+function walkAlong(points,onDone,maxMs){
+  var token=++walkToken;
+  var pts=[[walkerPos.x,walkerPos.y]].concat(points);
+  if(reduceMotion()){var last=pts[pts.length-1];setWalker(last[0],last[1],1);if(onDone)onDone();return}
+  walker.classList.add("walking");
+  var segs=[],total=0,i,d;
+  for(i=1;i<pts.length;i++){
+    var dx=(pts[i][0]-pts[i-1][0])*0.878,dy=pts[i][1]-pts[i-1][1];
+    d=Math.sqrt(dx*dx+dy*dy);
+    segs.push({from:pts[i-1],to:pts[i],len:d,start:total});total+=d;
+  }
+  var duration=Math.max(380,Math.min(maxMs||3200,total/30*1000)),t0=null;
+  function frame(t){
+    if(token!==walkToken)return;
+    if(!t0)t0=t;
+    var p=Math.min(1,(t-t0)/duration);
+    var eased=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    var travelled=eased*total,seg=segs[segs.length-1];
+    for(var j=0;j<segs.length;j++){
+      if(travelled<=segs[j].start+segs[j].len){seg=segs[j];break}
+    }
+    var local=seg.len?(travelled-seg.start)/seg.len:1;
+    var x=seg.from[0]+(seg.to[0]-seg.from[0])*local;
+    var y=seg.from[1]+(seg.to[1]-seg.from[1])*local;
+    var dir=seg.to[0]<seg.from[0]-0.6?-1:(seg.to[0]>seg.from[0]+0.6?1:walkerDir);
+    setWalker(x,y,dir);
+    if(p<1)requestAnimationFrame(frame);
+    else{walker.classList.remove("walking");if(onDone)onDone()}
+  }
+  requestAnimationFrame(frame);
+}
+scene.addEventListener("click",function(e){
+  if(e.target.closest("button"))return;
+  var rect=scene.getBoundingClientRect();
+  var x=Math.max(7,Math.min(93,(e.clientX-rect.left)/rect.width*100));
+  var y=Math.max(20,Math.min(93,(e.clientY-rect.top)/rect.height*100));
+  if(y>79&&y<88&&(x<42||x>58)){walkAlong([[50,88]]);return}
+  if((walkerPos.y>82)!==(y>82)){
+    walkAlong(walkerPos.y>82?[[50,88],[50,74],[x,y]]:[[50,74],[50,88],[x,y]]);
+  }else walkAlong([[x,y]]);
+});
+[[6,9,13,0],[22,7,15,-5],[40,10,12,-8],[58,6,14,-3],[74,9,13,-10],[90,7,15,-6]].forEach(function(s){
+  var p=document.createElement("span");p.className="petal";
+  p.style.left=s[0]+"%";p.style.width=s[1]+"px";p.style.height=s[1]+"px";
+  p.style.animationDuration=s[2]+"s";p.style.animationDelay=s[3]+"s";
+  scene.appendChild(p);
+});
+setWalker(50,90,1);
+var enteredVillage=false;
+function strollOnMap(){
+  setTimeout(function(){if(!current.fac)walkAlong([[37,77]])},650);
+}
+
+/* ---------- 一画面ナビゲーション（マップ⇄施設・扉／渦の演出・文字シート） ---------- */
+var FAC_ORDER=["rules","library","warp","guild","station"];
+var FAC_META={
+  rules:{name:"📖 ルールの館",short:"ルールの館",type:"door",sign:"📖 ルールの館",enter:[58,29],
+    caption:"扉が開くよ…ルールの館へ入ろう♪"},
+  library:{name:"📕 新ふみログ図書館",short:"図書館",type:"door",sign:"📕 新ふみログ図書館",enter:[84,38],
+    caption:"扉が開くよ…図書館へ入ろう♪"},
+  warp:{name:"🌀 ワープゲート",short:"ワープゲート",type:"warp",sign:"🌀 ワープゲート",enter:[23,30],
+    caption:"渦に吸い込まれるよ…ワープ！🌀"},
+  guild:{name:"🎁 ギルド受付",short:"ギルド受付",type:"door",sign:"🎁 ギルド受付",enter:[84,68],
+    caption:"扉が開くよ…ギルド受付へ入ろう♪"},
+  station:{name:"🚃 おたすけ駅",short:"おたすけ駅",type:"train",sign:"🚃 おたすけ駅",enter:[24,60],
+    caption:"電車の扉が開くよ…おたすけ駅へ入ろう♪"}
+};
+var GO_PAGES={rules:["rules",0],library1:["library",0],library2:["library",1],library3:["library",2],
+  warp1:["warp",0],warp2:["warp",1],guild1:["guild",0],guild2:["guild",1],
+  station1:["station",0],station2:["station",1]};
+var PAGES={};
+FAC_ORDER.forEach(function(fac){
+  PAGES[fac]=[];
+  document.querySelectorAll("#fac-"+fac+" .page-block").forEach(function(block){
+    var titleEl=block.querySelector(".page-title");
+    var title=titleEl?titleEl.textContent.replace(/^\s*\d+\s*\/\s*\d+\s*/,"").trim():"";
+    var art=block.querySelector(".page-art");
+    var img=art?art.querySelector("img"):null;
+    var actions=block.querySelector(".page-actions");
+    if(actions)actions.classList.add("stash");
+    var textWrap=document.createElement("div");textWrap.className="stash";
+    Array.prototype.slice.call(block.childNodes).forEach(function(node){
+      if(node===titleEl||node===actions)return;
+      if(node.nodeType===1&&(node.classList.contains("page-art-wrap")||node.classList.contains("art-caption")))return;
+      textWrap.appendChild(node);
+    });
+    block.appendChild(textWrap);
+    PAGES[fac].push({block:block,title:title,img:img,textWrap:textWrap,actions:actions});
+  });
+});
+var current={fac:null,page:0};
+var screenMap=document.getElementById("screenMap");
+var screenEntrance=document.getElementById("screenEntrance");
+var facName=document.getElementById("facName"),facPageNo=document.getElementById("facPageNo");
+var btnPrev=document.getElementById("btnPrev"),btnText=document.getElementById("btnText"),
+    btnLinks=document.getElementById("btnLinks"),btnNext=document.getElementById("btnNext");
+
+function nextTarget(){
+  if(!current.fac)return null;
+  if(current.page+1<PAGES[current.fac].length)return{fac:current.fac,page:current.page+1};
+  var i=FAC_ORDER.indexOf(current.fac);
+  if(i+1<FAC_ORDER.length)return{fac:FAC_ORDER[i+1],page:0};
+  return{map:true};
+}
+function prevTarget(){
+  if(!current.fac)return null;
+  if(current.page>0)return{fac:current.fac,page:current.page-1};
+  var i=FAC_ORDER.indexOf(current.fac);
+  if(i>0){var f=FAC_ORDER[i-1];return{fac:f,page:PAGES[f].length-1}}
+  return{map:true};
+}
+function nextLabel(){
+  var t=nextTarget();if(!t)return"次へ →";
+  if(t.map)return"🏡 おしまい →";
+  if(t.fac!==current.fac)return"次の施設へ →";
+  return"次へ →";
+}
+function showMap(){
+  current={fac:null,page:0};
+  document.body.classList.remove("fac-mode");
+  screenEntrance.classList.remove("on");
+  screenMap.classList.add("on");
+  FAC_ORDER.forEach(function(f){
+    document.getElementById("fac-"+f).classList.remove("on");
+    PAGES[f].forEach(function(pg){pg.block.classList.remove("on")});
+  });
+}
+function showPage(fac,page){
+  current={fac:fac,page:page};
+  screenEntrance.classList.remove("on");
+  screenMap.classList.remove("on");
+  document.body.classList.add("fac-mode");
+  FAC_ORDER.forEach(function(f){
+    document.getElementById("fac-"+f).classList.toggle("on",f===fac);
+    PAGES[f].forEach(function(pg,i){pg.block.classList.toggle("on",f===fac&&i===page)});
+  });
+  facName.textContent=FAC_META[fac].short;
+  facPageNo.textContent=(page+1)+" / "+PAGES[fac].length;
+  btnLinks.hidden=!PAGES[fac][page].actions;
+  btnNext.textContent=nextLabel();
+  markVisited(fac);
+}
+
+/* 入場演出（扉・電車の扉・渦・看板くぐり）。タップでスキップ */
+var trEl=document.getElementById("sceneTransition"),trBg=document.getElementById("trBg"),
+    trSign=document.getElementById("trSign"),trCaption=document.getElementById("trCaption");
+var trFinish=null;
+function runTransition(type,sign,caption,bgSrc,swap){
+  if(reduceMotion()){swap();return}
+  trEl.className="scene-transition on type-"+type;
+  trBg.src=bgSrc||window.__IMG["a7bac14f1585"];
+  trSign.textContent=sign;trCaption.textContent=caption;
+  var done=false;
+  function finish(){
+    if(done)return;done=true;trFinish=null;
+    swap();
+    trEl.classList.add("fade-out");
+    setTimeout(function(){trEl.className="scene-transition"},320);
+  }
+  trFinish=finish;
+  requestAnimationFrame(function(){requestAnimationFrame(function(){trEl.classList.add("run")})});
+  setTimeout(finish,1080);
+}
+trEl.addEventListener("click",function(){if(trFinish)trFinish()});
+
+var pendingEnter=null;
+function goToPage(fac,page,fromMap){
+  var meta=FAC_META[fac];
+  var img=PAGES[fac][page].img;
+  var bg=img?img.getAttribute("src"):window.__IMG["a7bac14f1585"];
+  if(current.fac===fac){showPage(fac,page);return}
+  runTransition(meta.type,meta.sign,meta.caption,bg,function(){showPage(fac,page)});
+}
+function enterFromMap(fac){
+  if(pendingEnter===fac){ /* もう一度タップですぐ入る */
+    pendingEnter=null;walkToken++;walker.classList.remove("walking");
+    goToPage(fac,0,true);return;
+  }
+  pendingEnter=fac;
+  var pt=FAC_META[fac].enter;
+  var route=(walkerPos.y>82)!==(pt[1]>82)
+    ? (walkerPos.y>82?[[50,88],[50,74],pt]:[[50,74],[50,88],pt]) : [pt];
+  walkAlong(route,function(){
+    if(pendingEnter!==fac)return;
+    pendingEnter=null;
+    goToPage(fac,0,true);
+  },950);
+}
+function goToMap(){
+  runTransition("gate","🏡 はじまりの村","全体マップへ戻るよ♪",window.__IMG["a7bac14f1585"],showMap);
+}
+/* 最初のページ：どこをタップしても施設へは飛ばず、看板の下をくぐって全体マップへ。
+   演出中にもう一度タップするとすぐ進める */
+var entranceTimer=null;
+function finishEntrance(){
+  if(enteredVillage)return;
+  enteredVillage=true;
+  if(entranceTimer){clearTimeout(entranceTimer);entranceTimer=null}
+  showMap();
+  screenEntrance.classList.remove("entering");
+  strollOnMap();
+}
+document.getElementById("entranceBtn").addEventListener("click",function(){
+  if(enteredVillage)return;
+  if(screenEntrance.classList.contains("entering")||reduceMotion()){finishEntrance();return}
+  screenEntrance.classList.add("entering");
+  entranceTimer=setTimeout(finishEntrance,1180);
+});
+function navigateScroll(id,btn){
+  closeSheet(true);closeZoom();
+  if(id==="top"){if(current.fac)goToMap();return}
+  var fac=id.replace("fac-","");
+  if(FAC_META[fac]){
+    if(current.fac===fac){showPage(fac,0);return}
+    if(current.fac){goToPage(fac,0,false);return}
+    enterFromMap(fac);
+  }
+}
+function navigateGo(key){
+  closeSheet(true);closeZoom();
+  if(key==="map"||key==="top"){if(current.fac)goToMap();return}
+  var t=GO_PAGES[key];if(!t)return;
+  if(current.fac===t[0]){showPage(t[0],t[1]);return}
+  if(current.fac){goToPage(t[0],t[1],false);return}
+  enterFromMap(t[0]);
+  if(t[1]!==0){var iv=setInterval(function(){
+    if(current.fac===t[0]){clearInterval(iv);showPage(t[0],t[1])}
+  },120);setTimeout(function(){clearInterval(iv)},6000)}
+}
+document.getElementById("facBack").addEventListener("click",function(){closeSheet(true);goToMap()});
+btnNext.addEventListener("click",function(){
+  var t=nextTarget();if(!t)return;
+  if(t.map){goToMap();return}
+  goToPage(t.fac,t.page,false);
+});
+btnPrev.addEventListener("click",function(){
+  var t=prevTarget();if(!t)return;
+  if(t.map){goToMap();return}
+  goToPage(t.fac,t.page,false);
+});
+
+/* 文字・リンクの重ねシート */
+var sheetBackdrop=document.getElementById("sheetBackdrop"),sheetTitle=document.getElementById("sheetTitle"),
+    sheetBody=document.getElementById("sheetBody"),sheetNext=document.getElementById("sheetNext");
+var sheetNode=null,sheetReturnFocus=null;
+function openSheet(kind,returnFocus){
+  if(!current.fac)return;
+  var pg=PAGES[current.fac][current.page];
+  var node=kind==="links"?pg.actions:pg.textWrap;
+  if(!node)return;
+  closeSheet(true);
+  sheetNode=node;sheetReturnFocus=returnFocus||null;
+  sheetTitle.textContent=kind==="links"
+    ? "🔗 リンク・アプリ"
+    : "📖 文字でゆっくり読む｜"+pg.title;
+  node.classList.remove("stash");
+  sheetBody.appendChild(node);
+  sheetBody.scrollTop=0;
+  sheetNext.textContent=nextLabel();
+  sheetBackdrop.hidden=false;
+  document.getElementById("sheetClose").focus({preventScroll:true});
+}
+function closeSheet(instant){
+  if(sheetNode){
+    sheetNode.classList.add("stash");
+    if(current.fac)PAGES[current.fac][current.page].block.appendChild(sheetNode);
+    sheetNode=null;
+  }
+  sheetBackdrop.hidden=true;
+  if(!instant&&sheetReturnFocus&&sheetReturnFocus.focus)sheetReturnFocus.focus({preventScroll:true});
+  sheetReturnFocus=null;
+}
+btnText.addEventListener("click",function(){openSheet("text",btnText)});
+btnLinks.addEventListener("click",function(){openSheet("links",btnLinks)});
+document.getElementById("sheetClose").addEventListener("click",function(){closeSheet()});
+document.getElementById("sheetClose2").addEventListener("click",function(){closeSheet()});
+sheetBackdrop.addEventListener("click",function(e){if(e.target===sheetBackdrop)closeSheet()});
+sheetNext.addEventListener("click",function(){
+  closeSheet(true);
+  var t=nextTarget();if(!t)return;
+  if(t.map){goToMap();return}
+  goToPage(t.fac,t.page,false);
+});
+
+/* 画像の拡大 */
+var zoomOverlay=document.getElementById("zoomOverlay"),zoomScroll=document.getElementById("zoomScroll"),
+    zoomImg=document.getElementById("zoomImg");
+function openZoom(img,px,py){
+  zoomImg.src=img.getAttribute("src");zoomImg.alt=img.alt;
+  zoomOverlay.hidden=false;
+  function place(){
+    zoomScroll.scrollLeft=Math.max(0,px*zoomScroll.scrollWidth-zoomScroll.clientWidth/2);
+    zoomScroll.scrollTop=Math.max(0,py*zoomScroll.scrollHeight-zoomScroll.clientHeight/2);
+  }
+  if(zoomImg.complete)requestAnimationFrame(place);
+  else zoomImg.addEventListener("load",place,{once:true});
+  document.getElementById("zoomClose").focus({preventScroll:true});
+}
+function closeZoom(){zoomOverlay.hidden=true}
+document.getElementById("zoomClose").addEventListener("click",closeZoom);
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  if(!zoomOverlay.hidden)closeZoom();
+  else if(!sheetBackdrop.hidden)closeSheet();
+});
+
+/* 読んだ施設の✓をマップにも */
+document.querySelectorAll(".map-hotspot").forEach(function(h){
+  var fac=(h.getAttribute("data-scroll")||"").replace("fac-","");
+  if(!FAC_META[fac])return;
+  var c=document.createElement("span");
+  c.className="fac-check";c.setAttribute("data-check",fac);c.setAttribute("aria-hidden","true");
+  c.textContent="✓";h.appendChild(c);
+});
+/* 最初は入り口の画像を表示する（全体マップはタップしてから） */
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyCyoFlwJxJeZaphLEyMV-VBImqE6nlsJfg",
+  authDomain: "member-room.firebaseapp.com",
+  projectId: "member-room",
+  storageBucket: "member-room.firebasestorage.app",
+  messagingSenderId: "220941237317",
+  appId: "1:220941237317:web:f7076f563d357d3599372c"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const LINK_FIELDS=[
+ ["confirmApp","みんなへの確認アプリ"],["pinForm","暗証番号送信フォーム"],
+ ["fumilogApp","新ふみログアプリ（ボタン）"],["fumilogInvite","新ふみログ招待（QR）"],
+ ["mainAccount","メイン垢① 参加リンク"],["mainOwner","メイン垢① 名前（例：ゆかさん）"],
+ ["subAccount","サブ垢② 参加リンク"],["subOwner","サブ垢② 名前"],
+ ["borderAccount","ボーダー垢③ 参加リンク"],["borderOwner","ボーダー垢③ 名前"],
+ ["uri1","うり垢① 参加リンク"],["uri1Owner","うり垢① 名前"],
+ ["uri2","うり垢② 参加リンク"],["uri2Owner","うり垢② 名前"],
+ ["uri3","うり垢③ 参加リンク"],["uri3Owner","うり垢③ 名前"],
+ ["uri4","うり垢④ 参加リンク"],["uri4Owner","うり垢④ 名前"],
+ ["uriApp","うりアプリ（QR）"],["moneyApp","おかね台帳アプリ"],
+ ["summaryApp","集計結果確認マイページアプリ"]
+];
+let isAdmin=false, currentCfg={};
+function normalizeName(v){return String(v??"").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase()}
+function stripWrappers(v){
+  let t=String(v??"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim();
+  let changed=true;
+  while(changed&&t.length>=2){changed=false;
+    for(const [o,c] of [['"', '"'],["'","'"],["「","」"],["『","』"],["【","】"],["[","]"],["(",")"],["（","）"],["<",">"]]){
+      if(t.startsWith(o)&&t.endsWith(c)){t=t.slice(o.length,-c.length).trim();changed=true}
+    }}
+  return t;
+}
+function normalizePin(v){
+  let pin=stripWrappers(v).replace(/\s+/g,"");
+  pin=pin.replace(/^[,;:|/\\、]+/,"").replace(/[,;:|/\\、]+$/,"");
+  pin=stripWrappers(pin).replace(/\s+/g,"");
+  if(/^\d{1,3}(,\d{3})+$/.test(pin))pin=pin.replace(/,/g,"");
+  return pin;
+}
+function bytesToHex(b){return [...b].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function bytesToBase64Url(b){let s="";for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+async function sha256Hex(v){return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))))}
+async function gateNameHash(n){return sha256Hex("member-book-gate-v1:name:"+n)}
+function gateEmail(h,v){return "mb-"+h.slice(0,40)+"-v"+v+"@member-book.local"}
+async function deriveGatePassword(name,pin,version){
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
+  const salt=new TextEncoder().encode("member-book-gate-v1:password:"+version+":"+name);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:600000},key,256);
+  return bytesToBase64Url(new Uint8Array(bits))+"!Aa1";
+}
+function wait(ms){return new Promise(r=>setTimeout(r,ms))}
+function lock(msg){
+  document.body.classList.add("locked");
+  $("gateOverlay").hidden=false;
+  $("logoutBtn").hidden=true;$("adminPanelBtn").hidden=true;
+  if(msg)$("gateMsg").textContent=msg;
+}
+async function unlock(user,role){
+  isAdmin=(role==="admin");
+  let cfg={},loadFailed=false;
+  try{
+    const snap=await getDoc(doc(db,"hajimariMura","links"));
+    if(snap.exists())cfg=snap.data();
+  }catch(e){loadFailed=true}
+  currentCfg=cfg;
+  if(window.__applyHajimariLinks)window.__applyHajimariLinks(cfg);
+  document.body.classList.remove("locked");
+  $("gateOverlay").hidden=true;
+  $("logoutBtn").hidden=false;
+  $("adminPanelBtn").hidden=!isAdmin;
+  window.dispatchEvent(new Event("resize"));
+  if(loadFailed&&window.__hajimariToast)window.__hajimariToast("リンク設定を読み込めませんでした。少し待って開き直してね🌿");
+}
+async function checkUser(user){
+  if(!user){lock();$("gateStatus").textContent="メンバー名と暗証番号を入れてください。";return false}
+  if(user.isAnonymous){try{await signOut(auth)}catch(e){} lock();return false}
+  try{
+    const roleSnap=await getDoc(doc(db,"roles",user.uid));
+    const role=roleSnap.exists()?roleSnap.data().role:null;
+    if(role==="admin"||role==="captain"){await unlock(user,role);return true}
+    const accessSnap=await getDoc(doc(db,"memberBookAccess",user.uid));
+    if(accessSnap.exists()&&accessSnap.data().enabled===true){await unlock(user,null);return true}
+  }catch(e){}
+  lock("このログインでは村に入れません。メンバー名と暗証番号を確かめてね。");
+  return false;
+}
+onAuthStateChanged(auth,user=>{checkUser(user)});
+$("gateForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const name=normalizeName($("gateName").value);
+  const pin=normalizePin($("gatePin").value);
+  $("gateMsg").textContent="";
+  if(!name||!pin){$("gateMsg").textContent="メンバー名と暗証番号を入れてね。";return}
+  const btn=$("gateBtn");btn.disabled=true;btn.textContent="確認しています…";
+  try{
+    const nameHash=await gateNameHash(name);
+    const gateSnap=await getDoc(doc(db,"memberBookGate",nameHash));
+    if(!gateSnap.exists()||gateSnap.data().enabled!==true)throw new Error("invalid");
+    const version=Number(gateSnap.data().version)||1;
+    const password=await deriveGatePassword(name,pin,version);
+    await signInWithEmailAndPassword(auth,gateEmail(nameHash,version),password);
+    const ok=await checkUser(auth.currentUser);
+    if(!ok){await signOut(auth);throw new Error("invalid")}
+    $("gatePin").value="";
+  }catch(err){
+    await wait(900);
+    lock("メンバー名か暗証番号が違うみたいです。もう一度確かめてね。");
+  }finally{btn.disabled=false;btn.textContent="💗 村へ入る"}
+});
+$("gateAdminToggle").addEventListener("click",()=>{
+  const f=$("adminLoginForm");f.hidden=!f.hidden;
+});
+$("adminLoginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  $("gateMsg").textContent="";
+  const btn=$("adminLoginBtn");btn.disabled=true;btn.textContent="ログインしています…";
+  try{
+    await signInWithEmailAndPassword(auth,$("adminEmail").value.trim(),$("adminPassword").value);
+    $("adminPassword").value="";
+    const ok=await checkUser(auth.currentUser);
+    if(!ok)await signOut(auth);
+  }catch(err){
+    await wait(700);
+    lock("ログインできませんでした。もう一度確かめてね。");
+  }finally{btn.disabled=false;btn.textContent="ログイン"}
+});
+$("logoutBtn").addEventListener("click",async()=>{
+  try{await signOut(auth)}catch(e){}
+  if(window.__applyHajimariLinks)window.__applyHajimariLinks({});
+  lock();$("gateStatus").textContent="メンバー名と暗証番号を入れてください。";
+});
+/* 管理者だけのリンク設定 */
+function buildAdminFields(){
+  const box=$("adminFields");box.innerHTML="";
+  for(const [key,label] of LINK_FIELDS){
+    const div=document.createElement("div");div.className="gate-field";
+    const lab=document.createElement("label");lab.textContent=label;lab.htmlFor="lf-"+key;
+    const input=document.createElement("input");input.id="lf-"+key;input.type="text";
+    input.autocomplete="off";input.value=currentCfg[key]||"";
+    div.appendChild(lab);div.appendChild(input);box.appendChild(div);
+  }
+}
+$("adminPanelBtn").addEventListener("click",()=>{
+  if(!isAdmin)return;
+  buildAdminFields();$("adminMsg").textContent="";$("adminOverlay").hidden=false;
+});
+$("adminCloseBtn").addEventListener("click",()=>{$("adminOverlay").hidden=true});
+$("adminImportBtn").addEventListener("click",()=>{
+  try{
+    const data=JSON.parse($("adminImport").value);
+    for(const [key] of LINK_FIELDS){
+      if(typeof data[key]==="string")$("lf-"+key).value=data[key];
+    }
+    $("adminImport").value="";
+    $("adminMsg").style.color="#35854a";
+    $("adminMsg").textContent="読み込みました。内容を確かめて「保存する」を押してね。";
+  }catch(e){
+    $("adminMsg").style.color="#d93b3b";
+    $("adminMsg").textContent="読み込めませんでした。貼り付けた内容を確かめてね。";
+  }
+});
+$("adminSaveBtn").addEventListener("click",async()=>{
+  if(!isAdmin)return;
+  const data={version:1,updatedAt:serverTimestamp()};
+  for(const [key] of LINK_FIELDS)data[key]=$("lf-"+key).value.trim();
+  const btn=$("adminSaveBtn");btn.disabled=true;btn.textContent="保存しています…";
+  try{
+    await setDoc(doc(db,"hajimariMura","links"),data);
+    currentCfg=data;
+    if(window.__applyHajimariLinks)window.__applyHajimariLinks(data);
+    $("adminMsg").style.color="#35854a";
+    $("adminMsg").textContent="保存しました。村のボタンに反映されています🌸";
+  }catch(e){
+    $("adminMsg").style.color="#d93b3b";
+    $("adminMsg").textContent="保存できませんでした。保存ルールの公開がまだかもしれません。";
+  }finally{btn.disabled=false;btn.textContent="保存する"}
+});
+</script>
+</body>
+</html>
