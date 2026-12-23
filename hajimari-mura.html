@@ -960,46 +960,6 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   #sheetFoot .btn{min-height:52px;font-size:16px}
 
   
-/* ---------- 入口カギを通ったあとにリンクを受け取る ---------- */
-function makeQrDataUrl(text){
-  try{
-    var qr=qrcode(0,"M");qr.addData(text);qr.make();
-    return qr.createDataURL(8,16);
-  }catch(e){return ""}
-}
-window.__applyHajimariLinks=function(cfg){
-  cfg=cfg||{};
-  Object.keys(PAGE_ACTIONS).forEach(function(pageKey){
-    (PAGE_ACTIONS[pageKey]||[]).forEach(function(a){
-      if(a.key)a.url=cfg[a.key]||"";
-      if(a.qrKey)a.qr=cfg[a.qrKey]?makeQrDataUrl(cfg[a.qrKey]):"";
-      if(a.ownerKey&&typeof cfg[a.ownerKey]==="string"&&cfg[a.ownerKey])a.owner=cfg[a.ownerKey];
-    });
-  });
-  document.querySelectorAll("[data-actions]").forEach(function(c){
-    c.innerHTML="";renderActions(c,PAGE_ACTIONS[c.getAttribute("data-actions")]||[]);
-  });
-  document.querySelectorAll(".img-hotspot").forEach(function(b){
-    var pill=b.querySelector(".copy-pill");if(!pill)return;
-    /* pillの表示は、対応する垢アクションの状態に合わせ直す */
-  });
-  Object.keys(IMG_HOTSPOTS).forEach(function(pageKey){
-    var art=document.querySelector('.page-art[data-page="'+pageKey+'"]');if(!art)return;
-    var copies=(PAGE_ACTIONS[pageKey]||[]).filter(function(a){return a.mode==="copy"});
-    var spots=art.querySelectorAll(".img-hotspot");
-    copies.forEach(function(a,i){
-      var b=spots[i];if(!b)return;
-      b.setAttribute("aria-label",a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中");
-      var pill=b.querySelector(".copy-pill");
-      if(pill){pill.textContent=a.url?"🔗 コピー":"準備中";pill.classList.toggle("off",!a.url)}
-    });
-  });
-  var pinBtn=document.getElementById("pinFormBtn");
-  if(pinBtn){
-    if(cfg.pinForm){pinBtn.href=cfg.pinForm;pinBtn.removeAttribute("aria-disabled");pinBtn.style.opacity=""}
-    else{pinBtn.href="#";pinBtn.setAttribute("aria-disabled","true");pinBtn.style.opacity=".6"}
-  }
-};
 /* 画像の拡大 */
   #zoomOverlay{position:fixed;inset:0;z-index:950;background:rgba(36,22,8,.94)}
   #zoomOverlay[hidden]{display:none}
@@ -1060,6 +1020,76 @@ window.__applyHajimariLinks=function(cfg){
     .route-sign small{display:block;font-size:12px;color:#ffe9b8}
   }
   @media (prefers-reduced-motion:reduce){#sheet,#sheetHead img{animation:none}}
+
+  /* ===== 動くちっびー（入口・全体マップ・施設） ===== */
+  .page-art{container-type:inline-size}
+  .scene{container-type:inline-size}
+  .cb-fac{position:absolute;z-index:2;opacity:0;pointer-events:none;-webkit-tap-highlight-color:transparent}
+  .cb-fac canvas{width:100%;height:auto;display:block;filter:drop-shadow(0 1.2cqw 1.2cqw rgba(90,50,30,.25))}
+  .cb-fac.flying{animation:cbFlyIn 2.7s cubic-bezier(.34,.9,.4,1) forwards}
+  .cb-fac.landed{opacity:1;transform:translate(0,0);pointer-events:auto;cursor:pointer}
+  .cb-fac.hop canvas{animation:cbHop .55s ease-out}
+  .cb-fac.peeking canvas{transform-origin:50% 97%;animation:cbPeek 3.6s ease-in-out infinite alternate}
+  @keyframes cbPeek{from{transform:rotate(-.5deg) translate(0,0) scale(1,1)}to{transform:rotate(1.3deg) translate(.7cqw,-.9cqw) scale(.99,1.022)}}
+  @keyframes cbFlyIn{0%{opacity:0;transform:translate(54cqw,-44cqw) rotate(11deg) scale(.9)}9%{opacity:1}36%{opacity:1;transform:translate(21cqw,-21cqw) rotate(5deg) scale(.97)}60%{opacity:1;transform:translate(-3.5cqw,-5cqw) rotate(-3deg) scale(1)}76%{opacity:1;transform:translate(0,1.7cqw) rotate(0) scale(1.03,.93)}87%{opacity:1;transform:translate(0,-1.5cqw) rotate(0) scale(.99,1.02)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+  @keyframes cbHop{0%{transform:translateY(0) scale(1,1)}35%{transform:translateY(-3.4cqw) scale(.98,1.03)}70%{transform:translateY(.6cqw) scale(1.03,.95)}100%{transform:translateY(0) scale(1,1)}}
+  .page-art img.cb-fg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:3;
+    clip-path:inset(33% 0 0 0);pointer-events:none;border:none;border-radius:18px;box-shadow:none;cursor:default}
+  .cb-map{position:absolute;z-index:9;left:40%;top:35.8%;width:16%;opacity:0;pointer-events:none;will-change:transform,opacity;-webkit-tap-highlight-color:transparent}
+  .cb-map canvas{width:100%;height:auto;display:block;filter:drop-shadow(0 1cqw 1cqw rgba(90,50,30,.28))}
+  .cb-map .cb-ground{position:absolute;left:50%;bottom:.5%;width:62%;aspect-ratio:6.4/1;transform:translateX(-50%);
+    border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at center,rgba(74,48,24,.34) 0%,rgba(74,48,24,.16) 55%,rgba(74,48,24,0) 74%)}
+  .cb-map.flying{animation:cbMapFlyIn 2.7s cubic-bezier(.34,.9,.4,1) forwards}
+  .cb-map.landed{opacity:1;transform:translate(0,0);pointer-events:auto;cursor:pointer}
+  .cb-map.hop canvas{animation:cbHop .55s ease-out}
+  @keyframes cbMapFlyIn{0%{opacity:0;transform:translate(7cqw,-42cqw) rotate(9deg) scale(.92)}9%{opacity:1}36%{opacity:1;transform:translate(3cqw,-20cqw) rotate(4deg) scale(.97)}60%{opacity:1;transform:translate(-1.5cqw,-5cqw) rotate(-2deg) scale(1)}76%{opacity:1;transform:translate(0,1.2cqw) rotate(0) scale(1.03,.93)}87%{opacity:1;transform:translate(0,-1cqw) rotate(0) scale(.99,1.02)}100%{opacity:1;transform:translate(0,0) rotate(0) scale(1)}}
+  .cb-map-bubble{position:absolute;z-index:10;left:48%;top:29.5%;transform:translate(-50%,0) scale(.92);
+    width:max-content;max-width:46%;padding:3px 10px;border-radius:14px;background:rgba(255,255,255,.95);
+    border:2px solid #ffb7d5;font-size:clamp(10px,3cqw,13px);line-height:1.35;font-weight:800;color:#c2517d;
+    text-align:center;pointer-events:none;box-shadow:0 3px 0 rgba(255,160,198,.45),0 8px 16px rgba(120,70,40,.18);
+    opacity:0;transition:opacity .25s ease}
+  .cb-map-bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  .cb-map-bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;
+    background:rgba(255,255,255,.95);border-right:2px solid #ffb7d5;border-bottom:2px solid #ffb7d5;
+    border-bottom-right-radius:3px;transform:translateX(-50%) rotate(45deg)}
+  .cb-ent-wrap{position:relative;z-index:1;flex:1 1 auto;min-width:0;width:100%;display:flex;align-items:center;justify-content:center}
+  .cb-ent-stage{position:relative;container-type:inline-size;width:min(100%,calc(100dvh*0.75));aspect-ratio:1086/1448;
+    overflow:hidden;box-shadow:0 18px 44px rgba(50,80,20,.45);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#aee6ff}
+  .cb-ent-stage .entrance-img{width:100%;height:100%}
+  #screenEntrance.entering .cb-ent-outer,#screenEntrance.entering .cb-ent-bubble{opacity:0;transition:opacity .3s ease}
+  .cb-sign-hotspot{position:absolute;z-index:2;left:4%;top:2%;width:92%;height:31%;background:transparent;border:none;
+    border-radius:24px;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
+  .cb-sign-hotspot:active{background:rgba(255,255,255,.18)}
+  .cb-sign-hotspot:focus-visible{outline:3px dashed #fff;outline-offset:-6px}
+  .cb-ent-outer{position:absolute;z-index:3;left:58.9%;top:62.2%;width:32.2%;touch-action:none;cursor:grab;
+    outline:none;will-change:transform;-webkit-tap-highlight-color:transparent;opacity:0}
+  .cb-ent-outer.ready{opacity:1}
+  .cb-ent-outer:active{cursor:grabbing}
+  .cb-ent-outer::before{content:"";position:absolute;inset:-5% -13% -2%}
+  .cb-ent-stack{position:relative;width:100%;aspect-ratio:448/672}
+  .cb-ent-stack canvas{position:absolute;left:0;bottom:0;width:100%;height:auto;pointer-events:none}
+  .cb-ent-stack canvas.wide{width:114.2857%;left:-7.14285%}
+  .cb-ent-stack canvas.flip{transform:scaleX(-1)}
+  .cb-ent-outer .cb-ground{position:absolute;left:50%;bottom:1.2%;width:64%;aspect-ratio:6.4/1;transform:translateX(-50%);
+    border-radius:50%;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(74,48,24,.36) 0%,rgba(74,48,24,.18) 55%,rgba(74,48,24,0) 74%);
+    will-change:transform,opacity}
+  .cb-ent-bubble{position:absolute;left:0;top:0;z-index:5;width:max-content;max-width:min(44%,175px);
+    padding:3px 9px;border-radius:14px;background:rgba(255,255,255,.94);border:2px solid #ffb7d5;
+    font-size:clamp(10px,3cqw,13px);line-height:1.35;font-weight:800;color:#c2517d;text-align:center;
+    pointer-events:none;box-shadow:0 3px 0 rgba(255,160,198,.45),0 8px 16px rgba(120,70,40,.18);
+    opacity:0;transition:opacity .25s ease;will-change:transform}
+  .cb-ent-bubble.show{opacity:1}
+  .cb-ent-bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;
+    background:rgba(255,255,255,.94);border-right:2px solid #ffb7d5;border-bottom:2px solid #ffb7d5;
+    border-bottom-right-radius:3px;transform:translateX(-50%) rotate(45deg)}
+  .cb-heart{position:absolute;z-index:6;pointer-events:none;color:#ef6a9a;font-weight:900;
+    text-shadow:0 1px 0 #fff,0 3px 8px rgba(217,79,130,.45)}
+  button.entrance-hint{cursor:pointer;font-family:inherit}
+  @media (prefers-reduced-motion:reduce){
+    .cb-fac.flying,.cb-map.flying{animation:none;opacity:1;transform:none}
+    .cb-fac.hop canvas,.cb-map.hop canvas,.cb-fac.peeking canvas{animation:none}
+  }
 </style>
 </head>
 <body class="locked">
@@ -1105,12 +1135,21 @@ window.__applyHajimariLinks=function(cfg){
 </div>
 <main class="phone" id="top">
 <section id="screenEntrance" class="screen on" aria-label="はじまりの村の入り口">
-  <button type="button" class="entrance-btn" id="entranceBtn"
-    aria-label="はじまりの村の入り口。タップすると看板の下をくぐって全体マップへ進みます。">
-    <img class="entrance-img" data-img="7e66b7b4e33c" draggable="false"
-      alt="争奪戦オプチャへようこそ！はじまりの村、と書かれた木の看板の門。門の向こうにワープゲート、ルールの館、新ふみログ図書館が見え、左に各施設への道標、右下で案内役のちっびーが手を振っています。">
-  </button>
-  <p class="entrance-hint" aria-hidden="true">👆 タップして村へ入ろう♪</p>
+  <div class="cb-ent-wrap">
+    <div class="cb-ent-stage" id="cbEntStage">
+      <img class="entrance-img" id="cbEntBg" data-img="7e66b7b4e33c" draggable="false"
+        alt="争奪戦オプチャへようこそ！はじまりの村、と書かれた木の看板の門。門の向こうにワープゲート、ルールの館、新ふみログ図書館が見え、左に各施設への道標があります。">
+      <button type="button" class="cb-sign-hotspot" id="cbSignBtn"
+        aria-label="はじまりの村の看板。タップすると看板の下をくぐって全体マップへ進みます"></button>
+      <div class="cb-ent-bubble" id="cbEntBubble" role="status" aria-live="polite"></div>
+      <div class="cb-ent-outer" id="cbEntOuter" tabindex="0" role="application"
+        aria-label="ちっびー。左右にドラッグするとゆっくり歩いて回転し、押さえている間はその向きで手を振ります。指を離すとくるっと回って前を向きます。上へ持ち上げると背中の羽ですぐ飛び、指の動きに合わせて画面の中を自由に飛び回ります。指を離すと元の場所へふわっと戻って着地します。タップするといろいろな反応をします。">
+        <div class="cb-ground" id="cbEntGround" aria-hidden="true"></div>
+        <div class="cb-ent-stack"><canvas id="cbEntCanvas" width="384" height="552" aria-hidden="true"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="entrance-hint" id="cbEnterBtn">👆 看板をタップして村へ入ろう♪</button>
   <div class="entrance-flash" aria-hidden="true"></div>
 </section>
 
@@ -1169,6 +1208,11 @@ window.__applyHajimariLinks=function(cfg){
     <div class="butterfly b2" aria-hidden="true">
       <i style="background:linear-gradient(180deg,#a8dcff,#5aa9e6)"></i>
       <i style="background:linear-gradient(180deg,#a8dcff,#5aa9e6)"></i>
+    </div>
+    <div class="cb-map-bubble" id="cbMapBubble" role="status" aria-live="polite"></div>
+    <div class="cb-map" id="cbMapChibii" role="button" tabindex="-1" aria-label="ちっびー。タップするとぴょんと跳ねて反応します">
+      <span class="cb-ground" aria-hidden="true"></span>
+      <canvas id="cbMapCanvas" width="384" height="552" aria-hidden="true"></canvas>
     </div>
     <p class="scene-hint">👆 施設タップで中へ入るよ・地面タップでお散歩♪</p>
   </div>
@@ -2324,6 +2368,7 @@ function nextLabel(){
 }
 function showMap(){
   current={fac:null,page:0};
+  if(window.__cbOnMap)window.__cbOnMap();
   document.body.classList.remove("fac-mode");
   screenEntrance.classList.remove("on");
   screenMap.classList.add("on");
@@ -2346,6 +2391,7 @@ function showPage(fac,page){
   btnLinks.hidden=!PAGES[fac][page].actions;
   btnNext.textContent=nextLabel();
   markVisited(fac);
+  if(window.__cbOnPage)window.__cbOnPage(fac,page);
 }
 
 /* 入場演出（扉・電車の扉・渦・看板くぐり）。タップでスキップ */
@@ -2403,16 +2449,19 @@ function finishEntrance(){
   if(enteredVillage)return;
   enteredVillage=true;
   if(entranceTimer){clearTimeout(entranceTimer);entranceTimer=null}
+  if(window.__cbStopEntrance)window.__cbStopEntrance();
   showMap();
   screenEntrance.classList.remove("entering");
   strollOnMap();
 }
-document.getElementById("entranceBtn").addEventListener("click",function(){
+function enterVillageTap(){
   if(enteredVillage)return;
   if(screenEntrance.classList.contains("entering")||reduceMotion()){finishEntrance();return}
   screenEntrance.classList.add("entering");
   entranceTimer=setTimeout(finishEntrance,1180);
-});
+}
+document.getElementById("cbSignBtn").addEventListener("click",enterVillageTap);
+document.getElementById("cbEnterBtn").addEventListener("click",enterVillageTap);
 function navigateScroll(id,btn){
   closeSheet(true);closeZoom();
   if(id==="top"){if(current.fac)goToMap();return}
@@ -2523,6 +2572,1313 @@ document.querySelectorAll(".map-hotspot").forEach(function(h){
 
 </script>
 
+<script>
+/* 入口カギを通ったあとにリンクを受け取る */
+function makeQrDataUrl(text){
+  try{
+    var qr=qrcode(0,"M");qr.addData(text);qr.make();
+    return qr.createDataURL(8,16);
+  }catch(e){return ""}
+}
+window.__applyHajimariLinks=function(cfg){
+  cfg=cfg||{};
+  Object.keys(PAGE_ACTIONS).forEach(function(pageKey){
+    (PAGE_ACTIONS[pageKey]||[]).forEach(function(a){
+      if(a.key)a.url=cfg[a.key]||"";
+      if(a.qrKey)a.qr=cfg[a.qrKey]?makeQrDataUrl(cfg[a.qrKey]):"";
+      if(a.ownerKey&&typeof cfg[a.ownerKey]==="string"&&cfg[a.ownerKey])a.owner=cfg[a.ownerKey];
+    });
+  });
+  document.querySelectorAll("[data-actions]").forEach(function(c){
+    c.innerHTML="";renderActions(c,PAGE_ACTIONS[c.getAttribute("data-actions")]||[]);
+  });
+  document.querySelectorAll(".img-hotspot").forEach(function(b){
+    var pill=b.querySelector(".copy-pill");if(!pill)return;
+    /* pillの表示は、対応する垢アクションの状態に合わせ直す */
+  });
+  Object.keys(IMG_HOTSPOTS).forEach(function(pageKey){
+    var art=document.querySelector('.page-art[data-page="'+pageKey+'"]');if(!art)return;
+    var copies=(PAGE_ACTIONS[pageKey]||[]).filter(function(a){return a.mode==="copy"});
+    var spots=art.querySelectorAll(".img-hotspot");
+    copies.forEach(function(a,i){
+      var b=spots[i];if(!b)return;
+      b.setAttribute("aria-label",a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中");
+      var pill=b.querySelector(".copy-pill");
+      if(pill){pill.textContent=a.url?"🔗 コピー":"準備中";pill.classList.toggle("off",!a.url)}
+    });
+  });
+  var pinBtn=document.getElementById("pinFormBtn");
+  if(pinBtn){
+    if(cfg.pinForm){pinBtn.href=cfg.pinForm;pinBtn.removeAttribute("aria-disabled");pinBtn.style.opacity=""}
+    else{pinBtn.href="#";pinBtn.setAttribute("aria-disabled","true");pinBtn.style.opacity=".6"}
+  }
+};
+</script>
+<script>
+
+/* ===== 動くちっびー組み込み =====
+   コマはスプライトシート（hajimari-mura-chibii-*.js、base64のWebP）を
+   必要な順に読み込み、canvasへ1コマだけ描く。クロスフェードはしない
+   ので残像は出ない。リンクやQRはここには一切入っていない。 */
+var CB_SHEETS = {
+  front:{cols:8,group:1}, fly:{cols:8,group:1},
+  turn:{cols:8,group:2}, flyturn:{cols:8,group:2},
+  tickle:{cols:8,group:3}, surprise:{cols:8,group:3}, angry:{cols:8,group:3},
+  shy:{cols:8,group:3}, side:{cols:8,group:3}, sideR:{cols:8,group:3}, back:{cols:8,group:3},
+  flyDiag:{cols:8,group:4}, flySide:{cols:8,group:4}, flyBdiag:{cols:8,group:4}, flyBack:{cols:8,group:4},
+  facFly:{cols:6,group:5}, facIdle:{cols:6,group:5}, facShy:{cols:6,group:5},
+  facSurprise:{cols:6,group:5}, facTickle:{cols:6,group:5}, facTurn:{cols:6,group:5},
+  facTurnaway:{cols:6,group:5}, facPeek:{cols:6,group:5}
+};
+var CB_IMG = {}, CB_READY = {}, CB_GROUP_STATE = {};
+function loadCbGroup(n, cb) {
+  if (CB_GROUP_STATE[n] === "done") { if (cb) cb(); return; }
+  if (CB_GROUP_STATE[n]) { CB_GROUP_STATE[n].push(cb); return; }
+  CB_GROUP_STATE[n] = [cb];
+  var files = ({1:[1],2:[2],3:[3,7],4:[4],5:[5,8],6:[6,9]})[n] || [n];
+  (function loadFile(i) {
+    if (i >= files.length) { groupLoaded(); return; }
+    var s = document.createElement("script");
+    s.src = "hajimari-mura-chibii-" + files[i] + ".js";
+    s.onload = function () { loadFile(i + 1); };
+    s.onerror = function () { loadFile(i + 1); };
+    document.head.appendChild(s);
+  })(0);
+  function groupLoaded() {
+    var kinds = Object.keys(CB_SHEETS).filter(function (k) { return CB_SHEETS[k].group === n; });
+    var left = kinds.length;
+    function doneOne() {
+      if (--left > 0) return;
+      var cbs = CB_GROUP_STATE[n]; CB_GROUP_STATE[n] = "done";
+      cbs.forEach(function (f) { if (f) f(); });
+    }
+    if (!left) { doneOne(); return; }
+    kinds.forEach(function (k) {
+      var im = new Image();
+      im.onload = function () { CB_IMG[k] = im; CB_READY[k] = true; doneOne(); };
+      im.onerror = doneOne;
+      im.src = (window.__CB || {})[k] || "";
+    });
+  }
+}
+function drawCb(canvas, kind, idx) {
+  var im = CB_IMG[kind]; if (!im) return false;
+  var cols = CB_SHEETS[kind].cols;
+  var ctx = canvas.getContext("2d"); if (!ctx) return false;
+  ctx.clearRect(0, 0, 384, 552);
+  ctx.drawImage(im, (idx % cols) * 384, Math.floor(idx / cols) * 552, 384, 552, 0, 0, 384, 552);
+  return true;
+}
+var CB_PAGE_IMG = {"rules:0":"rules","library:0":"library1","warp:0":"warp1","warp:1":"warp2",
+  "guild:0":"guild1","guild:1":"guild2","station:0":"station1","station:1":"station2"};
+function applyCbImages() {
+  var imgs = window.__CBIMG || {};
+  if (imgs.entranceBg) document.getElementById("cbEntBg").src = imgs.entranceBg;
+  Object.keys(CB_PAGE_IMG).forEach(function (key) {
+    var art = document.querySelector('.page-art[data-page="' + key + '"]');
+    if (!art || !imgs[CB_PAGE_IMG[key]]) return;
+    var img = art.querySelector("img");
+    if (img) { img.src = imgs[CB_PAGE_IMG[key]]; }
+    var fg = art.querySelector("img.cb-fg");
+    if (fg) fg.src = imgs[CB_PAGE_IMG[key]];
+  });
+}
+
+/* ----- 施設10ページ＋全体マップのちっびー ----- */
+(function () {
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var FLY_MS = 2700, WAIT_MS = 950;
+  var SEQ = {
+    facFly:{count:36,interval:72,loop:true},
+    facIdle:{interval:160,loop:true,frames:[32,32,32,32,32,32,32,32,32,32,4,5,5,4,6,7,8,9,10,11,12,13,14,15,16,17,16,15,14,15,16,17,16,15,14,13,12,11,10,9,8,7,6]},
+    facShy:{interval:160,loop:false,still:14,frames:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,23,24,25,26,27,28,29]},
+    facSurprise:{count:22,interval:200,loop:false,still:11},
+    facTickle:{interval:150,loop:false,still:15,frames:[0,1,2,3,4,5,6,7,9,11,13,14,15,16,17,18,19]},
+    facTurnaway:{count:25,interval:110,loop:false},
+    facTurnback:{count:25,interval:110,loop:false,file:"facTurn"}
+  };
+  var SPECIALS = ["facShy","facSurprise","facTickle"];
+  var FIRST_SPECIAL_MS = 9000, GAP_MIN = 16000, GAP_SPREAD = 9000;
+  /* 着地位置は元の絵でちっびーがいた場所（図書館②③は右下の本の上） */
+  var POS = {
+    "rules:0":{left:"32.5%",top:"13.2%",width:"35%",fg:true},
+    "library:0":{left:"82%",top:"52.5%",width:"16.5%"},
+    "library:1":{left:"82.5%",top:"82.8%",width:"16.5%"},
+    "library:2":{left:"82.5%",top:"82.8%",width:"16.5%"},
+    "warp:0":{left:"0.6%",top:"34.6%",width:"30.3%",warp:true},
+    "warp:1":{left:"-0.7%",top:"25.7%",width:"33%",warp:true},
+    "guild:0":{left:"72.4%",top:"1.2%",width:"25.6%"},
+    "guild:1":{left:"76.7%",top:"4.9%",width:"23.9%"},
+    "station:0":{left:"65.4%",top:"11.6%",width:"36%"},
+    "station:1":{left:"67.8%",top:"0.6%",width:"22.2%"}
+  };
+  function seqFrames(kind) {
+    var seq = SEQ[kind];
+    if (seq.frames) return seq.frames;
+    var f = []; for (var i = 0; i < seq.count; i++) f.push(i); return f;
+  }
+  function makePlayer(canvas) {
+    var ticker = null;
+    return {
+      play: function (kind, onDone, reverse) {
+        this.stop();
+        var seq = SEQ[kind], frames = seqFrames(kind);
+        if (reverse) frames = frames.slice().reverse();
+        var fileKind = seq.file || kind, index = 0;
+        drawCb(canvas, fileKind, frames[0]);
+        ticker = setInterval(function () {
+          index++;
+          if (index >= frames.length) {
+            if (seq.loop) index = 0;
+            else { clearInterval(ticker); ticker = null; if (onDone) onDone(); return; }
+          }
+          drawCb(canvas, fileKind, frames[index]);
+        }, seq.interval);
+      },
+      stop: function () { if (ticker) { clearInterval(ticker); ticker = null; } },
+      still: function (kind, idx) { this.stop(); drawCb(canvas, SEQ[kind].file || kind, idx); }
+    };
+  }
+  var lastSpecial = null;
+  function chooseSpecial() {
+    var c = SPECIALS.filter(function (k) { return k !== lastSpecial; });
+    return c[Math.floor(Math.random() * c.length)];
+  }
+
+  /* 施設ページごとのオーバーレイを作る */
+  var facEls = {};
+  Object.keys(POS).forEach(function (key) {
+    var art = document.querySelector('.page-art[data-page="' + key + '"]');
+    if (!art) return;
+    var pos = POS[key];
+    var el = document.createElement("div");
+    el.className = "cb-fac";
+    el.style.left = pos.left; el.style.top = pos.top; el.style.width = pos.width;
+    el.setAttribute("role", "button"); el.setAttribute("tabindex", "-1");
+    el.setAttribute("aria-label", "ちっびーをつつく");
+    var canvas = document.createElement("canvas");
+    canvas.width = 384; canvas.height = 552; canvas.setAttribute("aria-hidden", "true");
+    el.appendChild(canvas);
+    art.appendChild(el);
+    if (pos.fg) {
+      var fg = document.createElement("img");
+      fg.className = "cb-fg"; fg.alt = ""; fg.setAttribute("aria-hidden", "true");
+      fg.draggable = false;
+      art.appendChild(fg);
+    }
+    facEls[key] = { el: el, canvas: canvas, player: makePlayer(canvas), pos: pos };
+    el.addEventListener("click", function (e) {
+      e.stopPropagation();
+      facTap(key);
+    });
+  });
+
+  var facKey = null, facTimers = [], facAmbient = null;
+  var facLanded = false, facPeeking = false, facTurning = false;
+  function facLater(fn, ms) { var id = setTimeout(fn, ms); facTimers.push(id); return id; }
+  function stopFac() {
+    facTimers.forEach(clearTimeout); facTimers = [];
+    if (facAmbient) { clearTimeout(facAmbient); facAmbient = null; }
+    Object.keys(facEls).forEach(function (k) {
+      facEls[k].player.stop();
+      facEls[k].el.classList.remove("flying", "landed", "hop", "peeking");
+      facEls[k].el.setAttribute("tabindex", "-1");
+    });
+    facLanded = false; facPeeking = false; facTurning = false;
+  }
+  function cur() { return facEls[facKey]; }
+  function scheduleFacSpecial(delay) {
+    if (reduced) return;
+    if (facAmbient) clearTimeout(facAmbient);
+    facAmbient = setTimeout(function () {
+      facAmbient = null;
+      if (facLanded && facKey) playFacSpecial(chooseSpecial());
+    }, delay);
+  }
+  function startFacIdle(firstDelay) {
+    if (reduced) { cur().player.still("facIdle", 32); return; }
+    cur().player.play("facIdle");
+    scheduleFacSpecial(firstDelay != null ? firstDelay : GAP_MIN + Math.random() * GAP_SPREAD);
+  }
+  function playFacSpecial(kind) {
+    lastSpecial = kind;
+    if (facAmbient) { clearTimeout(facAmbient); facAmbient = null; }
+    if (reduced) {
+      cur().player.still(kind, SEQ[kind].still);
+      facAmbient = setTimeout(function () {
+        facAmbient = null;
+        if (!facLanded) return;
+        if (cur().pos.warp) startPeek(); else startFacIdle();
+      }, 2600);
+      return;
+    }
+    cur().player.play(kind, function () {
+      if (!facLanded || !facKey) return;
+      if (cur().pos.warp) turnToPeek(); else startFacIdle();
+    });
+  }
+  function startPeek() {
+    facPeeking = true; facTurning = false;
+    cur().player.stop();
+    drawCb(cur().canvas, "facPeek", 0);
+    if (!reduced) cur().el.classList.add("peeking");
+  }
+  function playTurn(reverse, onDone) {
+    if (reduced) {
+      if (reverse) cur().player.still("facIdle", 32); else drawCb(cur().canvas, "facPeek", 0);
+      facTurning = false; if (onDone) onDone(); return;
+    }
+    facTurning = true;
+    cur().el.classList.remove("hop", "peeking");
+    cur().player.play(reverse ? "facTurnback" : "facTurnaway", function () {
+      facTurning = false; if (onDone) onDone();
+    }, reverse);
+  }
+  function turnToPeek() {
+    playTurn(false, function () { if (facLanded && facKey) startPeek(); });
+  }
+  function facLand() {
+    if (!facKey) return;
+    facLanded = true;
+    cur().el.classList.remove("flying");
+    cur().el.classList.add("landed");
+    cur().el.setAttribute("tabindex", "0");
+    if (cur().pos.warp) {
+      if (reduced) { startPeek(); return; }
+      cur().player.play("facIdle");
+      facLater(function () { if (facLanded && facKey) turnToPeek(); }, 1500);
+    } else {
+      startFacIdle(FIRST_SPECIAL_MS);
+    }
+  }
+  function hopOnce(el) {
+    el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop");
+    setTimeout(function () { el.classList.remove("hop"); }, 600);
+  }
+  function facTap(key) {
+    if (key !== facKey || !facLanded || facTurning) return;
+    if (cur().pos.warp && facPeeking) {
+      facPeeking = false;
+      playTurn(true, function () {
+        if (!facLanded || !facKey) return;
+        hopOnce(cur().el);
+        playFacSpecial(chooseSpecial());
+      });
+      return;
+    }
+    if (cur().pos.warp) return;
+    hopOnce(cur().el);
+    playFacSpecial(chooseSpecial());
+  }
+  window.__cbOnPage = function (fac, page) {
+    stopMap();
+    stopFac();
+    facKey = fac + ":" + page;
+    if (!facEls[facKey]) { facKey = null; return; }
+    loadCbGroup(5, function () {});
+    loadCbGroup(6, function () { applyCbImages(); });
+    if (reduced) { facLand(); return; }
+    facLater(function () {
+      if (!facKey) return;
+      cur().player.play("facFly");
+      void cur().el.offsetWidth;
+      cur().el.classList.add("flying");
+      facLater(function () { if (facKey) facLand(); }, FLY_MS);
+    }, WAIT_MS);
+  };
+
+  /* ----- 全体マップ：看板の上に着地して案内 ----- */
+  var mapEl = document.getElementById("cbMapChibii");
+  var mapCanvas = document.getElementById("cbMapCanvas");
+  var mapBubble = document.getElementById("cbMapBubble");
+  var mapPlayer = makePlayer(mapCanvas);
+  var mapTimers = [], mapAmbient = null, mapBubbleTimer = null;
+  var mapLanded = false, mapVisits = 0, mapActive = false;
+  function mapLater(fn, ms) { var id = setTimeout(fn, ms); mapTimers.push(id); return id; }
+  function stopMap() {
+    mapActive = false;
+    mapTimers.forEach(clearTimeout); mapTimers = [];
+    if (mapAmbient) { clearTimeout(mapAmbient); mapAmbient = null; }
+    if (mapBubbleTimer) { clearTimeout(mapBubbleTimer); mapBubbleTimer = null; }
+    mapPlayer.stop();
+    mapLanded = false;
+    mapBubble.classList.remove("show");
+    mapEl.classList.remove("flying", "landed", "hop");
+    mapEl.setAttribute("tabindex", "-1");
+  }
+  function scheduleMapSpecial(delay) {
+    if (reduced) return;
+    if (mapAmbient) clearTimeout(mapAmbient);
+    mapAmbient = setTimeout(function () {
+      mapAmbient = null;
+      if (mapLanded && mapActive) playMapSpecial(chooseSpecial());
+    }, delay);
+  }
+  function startMapIdle(firstDelay) {
+    if (reduced) { mapPlayer.still("facIdle", 32); return; }
+    mapPlayer.play("facIdle");
+    scheduleMapSpecial(firstDelay != null ? firstDelay : GAP_MIN + Math.random() * GAP_SPREAD);
+  }
+  function playMapSpecial(kind) {
+    lastSpecial = kind;
+    if (mapAmbient) { clearTimeout(mapAmbient); mapAmbient = null; }
+    if (reduced) {
+      mapPlayer.still(kind, SEQ[kind].still);
+      mapAmbient = setTimeout(function () {
+        mapAmbient = null;
+        if (mapLanded && mapActive) startMapIdle();
+      }, 2600);
+      return;
+    }
+    mapPlayer.play(kind, function () { if (mapLanded && mapActive) startMapIdle(); });
+  }
+  function sayOnMap(text, ms) {
+    mapBubble.textContent = text;
+    mapBubble.classList.add("show");
+    if (mapBubbleTimer) clearTimeout(mapBubbleTimer);
+    mapBubbleTimer = setTimeout(function () {
+      mapBubbleTimer = null; mapBubble.classList.remove("show");
+    }, ms);
+  }
+  function landOnMap() {
+    mapLanded = true;
+    mapEl.classList.remove("flying");
+    mapEl.classList.add("landed");
+    mapEl.setAttribute("tabindex", "0");
+    startMapIdle(FIRST_SPECIAL_MS);
+    mapLater(function () {
+      if (!mapLanded || !mapActive) return;
+      sayOnMap(mapVisits <= 1 ? "①から見てみてね♪" : "次はどこへ行く？♪", 4200);
+    }, 350);
+  }
+  window.__cbOnMap = function () {
+    stopFac(); facKey = null;
+    stopMap();
+    mapActive = true;
+    mapVisits++;
+    loadCbGroup(5, function () {});
+    loadCbGroup(6, function () { applyCbImages(); });
+    if (reduced) { landOnMap(); return; }
+    mapLater(function () {
+      if (!mapActive) return;
+      mapPlayer.play("facFly");
+      void mapEl.offsetWidth;
+      mapEl.classList.add("flying");
+      mapLater(function () { if (mapActive) landOnMap(); }, FLY_MS);
+    }, 800);
+  };
+  window.__cbStopAll = function () { stopFac(); facKey = null; stopMap(); };
+  mapEl.addEventListener("click", function (e) {
+    e.stopPropagation();
+    if (!mapLanded || !mapActive) return;
+    hopOnce(mapEl);
+    playMapSpecial(chooseSpecial());
+  });
+})();
+
+/* ----- 入口：挨拶・回転・持ち上げ飛行（試作と同じ動き） ----- */
+(function () {
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var entranceStage = document.getElementById("cbEntStage");
+        var entStage = entranceStage;
+        var entTouch = document.getElementById("cbEntOuter");
+        var entOuter = entTouch;
+        var entCanvas = document.getElementById("cbEntCanvas");
+        var entGround = document.getElementById("cbEntGround");
+        var bubble = document.getElementById("cbEntBubble");
+        var entActive = false;
+        var entranceStarted = false;
+        var introTimers = [];
+        var entReminderTimer = null;
+        function cancelIntro() {
+          introTimers.forEach(clearTimeout);
+          introTimers = [];
+        }
+        function scheduleSignReminder(delayMs) {
+          if (entReminderTimer) clearTimeout(entReminderTimer);
+          entReminderTimer = setTimeout(function () {
+            entReminderTimer = null;
+            if (!entActive) return;
+            say("はじまりの村の看板をタップしてね♪", 5200);
+            scheduleSignReminder(17000);
+          }, delayMs);
+        }
+        function startEntrance() {
+          entActive = true;
+          measure();
+          if (entranceStarted) return;
+          entranceStarted = true;
+          introTimers = [
+            setTimeout(function () { if (entActive) say("こんにちは〜♡争奪戦オプチャへようこそ！", 3400); }, 600),
+            setTimeout(function () { if (entActive) say("一緒にがんばろうね♡", 3000); }, 4300)
+          ];
+          scheduleSignReminder(7600);
+        }
+        function stopEntrance() {
+          entActive = false;
+          cancelIntro();
+          if (entReminderTimer) { clearTimeout(entReminderTimer); entReminderTimer = null; }
+          if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
+          bubble.classList.remove("show");
+          /* Reset her to her home spot, front-facing, so coming back
+             to the entrance always starts clean. */
+          dragging = false;
+          flying = false;
+          returningHome = false;
+          returning = false;
+          tween = null;
+          angle = 0; displayAngle = 0; displayVel = 0; angleVel = 0;
+          lift = 0; liftVel = 0; displayLift = 0;
+          targetPosX = 0; targetPosY = 0; displayPosX = 0; displayPosY = 0;
+          flyKind = null; flyFlip = false; flyScrub = false; flyTargetAngle = null;
+          animKind = reduced ? null : "front";
+          animTime = 0;
+          entOuter.style.transform = "";
+          entCanvas.classList.remove("flip");
+          if (sheetReady("front")) showFrame(animSrc("front", 0), true);
+        }
+
+        // コマ素材（すべて、ちっびー自体が動く動画から抜いたコマ。常に1枚だけ表示）
+        //  front : 正面で手を振る・跳ねる・笑う待機（6秒ループ）
+        //  side  : 横向き（左向き）で手を振って跳ねる待機（6秒ループ）
+        //  sideR : 横向き（右向き）。side の左右反転コマ
+        //  back  : 後ろ向きで羽ぱたぱた＋跳ねる待機（6秒ループ）
+        //  tickle: つんつん反応・くすぐったい（目を閉じて笑ってくねっとよじれて跳ねる、1回だけ再生）
+        //  surprise / angry / shy: つんつん反応・びっくり／ぷんぷん／照れ（1回だけ再生）
+        //  fly / flyDiag / flySide / flyBdiag / flyBack : 持ち上げた時の、羽ぱたぱた飛行。
+        //          正面→前斜め→横→後ろ斜め→後ろの5向きで、反対側は左右反転して8方向にする。
+        //          止まっている間はその向きのループで羽ばたき続ける
+        //  flyturn: 飛びながら一周回る動画のコマ（120コマ＝3度きざみ）。飛びながら回す間は
+        //          角度に合わせて少しずつコマが進む・戻るので、歩いて回る時と同じくらいなめらか
+        //  turn  : ゆっくり歩いて回る360度回転（120コマ＝3度きざみ）。ドラッグ回転と斜め向きの振れに使う
+        var ANIMS = {
+          front:    { total: 48, fps: 8, wide: true },
+          side: { total: 48, fps: 8, wide: true },
+          sideR: { total: 48, fps: 8, wide: true },
+          back: { total: 48, fps: 8, wide: true },
+          tickle:   { total: 40, fps: 13.5, wide: true },
+          surprise: { total: 40, fps: 11.333, wide: true },
+          angry: { total: 40, fps: 11.333, wide: true },
+          shy: { total: 40, fps: 11.333, wide: true },
+          fly: { total: 48, fps: 8, wide: true },
+          flyDiag: { total: 48, fps: 8, wide: true },
+          flySide: { total: 48, fps: 8, wide: true },
+          flyBdiag: { total: 48, fps: 8, wide: true },
+          flyBack: { total: 48, fps: 8, wide: true }
+        };
+        function isFly(kind) {
+          return kind === "fly" || kind === "flyDiag" || kind === "flySide" ||
+                 kind === "flyBdiag" || kind === "flyBack";
+        }
+        var REACTION_KINDS = ["tickle", "surprise", "angry", "shy"];
+        function isReaction(kind) {
+          return kind === "tickle" || kind === "surprise" || kind === "angry" || kind === "shy";
+        }
+        var TURN_TOTAL = 60;
+        var FLY_TURN_TOTAL = 60;
+        // 飛びながら回るコマの足の下端（影の大きさ用）
+        var FEET_FLYTURN = [693,693,687,680,673,672,679,692,706,709,696,671,644,633,643,663,682,674,653,633,632,652,682,701,694,671,655,646,656,682,700,699,688,672,664,672,690,707,711,697,671,646,635,642,666,684,674,657,639,634,647,671,689,689,680,668,667,677,690,694];
+        // コマごとの足の下端の高さ（既存キャンバス座標。跳ねるコマで影が小さくなる）
+        var FEET = {
+          front: [712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,712,713,714,714,673,629,695,719,720,666,654,718,720,718,716,716,716,716,716,716,716,716,716,716,716],
+          side: [721,721,721,721,721,721,721,720,721,721,721,721,721,721,721,720,720,720,720,720,720,720,720,720,720,720,720,720,721,721,721,718,650,628,688,721,721,721,721,721,721,721,721,721,721,721,721,721],
+          sideR: [721,721,721,721,721,721,721,720,721,721,721,721,721,721,721,720,720,720,720,720,720,720,720,720,720,720,720,720,721,721,721,718,650,628,688,721,721,721,721,721,721,721,721,721,721,721,721,721],
+          back: [734,734,734,734,734,734,734,734,734,734,734,734,734,734,734,734,733,733,732,731,730,729,715,666,617,602,634,681,724,725,724,725,725,725,725,725,725,725,725,725,725,725,725,725,725,725,725,725],
+          tickle: [711,711,711,711,711,711,711,711,711,711,711,711,711,712,713,696,663,713,716,690,668,715,716,685,672,715,715,714,713,714,714,713,713,713,713,713,713,713,714,714],
+          surprise: [712,712,712,713,712,654,615,683,712,690,628,659,713,709,692,713,713,712,712,712,712,712,712,712,712,712,712,712,713,713,713,712,712,712,712,712,712,712,712,712],
+          angry: [701,701,701,701,701,701,701,701,701,701,701,702,700,694,705,705,702,712,712,710,677,717,716,688,721,720,720,720,720,720,720,720,720,720,720,720,720,720,720,720],
+          shy: [711,711,711,711,711,711,712,712,712,712,712,712,712,712,712,712,712,712,711,711,711,711,711,711,712,711,686,651,657,711,713,713,712,712,712,712,712,712,712,712],
+          fly: [685,692,702,712,721,722,713,700,686,675,669,668,674,686,703,715,719,711,698,684,674,670,671,680,695,710,720,718,708,694,680,670,667,671,683,702,716,722,715,702,688,677,670,671,678,692,708,718],
+          flyDiag: [689,695,702,712,720,718,707,694,683,679,684,694,707,718,715,703,689,679,678,686,699,713,719,711,697,684,678,683,696,710,721,716,702,688,676,677,687,702,715,718,705,690,677,675,681,695,708,719],
+          flySide: [664,673,674,669,660,651,640,632,628,632,645,661,675,682,682,676,665,653,641,632,627,629,640,656,667,651,635,627,628,635,645,657,669,679,683,680,671,655,640,630,629,635,644,654,664,671,675,671],
+          flyBdiag: [690,705,720,730,725,712,697,687,678,676,679,687,701,716,727,726,714,700,688,679,676,678,685,698,713,726,728,720,706,694,683,677,675,680,690,703,718,728,726,715,700,688,679,675,675,683,695,710],
+          flyBack: [703,711,724,735,734,720,699,680,666,659,663,678,700,724,735,735,727,706,686,671,664,666,679,699,724,735,735,730,710,691,675,666,665,673,691,715,735,735,733,713,693,676,665,665,674,693,718,734],
+        };
+        var LABELS = ["まえ", "ななめ", "よこ", "うしろななめ", "うしろ", "うしろななめ", "よこ", "ななめ"];
+
+        function animSrc(kind, i) { return kind + ":" + i; }
+        function turnSrc(i) { return "turn:" + i; }
+        function flyTurnSrc(i) { return "flyturn:" + i; }
+
+
+        // 先読み＋デコード。まず正面待機を全部（開いてすぐ手を振る動きが止まらないように）→
+        // 正面飛行→回転と他の向きの飛行→つんつん反応→飛行の残り→飛びながら回る→横→後ろ→反対の横。
+        // 読み終わっていないコマへは切り替えず、今のコマを表示し続ける（空白や残像を出さない）。
+        var entLoaded = {};
+        function sheetReady(kind) { return !!CB_READY[kind]; }
+        function markKindsLoaded(kinds) { kinds.forEach(function(k){ entLoaded[k] = true; }); }
+        /* Sheets load in groups: front idle + flight first (so she waves
+           right away), then turn/flyturn, reactions, fly directions,
+           facility frames and page pictures in the background. A frame
+           whose sheet is not in yet is never shown; the current frame
+           stays, so there is no blank or ghosting. */
+        loadCbGroup(1, function () {
+          markKindsLoaded(["front", "fly"]);
+          document.getElementById("cbEntOuter").classList.add("ready");
+          if (entActive) showFrame(animSrc("front", 0), true);
+          loadCbGroup(6, function () { applyCbImages(); });
+          loadCbGroup(2, function () {
+            markKindsLoaded(["turn", "flyturn"]);
+            loadCbGroup(3, function () {
+              markKindsLoaded(["tickle", "surprise", "angry", "shy", "side", "sideR", "back"]);
+              loadCbGroup(4, function () {
+                markKindsLoaded(["flyDiag", "flySide", "flyBdiag", "flyBack"]);
+                loadCbGroup(5, function () {});
+              });
+            });
+          });
+        });
+
+        var angle = 0;          // 目標の回転角度（度。0=まえ、90=よこ左向き、180=うしろ、270=よこ右向き）
+        var displayAngle = 0;   // 表示角度（バネで目標へなめらかに追いつく）
+        var displayVel = 0;
+        var angleVel = 0;       // 離した時の慣性（度/秒）
+        var lift = 0;           // 指で持ち上げた高さ px（画像の変形ではなく、ちっびーの位置そのもの）
+        var liftVel = 0;
+        var displayLift = 0;    // 実際に表示する高さ（飛行コマが出るまでは高く上げない）
+        var liftCatchUp = false;
+        var dragging = false;
+        var tween = null;
+        var animKind = reduced ? null : "front";  // 再生中の待機／反応コマ。null の時は回転コマ
+        var animTime = 0;
+        var animAngle = 0;      // 待機コマに入った時の角度（指が動いたら抜ける判定用）
+        var exciteUntil = 0;    // 横・後ろでつんつんされた後、しばらく速く跳ねる
+        var wiggleStart = -10;  // 斜め向きでつんつんされた時、回転コマで小さく振れる
+        var returning = false;  // 指を離した後、くるっと回って正面へ戻っている最中
+        var returnTarget = 0;   // 戻る先の正面の角度（360の倍数）
+        var returnAt = 0;       // この時刻になったら正面へ戻り始める（横・後ろ・斜めでつつかれた後）
+        var flying = false;     // 持ち上げて羽で飛んでいる（降下中も含む）
+        var flyKind = null;     // 止まっている時の飛ぶ向きのループ（fly / flyDiag / flySide / flyBdiag / flyBack）
+        var flyFlip = false;    // 反対側の斜め・横向き（コマを左右反転）
+        var flyScrub = false;   // 飛びながら回っている間、一周動画のコマを角度で送っている
+        var lastFlyAngle = 0;
+        var flyStartAngle = 0;  // 飛び始めた時の角度（飛びながら回した時のセリフ用）
+        var flyRotateSaid = false;
+        var targetPosX = 0, targetPosY = 0;    // 飛んでいる間の、指が指す場所（元の場所からのずれ px）
+        var displayPosX = 0, displayPosY = 0;  // 実際に表示する場所（指へなめらかに追いつく）
+        var flyTargetAngle = null;  // 飛ぶ向きの目標（指の進む向き。null の時は今の向きのまま）
+        var returningHome = false;  // 指を離して、元の場所へふわっと戻っている最中
+        var returnHomeStart = 0, returnHomeDur = 900, returnHomeArc = 0;
+        var returnFromX = 0, returnFromY = 0;
+        var flySamples = [];        // 飛んでいる間の指の動き（進む向きの判定用）
+        var lastReaction = "";  // 前回のつんつん反応（同じのが続かないように）
+        var saidBack = false;
+        var lastInteract = Date.now();
+        var currentSrc = "";
+        var lastLabel = "";
+        var groundScale = 1;
+        var liftScale = 0.45;
+        // 飛び回れる範囲。羽や髪の広いコマも含めて、画面の端からはみ出さないようにする
+        var flyBounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+        function measure() {
+          liftScale = Math.max(0.32, Math.min(0.85, entStage.clientHeight / 1150));
+          var W = entStage.clientWidth, H = entStage.clientHeight;
+          if (!W || !H) return;
+          var charW = W * 0.322, charH = charW * 1.5;
+          var homeLeft = W * 0.589, homeTop = H * 0.622;
+          var wideExt = charW * 0.0714285;   // 広いコマが左右へはみ出す分
+          var topExt = charW * 0.142857;     // 広いコマが上へはみ出す分
+          flyBounds.minX = 3 - homeLeft + wideExt;
+          flyBounds.maxX = W - 3 - (homeLeft + charW + wideExt);
+          flyBounds.minY = 3 - homeTop + topExt;
+          flyBounds.maxY = H - 3 - (homeTop + charH);
+          targetPosX = clamp(targetPosX, flyBounds.minX, flyBounds.maxX);
+          targetPosY = clamp(targetPosY, flyBounds.minY, flyBounds.maxY);
+          displayPosX = clamp(displayPosX, flyBounds.minX, flyBounds.maxX);
+          displayPosY = clamp(displayPosY, flyBounds.minY, flyBounds.maxY);
+        }
+        measure();
+        window.addEventListener("resize", measure);
+
+        function norm(a) { return ((a % 360) + 360) % 360; }
+        function distToFront(a) {
+          var n = norm(a);
+          return Math.min(n, 360 - n);
+        }
+        function cardinalTarget(a) { return Math.round(a / 90) * 90; }
+        function kindForTarget(target) {
+          var n = norm(target);
+          if (n === 0) return "front";
+          if (n === 90) return "side";
+          if (n === 180) return "back";
+          return "sideR";
+        }
+        function labelFor(a) {
+          return LABELS[Math.floor(norm(a) / 45 + 0.5) % 8];
+        }
+
+        var bubbleTimer = null;
+        var bubbleW = 0, bubbleH = 0, bubbleScale = 0.92;
+        function say(text, holdMs) {
+          bubble.textContent = text;
+          bubble.classList.add("show");
+          bubbleW = bubble.offsetWidth;
+          bubbleH = bubble.offsetHeight;
+          if (bubbleTimer) clearTimeout(bubbleTimer);
+          bubbleTimer = setTimeout(function () {
+            bubble.classList.remove("show");
+          }, holdMs || 2400);
+        }
+
+        /* greeting timers are managed by startEntrance/stopEntrance below */
+
+        function startAnim(kind) {
+          animKind = kind;
+          animTime = 0;
+          animAngle = angle;
+          if (kind === "back" && !saidBack) {
+            saidBack = true;
+            say("うしろ姿だよ〜♡ 羽ぱたぱた", 2600);
+          }
+        }
+
+        // 戻る先の正面。勢いがある時は、回る向きの先にある正面へ。
+        function frontTarget(a, vel) {
+          if (vel > 70) return Math.ceil((a + 30) / 360) * 360;
+          if (vel < -70) return Math.floor((a - 30) / 360) * 360;
+          return Math.round(a / 360) * 360;
+        }
+        // 指を離したら、その場に止まらずくるっと回って前を向く。
+        function startReturn() {
+          returnAt = 0;
+          if (reduced) {
+            angle = Math.round(angle / 360) * 360;
+            displayAngle = angle;
+            displayVel = 0;
+            angleVel = 0;
+            returning = false;
+            if (!flying) startAnim("front");
+            return;
+          }
+          returnTarget = frontTarget(angle, angleVel);
+          returning = true;
+          if (!flying && !isReaction(animKind)) animKind = null;  // 回転コマで向きを変える
+        }
+
+        // 持ち上げたら、今の向きに合った姿で背中の羽をぱたぱたさせてすぐ飛ぶ。
+        // 飛んでいる間に指を左右へ動かすと、飛びながら一周回る動画のコマが角度に合わせて
+        // 少しずつ進む・戻るので、歩いて回る時と同じくらいなめらかに回って見える。
+        // 指を止めると一番近い向き（正面・前斜め・横・後ろ斜め・後ろとその反転の8方向）へ
+        // そっと回って、その向きの飛行ループで羽ばたき続ける（羽ばたきの位相は引き継ぐ）。
+        var FLY_PHRASES = {
+          fly: "羽ぱたぱた、飛んでるよ〜♡",
+          flyDiag: "斜め向きで飛んでるよ〜♡",
+          flySide: "横向きで飛んでるよ〜♡",
+          flyBdiag: "後ろ斜めで飛んでるよ〜♡",
+          flyBack: "後ろ向きで飛んでるよ〜♡"
+        };
+        var FLY_POSES = [
+          { kind: "fly",      flip: false, center: 0 },
+          { kind: "flyDiag",  flip: false, center: 45 },
+          { kind: "flySide",  flip: false, center: 90 },
+          { kind: "flyBdiag", flip: false, center: 135 },
+          { kind: "flyBack",  flip: false, center: 180 },
+          { kind: "flyBdiag", flip: true,  center: 225 },
+          { kind: "flySide",  flip: true,  center: 270 },
+          { kind: "flyDiag",  flip: true,  center: 315 }
+        ];
+        function flyPoseForAngle(a) {
+          return FLY_POSES[Math.floor(norm(a) / 45 + 0.5) % 8];
+        }
+        function angularDist(a, b) {
+          var d = Math.abs(norm(a) - norm(b));
+          return Math.min(d, 360 - d);
+        }
+        function signedAngleDiff(target, a) {
+          return ((target - a + 540) % 360) - 180;
+        }
+        // 飛ぶ向きを変える時の回り方。反対向きへ回る時は、後ろではなく正面を通って回る
+        function flyAngleDiff(target, a) {
+          var d = signedAngleDiff(target, a);
+          if (Math.abs(d) > 170) d = norm(a) <= 180 ? -180 : 180;
+          return d;
+        }
+        function startFlight() {
+          if (flying || reduced) return;
+          var pose = flyPoseForAngle(angle);
+          flyKind = pose.kind;
+          flyFlip = pose.flip;
+          // 向きの中心から離れた角度で飛び始めたら、回転コマで一番近い向きへ寄せてからループへ
+          flyScrub = angularDist(angle, pose.center) > 10;
+          lastFlyAngle = angle;
+          flying = true;
+          flyTargetAngle = null;  // 持ち上げただけでは向きを変えない（指の進む向きで決まる）
+          returningHome = false;
+          targetPosX = displayPosX;
+          targetPosY = displayPosY;
+          flySamples = [];
+          flyStartAngle = angle;
+          flyRotateSaid = false;
+          tween = null;
+          returning = false;
+          returnAt = 0;
+          angleVel = 0;
+          say(FLY_PHRASES[flyKind], 2800);
+          if (flyScrub) animKind = null;  // 回転コマで向きを寄せる
+          else startAnim(flyKind);  // 読み込み中でも飛行コマ指定にしておく（立った姿で浮かせない）
+        }
+        // 指を離したら、元の場所へふわっと戻って着地する。
+        // 戻る向きに顔を向け、着地の少し前から正面へ回って降りる。
+        function startReturnHome() {
+          if (!flying) return;
+          returningHome = true;
+          returnFromX = displayPosX;
+          returnFromY = displayPosY;
+          var dist = Math.hypot(displayPosX, displayPosY);
+          returnHomeDur = clamp(700 + dist * 1.15, 780, 1650);
+          returnHomeArc = clamp(dist * 0.1, 0, 42);  // 少し弧を描いて戻る
+          returnHomeStart = performance.now();
+          flyTargetAngle = dist > 24
+            ? norm(Math.atan2(displayPosX, -displayPosY) * 180 / Math.PI)
+            : 0;
+        }
+        // 着地したら正面待機へ戻る（横・後ろ向きは着地後にくるっと前を向く）。
+        function landFlight() {
+          lift = 0;
+          liftVel = 0;
+          flying = false;
+          returningHome = false;
+          flyTargetAngle = null;
+          targetPosX = 0; targetPosY = 0;
+          displayPosX = 0; displayPosY = 0;
+          flyFlip = false;
+          flyScrub = false;
+          say("ふわっと着地〜♡", 2200);
+          if (flyKind === "fly" || distToFront(angle) <= 35) {
+            angle = Math.round(angle / 360) * 360;
+            displayAngle = angle;
+            displayVel = 0;
+            startAnim("front");
+          } else {
+            animKind = null;
+            startReturn();
+          }
+          flyKind = null;
+        }
+
+        var currentKind = "front";
+        function showFrame(src, wide) {
+          if (src === currentSrc) return;
+          var parts = src.split(":");
+          if (!sheetReady(parts[0])) return;
+          if (!drawCb(entCanvas, parts[0], Number(parts[1]))) return;
+          currentSrc = src;
+          currentKind = parts[0];
+          if (wide) entCanvas.classList.add("wide"); else entCanvas.classList.remove("wide");
+        }
+        function showFlyFrame(kind, frame) {
+          var kinds = kind === "fly" ? ["fly"] : [kind, "fly", "flyDiag", "flySide", "flyBdiag", "flyBack"];
+          for (var k = 0; k < kinds.length; k++) {
+            if (sheetReady(kinds[k])) { showFrame(animSrc(kinds[k], frame), true); return; }
+          }
+        }
+
+        function render(nowMs, dt) {
+          var t = nowMs / 1000;
+          var feetY = 712;
+
+          if (animKind) {
+            var conf = ANIMS[animKind];
+            var frame = Math.floor(animTime * conf.fps);
+            if (isReaction(animKind) && frame >= conf.total) {
+              startAnim("front");  // 反応が終わったら正面待機へ戻る
+              conf = ANIMS.front;
+              frame = 0;
+            } else {
+              frame = frame % conf.total;
+            }
+            if (isFly(animKind)) showFlyFrame(animKind, frame);
+            else showFrame(animSrc(animKind, frame), conf.wide);
+            feetY = FEET[animKind][frame];
+          } else if (flying && flyScrub) {
+            // 飛びながら回るコマ。角度に合わせて少しずつ進む・戻る（3度きざみ）。
+            var fframe = Math.round(norm(displayAngle) / 360 * FLY_TURN_TOTAL) % FLY_TURN_TOTAL;
+            if (sheetReady("flyturn")) showFrame(flyTurnSrc(fframe), true);
+            else showFlyFrame(flyKind || "fly", Math.floor(animTime * 24) % ANIMS.fly.total);
+            feetY = FEET_FLYTURN[fframe] || 620;
+          } else {
+            // 回転コマ。斜め向きで止まっている時は、回転コマ自体の小さな振れで
+            // ちっびーが向きをゆらゆら変える（画像を傾けるのではない）。
+            var frameAngle = displayAngle;
+            var still = !dragging && !tween && !returning && angleVel === 0;
+            var heldStill = dragging && (nowMs - lastMoveT) / 1000 > 0.18;
+            if (!reduced && (still || heldStill) && Math.abs(angle - cardinalTarget(angle)) > 32) {
+              frameAngle += Math.sin(t * 1.9) * 4.2 + Math.sin(t * 3.1 + 1) * 1.6;
+            }
+            var wiggleAge = t - wiggleStart;
+            if (wiggleAge < 0.85) {
+              frameAngle += Math.sin(wiggleAge * 27) * 9.5 * Math.exp(-wiggleAge * 4.2);
+            }
+            var tframe = Math.round(norm(frameAngle) / 360 * TURN_TOTAL) % TURN_TOTAL;
+            showFrame(turnSrc(tframe), true);
+            feetY = 713;
+          }
+
+          // 反対側の斜め・横向き飛行は左右反転で表示する
+          if (flyFlip && isFly(animKind)) entCanvas.classList.add("flip");
+          else entCanvas.classList.remove("flip");
+
+          // 位置は、飛んでいる間は指の場所へ、地面では持ち上げ分だけ。
+          // 傾け・伸び縮み・跳ねの上下移動はしない。
+          // ただし飛行コマが出るまでは運ばない（立ったまま浮いて見せない）。
+          // 飛行コマが出たら、指の場所までふわっと追いつく。
+          var showingFly = currentKind === "fly" || currentKind === "flyturn" || isFly(currentKind);
+          if (flying) {
+            if (!showingFly) {
+              displayPosX = clamp(displayPosX, -8, 8);
+              displayPosY = Math.max(displayPosY, -8);
+            }
+          } else {
+            var liftTarget = lift * liftScale;
+            if (lift > 4) liftTarget = 4 * liftScale;
+            if (liftCatchUp && liftTarget > displayLift) {
+              displayLift += (liftTarget - displayLift) * (1 - Math.exp(-14 * dt));
+              if (liftTarget - displayLift < 2) { displayLift = liftTarget; liftCatchUp = false; }
+            } else {
+              displayLift = liftTarget;
+              liftCatchUp = false;
+            }
+            displayPosX = 0;
+            displayPosY = -displayLift;
+          }
+          entOuter.style.transform = "translate(" + displayPosX + "px," + displayPosY + "px)";
+
+          // 影：地面の真下に残り、高く飛ぶほど小さく薄くなる
+          var hopScale = Math.max(0.55, Math.min(1, 0.55 + 0.45 * (feetY - 560) / (712 - 560)));
+          groundScale += (hopScale - groundScale) * (1 - Math.exp(-11 * dt));
+          var altitude = Math.max(0, -displayPosY);
+          var gLift = Math.max(0.32, 1 - altitude / 520);
+          entGround.style.transform = "translateX(-50%) translateY(" + (-displayPosY) + "px) scale(" + (gLift * groundScale) + ")";
+          entGround.style.opacity = String(Math.max(0.12, (1 - altitude / 460) * (0.55 + 0.45 * groundScale)));
+
+          // 吹き出しは常にちっびーのすぐ上。飛び回る時も一緒に動き、
+          // 画面の端でははみ出さないよう内側へ寄せる
+          var W = entStage.clientWidth, H = entStage.clientHeight;
+          if (W && H && bubbleW) {
+            var charW = W * 0.322;
+            var headX = W * 0.75 + displayPosX;              // ちっびーの頭の中心
+            var headY = H * 0.622 + displayPosY + charW * 0.05;  // 頭のてっぺんあたり
+            var bx = clamp(headX - bubbleW / 2, 4, Math.max(4, W - bubbleW - 4));
+            var by = Math.max(4, headY - bubbleH - 9);
+            var targetScale = bubble.classList.contains("show") ? 1 : 0.92;
+            bubbleScale += (targetScale - bubbleScale) * (1 - Math.exp(-16 * dt));
+            bubble.style.transform =
+              "translate(" + bx + "px," + by + "px) scale(" + bubbleScale + ")";
+            bubble.style.transformOrigin = (headX - bx) + "px " + (bubbleH + 4) + "px";
+          }
+
+        }
+
+
+        var lastT = performance.now();
+        var lastMoveT = 0;
+        function loop(now) {
+          var dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          if (!entActive) { requestAnimationFrame(loop); return; }
+          var stillFor = dragging ? (now - lastMoveT) / 1000 : 0;
+
+          // 飛んでいる間は指の場所へなめらかに追いつく（画面の端では止まる）
+          if (flying && dragging) {
+            var follow = 1 - Math.exp(-20 * dt);
+            displayPosX += (targetPosX - displayPosX) * follow;
+            displayPosY += (targetPosY - displayPosY) * follow;
+            if (Math.abs(targetPosX - displayPosX) < 0.4) displayPosX = targetPosX;
+            if (Math.abs(targetPosY - displayPosY) < 0.4) displayPosY = targetPosY;
+          }
+          // 指を離したら、少し弧を描いて元の場所へふわっと戻り、着地する
+          if (returningHome) {
+            var rp = Math.min(1, (now - returnHomeStart) / returnHomeDur);
+            var re = rp < 0.5 ? 4 * rp * rp * rp : 1 - Math.pow(-2 * rp + 2, 3) / 2;
+            displayPosX = returnFromX * (1 - re);
+            displayPosY = Math.max(flyBounds.minY,
+              returnFromY * (1 - re) - Math.sin(rp * Math.PI) * returnHomeArc);
+            targetPosX = displayPosX;
+            targetPosY = displayPosY;
+            if (rp > 0.72) flyTargetAngle = 0;  // 着地の少し前から正面へ回る
+            if (rp >= 1) {
+              displayPosX = 0; displayPosY = 0;
+              targetPosX = 0; targetPosY = 0;
+              landFlight();
+            }
+          }
+
+          if (tween) {
+            var p = Math.min(1, (now - tween.start) / tween.dur);
+            var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+            angle = tween.from + (tween.to - tween.from) * e;
+            angleVel = 0;
+            if (p >= 1) {
+              angle = tween.to;
+              tween = null;
+              if (!reduced && !flying && distToFront(angle) < 1) startAnim("front");
+            }
+          } else if (returning && !dragging) {
+            // バネで正面へ。歩いて回るコマなので、ゆっくり戻る。
+            var racc = -2.4 * 2.4 * (angle - returnTarget) - 2 * 0.92 * 2.4 * angleVel;
+            angleVel += racc * dt;
+            angle += angleVel * dt;
+            if (Math.abs(angle - returnTarget) < 1.2 && Math.abs(angleVel) < 22) {
+              angle = returnTarget;
+              angleVel = 0;
+              returning = false;
+              if (!flying) startAnim("front");
+            }
+          } else if (!dragging && Math.abs(angleVel) > 3) {
+            // 慣性：ゆっくり減速して長くくるくる回る
+            angle += angleVel * dt;
+            angleVel *= Math.exp(-0.95 * dt);
+            if (Math.abs(angleVel) <= 3) angleVel = 0;
+          }
+
+          if (returnAt && now >= returnAt && !dragging && !tween && !flying) startReturn();
+
+          // 横・後ろ向きの待機は、指で押さえている間だけ。離したら正面へ戻る。
+          var active = !!tween || returning || Math.abs(angleVel) > 25 || (dragging && stillFor <= 0.18);
+          if (!reduced && dragging && !flying && !active && !isReaction(animKind)) {
+            var target = cardinalTarget(angle);
+            var dist = Math.abs(angle - target);
+            if (dist <= 32) {
+              // まえ・よこ・うしろの近くで止めたら、その向きまで回転コマで向いてから
+              // 向きに合った待機コマを再生し続ける（押さえたままでも止まらない）。
+              var kind = kindForTarget(target);
+              if (animKind !== kind) {
+                var step = (target - angle) * (1 - Math.exp(-(dragging ? 7 : 3.6) * dt));
+                angle += step;
+                if (dragging) dragStartAngle += step;  // 指を動かし直した時に飛ばないように
+                if (Math.abs(target - angle) < 1.6) {
+                  angle = target;
+                  startAnim(kind);
+                }
+              }
+            } else if (animKind) {
+              animKind = null;  // 斜め向きは回転コマの振れで動く
+            }
+          }
+
+          // 表示角度はバネで目標へ追いつく（指の震えを吸収しつつ、遅れは小さく）
+          var steps = Math.max(1, Math.ceil(dt / 0.008));
+          var sdt = dt / steps;
+          for (var s = 0; s < steps; s++) {
+            var acc = 24 * 24 * (angle - displayAngle) - 2 * 1.05 * 24 * displayVel;
+            displayVel += acc * sdt;
+            displayAngle += displayVel * sdt;
+          }
+          if (Math.abs(angle - displayAngle) < 0.01 && Math.abs(displayVel) < 0.5) {
+            displayAngle = angle;
+            displayVel = 0;
+          }
+
+          if (!dragging) {
+            if (flying) {
+              if (!returningHome) startReturnHome();
+            } else {
+              var lacc = -82 * lift - 10.5 * liftVel;
+              liftVel += lacc * dt;
+              lift += liftVel * dt;
+              if (lift < 0) {
+                lift = 0;
+                liftVel = Math.abs(liftVel) > 160 ? -liftVel * 0.32 : 0;
+              }
+            }
+          }
+
+          // 持ち上げたらすぐ羽で飛ぶ。ゆっくり持ち上げても、すっと持ち上げても、勢いで浮いても同じ。
+          if (!reduced) {
+            if (flying) {
+              // 進む向きへ、一周動画のコマを角度で送ってなめらかに回る。
+              // 向きがそろったら、その向きの飛行ループで羽ばたき続ける。
+              var pose = flyPoseForAngle(angle);
+              var flyDiff = flyTargetAngle === null ? 0 : flyAngleDiff(flyTargetAngle, angle);
+              var chasing = flyTargetAngle !== null && Math.abs(flyDiff) > 1.6 &&
+                            (dragging || returningHome);
+              lastFlyAngle = angle;
+              if (chasing) {
+                angle += flyDiff * (1 - Math.exp(-8 * dt));
+                pose = flyPoseForAngle(angle);
+                flyScrub = true;
+                flyKind = pose.kind;
+                flyFlip = pose.flip;
+                animKind = null;  // 回転コマで回す
+              } else if (flyScrub) {
+                var settleTarget = angle + signedAngleDiff(pose.center, angle);
+                var settleStep = (settleTarget - angle) * (1 - Math.exp(-5.5 * dt));
+                angle += settleStep;
+                flyKind = pose.kind;
+                flyFlip = pose.flip;
+                animKind = null;
+                if (Math.abs(settleTarget - angle) < 1.6) {
+                  angle = settleTarget;
+                  flyScrub = false;  // 向きがそろったら、その向きのループで羽ばたき続ける
+                }
+              } else {
+                flyKind = pose.kind;
+                flyFlip = pose.flip;
+              }
+              if (!flyRotateSaid && angularDist(angle, flyStartAngle) > 55) {
+                flyRotateSaid = true;
+                say("飛びながらくるくる〜♡", 2400);
+              }
+              // すぐ飛行ループへ（読み込み中は読めている飛行コマを出す）。
+              // 回転コマからループへ替わる時は、羽ばたきの位相を引き継いで羽を止めない。
+              if (!flyScrub && animKind !== flyKind) {
+                var prevKind = animKind;
+                var keepTime = animTime;
+                startAnim(flyKind);
+                if (isFly(prevKind) || prevKind === null) animTime = keepTime;
+              }
+            } else if (lift > 16) {
+              startFlight();
+            }
+          }
+
+          if (animKind || flying) {
+            // 飛んでいる間は回転コマ中も羽ばたきの時計を進めておき、ループへ位相を引き継ぐ
+            var speed = now < exciteUntil ? 1.65 : 1;
+            animTime += dt * speed;
+          }
+
+          render(now, dt);
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+
+        // ハートの飛び散り
+        function burstHearts(x, y) {
+          var rect = entStage.getBoundingClientRect();
+          for (var i = 0; i < 7; i++) {
+            var h = document.createElement("span");
+            h.className = "cb-heart";
+            h.textContent = i % 3 === 2 ? "✦" : "♡";
+            h.style.left = (x - rect.left) + "px";
+            h.style.top = (y - rect.top) + "px";
+            h.style.fontSize = (15 + Math.random() * 14) + "px";
+            entStage.appendChild(h);
+            var dx = (Math.random() - 0.5) * 150;
+            var dy = -60 - Math.random() * 110;
+            var anim = h.animate([
+              { transform: "translate(-50%,-50%) scale(.5)", opacity: 1 },
+              { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.15) rotate(" + (Math.random() * 50 - 25) + "deg)", opacity: 0 }
+            ], { duration: 850 + Math.random() * 350, easing: "cubic-bezier(.2,.8,.4,1)" });
+            anim.onfinish = (function (el) { return function () { el.remove(); }; })(h);
+          }
+        }
+
+        // つんつん反応は4パターン。セリフも反応に合わせる。
+        var REACTIONS = {
+          tickle:   ["くすぐったいよ〜♡", "えへへ♡", "きゃっ♡"],
+          surprise: ["わっ、びっくりした〜！", "きゃっ！？", "びっくりしたぁ…"],
+          angry:    ["もうっ、ぷんぷん！", "つつきすぎだよ〜！", "ぷいっ！"],
+          shy:      ["えへへ、照れちゃう♡", "もう、くすぐったいよぉ…", "ふふっ♡"]
+        };
+        function pickReaction() {
+          // 読み込みが済んだパターンの中から、前回と違うものをランダムに
+          var ready = REACTION_KINDS.filter(function (k) { return sheetReady(k); });
+          if (!ready.length) return null;
+          var choices = ready.filter(function (k) { return k !== lastReaction; });
+          if (!choices.length) choices = ready;
+          return choices[Math.floor(Math.random() * choices.length)];
+        }
+        function poke(x, y) {
+          burstHearts(x, y);
+          if (reduced) { say("えへへ♡", 2200); return; }
+          if (flying) { say("飛んでるよ〜♡ 羽ぱたぱた", 2000); return; }
+          if (isReaction(animKind) || animKind === "front" || distToFront(displayAngle) <= 35) {
+            // 正面では、4パターンの反応からランダムに再生する
+            var kind = pickReaction();
+            if (!kind) { say("えへへ♡", 2200); return; }
+            lastReaction = kind;
+            var phrases = REACTIONS[kind];
+            say(phrases[Math.floor(Math.random() * phrases.length)], 2600);
+            angle = Math.round(angle / 360) * 360;
+            displayAngle = angle;
+            displayVel = 0;
+            angleVel = 0;
+            tween = null;
+            returning = false;
+            returnAt = 0;
+            startAnim(kind);
+            animTime = kind === "tickle" ? 0.148 : 0.059;  // 反応が始まる少し手前から
+          } else if (animKind === "side" || animKind === "sideR") {
+            // 横向きでは、跳ねるところへ移ってしばらく速く跳ねてから、正面へ戻る
+            say("わっ、横からつついた〜", 2200);
+            animTime = 3.5;
+            exciteUntil = performance.now() + 1900;
+            returnAt = performance.now() + 1600;
+          } else if (animKind === "back") {
+            // 後ろ向きでは、羽ぱたぱた＋跳ねるところへ移って速く動いてから、正面へ戻る
+            say("後ろからつついた〜？", 2200);
+            animTime = 2.42;
+            exciteUntil = performance.now() + 1900;
+            returnAt = performance.now() + 1600;
+          } else {
+            // 斜め向きでは、回転コマで小さく振れて反応してから、正面へ戻る
+            say("きゃっ♡", 2000);
+            wiggleStart = performance.now() / 1000;
+            returnAt = performance.now() + 650;
+          }
+        }
+
+        // ポインタ操作
+        var startX = 0, startY = 0, lastX = 0, lastY = 0, startT = 0, moved = 0;
+        var dragStartAngle = 0, dragStartLift = 0;
+        var velSamples = [];
+        entTouch.addEventListener("pointerdown", function (e) {
+          cancelIntro();
+          dragging = true;
+          tween = null;
+          returning = false;
+          if (returningHome) {
+            // 戻っている途中でも、つかめばその場所からまた運べる
+            returningHome = false;
+            targetPosX = displayPosX;
+            targetPosY = displayPosY;
+            flyTargetAngle = null;
+          }
+          flySamples = [{ t: performance.now(), x: e.clientX, y: e.clientY }];
+          returnAt = 0;
+          angleVel = 0;
+          if (!animKind) angle = displayAngle;
+          dragStartAngle = angle;
+          dragStartLift = lift;
+          startX = lastX = e.clientX;
+          startY = lastY = e.clientY;
+          startT = performance.now();
+          lastMoveT = startT;
+          moved = 0;
+          velSamples = [{ t: startT, x: e.clientX, y: e.clientY }];
+          lastInteract = Date.now();
+          entTouch.setPointerCapture(e.pointerId);
+        });
+        entTouch.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+        entTouch.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          var dx = e.clientX - lastX;
+          var dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
+          moved += Math.abs(dx) + Math.abs(dy);
+          if (Math.abs(dx) + Math.abs(dy) > 1.5) lastMoveT = performance.now();
+          if (flying) {
+            // 飛んでいる間は、指の動きの分だけ画面の中を自由に飛び回る。
+            // 端でははみ出さずに止まり、指を戻せばすぐ戻れる。
+            targetPosX = clamp(targetPosX + dx, flyBounds.minX, flyBounds.maxX);
+            targetPosY = clamp(targetPosY + dy, flyBounds.minY, flyBounds.maxY);
+            lift = Math.max(0, -targetPosY / liftScale);
+            // 進む向きへ自然に向く。左右がはっきりした時だけ向きを決め、
+            // まっすぐ上へ運ぶ時は今の向きのまま（持ち上げた姿のまま飛ぶ）
+            var nowMs = performance.now();
+            flySamples.push({ t: nowMs, x: e.clientX, y: e.clientY });
+            while (flySamples.length > 2 && nowMs - flySamples[0].t > 140) flySamples.shift();
+            var vx = e.clientX - flySamples[0].x;
+            var vy = e.clientY - flySamples[0].y;
+            if (Math.hypot(vx, vy) > 12 && Math.abs(vx) > Math.abs(vy) * 0.65) {
+              if (vx > 0) {
+                flyTargetAngle = vy < -Math.abs(vx) * 0.55 ? 225
+                               : vy > Math.abs(vx) * 0.55 ? 315 : 270;
+              } else {
+                flyTargetAngle = vy < -Math.abs(vx) * 0.55 ? 135
+                               : vy > Math.abs(vx) * 0.55 ? 45 : 90;
+              }
+            }
+          } else {
+            // 地面では、押した場所からの距離で角度を決める（指の向きに顔がついてくる、約340pxで一周）
+            angle = dragStartAngle - (e.clientX - startX) * 1.05;
+            // 待機・反応コマ中でも、指がはっきり動いたら回転コマへ戻る
+            if (animKind && Math.abs(angle - animAngle) > 9) animKind = null;
+            // 上へ引っぱると持ち上がる、下へは少し沈む
+            lift = Math.max(-26, Math.min(205, dragStartLift - (e.clientY - startY) * 1.35));
+            if (lift > 16) startFlight();  // 持ち上げたらその場ですぐ羽で飛行へ
+          }
+          velSamples.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+          while (velSamples.length > 2 && performance.now() - velSamples[0].t > 110) velSamples.shift();
+          lastInteract = Date.now();
+        });
+        function endPointer(e) {
+          if (!dragging) return;
+          dragging = false;
+          var dtMs = performance.now() - startT;
+          lastInteract = Date.now();
+          if (e.type === "pointercancel" && flying) {
+            angleVel = 0;
+            startReturnHome();
+            return;
+          }
+          if (moved < 12 && dtMs < 450) {
+            // タップ＝つんつん。飛んでいる時にタップしたら、反応してから元の場所へ戻る
+            angleVel = 0;
+            poke(e.clientX, e.clientY);
+            if (flying) startReturnHome();
+            return;
+          }
+          // 離した瞬間の勢いを引き継ぐ（直近の動きだけを見て、止めてから離したら勢いなし）
+          var first = velSamples[0];
+          var span = Math.max(16, performance.now() - first.t) / 1000;
+          var stale = performance.now() - velSamples[velSamples.length - 1].t > 90;
+          angleVel = stale ? 0 : Math.max(-1080, Math.min(1080, -(e.clientX - first.x) * 1.05 / span));
+          liftVel = stale ? 0 : Math.max(-500, Math.min(650, -(e.clientY - first.y) * 1.35 / span));
+          if (lift <= 0 && liftVel < 0) liftVel = 0;
+          if (Math.abs(angleVel) < 14) angleVel = 0;
+          if (flying) {
+            // 飛んでいる時は回転の勢いはなし。羽ばたきながら元の場所へふわっと戻る
+            angleVel = 0;
+            liftVel = 0;
+            startReturnHome();
+            return;
+          }
+          // 指を離したら、その場に止まらずくるっと回って前を向く
+          // （勢いがある時は少し回ってから正面へ）
+          if (!(distToFront(angle) < 2 && angleVel === 0 && animKind === "front")) {
+            startReturn();
+          }
+        }
+        entTouch.addEventListener("pointerup", endPointer);
+        entTouch.addEventListener("pointercancel", endPointer);
+
+        // キーボード
+        entTouch.addEventListener("keydown", function (e) {
+          cancelIntro();
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            if (flying) { e.preventDefault(); return; }
+            if (!flying) animKind = null;
+            tween = null;
+            angleVel = e.key === "ArrowLeft" ? 300 : -300;
+            startReturn();  // くるっと回って正面へ戻る
+            e.preventDefault();
+          }
+          else if (e.key === "ArrowUp" || e.key === " ") {
+            var r = entOuter.getBoundingClientRect();
+            poke(r.left + r.width / 2, r.top + r.height / 3);
+            e.preventDefault();
+          }
+          lastInteract = Date.now();
+        });
+
+        /* The entrance is the first screen: start her right away
+           (the village trial greets on open). Facility frames keep
+           preloading in the background as before. */
+        
+
+        
+  window.__cbStopEntrance = stopEntrance;
+  window.__cbStartEntrance = function () {
+    if (document.body.classList.contains("locked")) return;
+    if (!document.getElementById("screenEntrance").classList.contains("on")) return;
+    startEntrance();
+  };
+  /* 入口カギが開いたら挨拶を始め、閉じたら全部止める */
+  new MutationObserver(function () {
+    if (document.body.classList.contains("locked")) {
+      stopEntrance();
+      if (window.__cbStopAll) window.__cbStopAll();
+    } else {
+      window.__cbStartEntrance();
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.__cbStartEntrance();
+})();
+
+</script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
