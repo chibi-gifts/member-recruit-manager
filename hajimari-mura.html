@@ -3096,6 +3096,8 @@ var entranceStage = document.getElementById("cbEntStage");
         }
         function stopEntrance() {
           entActive = false;
+          /* 次に入口へ戻ったとき（再ログインなど）挨拶を最初から再生する */
+          entranceStarted = false;
           cancelIntro();
           if (entReminderTimer) { clearTimeout(entReminderTimer); entReminderTimer = null; }
           if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = null; }
