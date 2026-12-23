@@ -2482,6 +2482,22 @@ function enterVillageTap(){
   screenEntrance.classList.add("entering");
   entranceTimer=setTimeout(finishEntrance,1180);
 }
+/* ログインしたあとは全体マップではなく入口から始める。
+   村から出る（ログアウト）→再ログインでも、入口→看板タップ→全体マップの流れに戻す */
+window.__resetToEntrance=function(){
+  enteredVillage=false;
+  if(entranceTimer){clearTimeout(entranceTimer);entranceTimer=null}
+  current={fac:null,page:0};
+  if(window.__cbStopAll)window.__cbStopAll();
+  document.body.classList.remove("fac-mode");
+  screenMap.classList.remove("on");
+  FAC_ORDER.forEach(function(f){
+    document.getElementById("fac-"+f).classList.remove("on");
+    PAGES[f].forEach(function(pg){pg.block.classList.remove("on")});
+  });
+  screenEntrance.classList.remove("entering");
+  screenEntrance.classList.add("on");
+};
 document.getElementById("cbSignBtn").addEventListener("click",enterVillageTap);
 document.getElementById("cbEnterBtn").addEventListener("click",enterVillageTap);
 function navigateScroll(id,btn){
@@ -3976,6 +3992,7 @@ async function unlock(user,role){
   }catch(e){loadFailed=true}
   currentCfg=cfg;
   if(window.__applyHajimariLinks)window.__applyHajimariLinks(cfg);
+  if(window.__resetToEntrance)window.__resetToEntrance();
   document.body.classList.remove("locked");
   $("gateOverlay").hidden=true;
   $("logoutBtn").hidden=false;
