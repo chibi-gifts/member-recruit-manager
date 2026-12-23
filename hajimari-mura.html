@@ -1050,15 +1050,19 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     border-radius:24px;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
   .cb-sign-hotspot:active{background:rgba(255,255,255,.18)}
   .cb-sign-hotspot:focus-visible{outline:3px dashed #fff;outline-offset:-6px}
-  .cb-sign-hotspot::before,.cb-sign-hotspot::after{content:"✨";position:absolute;pointer-events:none;
-    font-size:clamp(28px,8cqw,40px);line-height:1;opacity:1;
-    filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #ffd94d) drop-shadow(0 2px 3px rgba(120,70,0,.55));
-    animation:cbSignSparkle 2.2s ease-in-out infinite}
-  .cb-sign-hotspot::before{left:3%;top:42%}
-  .cb-sign-hotspot::after{right:3%;top:62%;animation-delay:1.1s}
-  @keyframes cbSignSparkle{0%,100%{opacity:.8;transform:scale(1) rotate(0deg)}
-    50%{opacity:1;transform:scale(1.3) rotate(20deg)}}
-  @media (prefers-reduced-motion:reduce){.cb-sign-hotspot::before,.cb-sign-hotspot::after{animation:none;opacity:1}}
+  .cb-sign-spark{position:absolute;pointer-events:none;color:#ffe14d;
+    font-size:clamp(48px,15cqw,72px);line-height:1;opacity:1;font-weight:900;
+    text-shadow:0 0 4px #fff,0 0 10px #fff,0 0 18px #ffd94d,0 0 30px #ffb300,
+      2px 2px 0 rgba(146,84,0,.85),-2px 2px 0 rgba(146,84,0,.85),
+      2px -2px 0 rgba(146,84,0,.85),-2px -2px 0 rgba(146,84,0,.85);
+    animation:cbSignSparkle 1.6s ease-in-out infinite}
+  .cb-sign-spark.s1{left:-2%;top:30%}
+  .cb-sign-spark.s2{right:-2%;top:30%;animation-delay:.4s}
+  .cb-sign-spark.s3{left:1%;top:72%;animation-delay:.8s;font-size:clamp(40px,12cqw,58px)}
+  .cb-sign-spark.s4{right:1%;top:72%;animation-delay:1.2s;font-size:clamp(40px,12cqw,58px)}
+  @keyframes cbSignSparkle{0%,100%{opacity:.65;transform:scale(.78) rotate(0deg)}
+    50%{opacity:1;transform:scale(1.18) rotate(24deg)}}
+  @media (prefers-reduced-motion:reduce){.cb-sign-spark{animation:none;opacity:1}}
   .cb-ent-outer{position:absolute;z-index:3;left:58.9%;top:62.2%;width:32.2%;touch-action:none;cursor:grab;
     outline:none;will-change:transform;-webkit-tap-highlight-color:transparent;opacity:0}
   .cb-ent-outer.ready{opacity:1}
@@ -1206,7 +1210,7 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
       <img class="entrance-img" id="cbEntBg" data-img="7e66b7b4e33c" draggable="false"
         alt="争奪戦オプチャへようこそ！はじまりの村、と書かれた木の看板の門。門の向こうにワープゲート、ルールの館、新ふみログ図書館が見え、左に各施設への道標があります。">
       <button type="button" class="cb-sign-hotspot" id="cbSignBtn"
-        aria-label="はじまりの村の看板。タップすると看板の下をくぐって全体マップへ進みます"></button>
+        aria-label="はじまりの村の看板。タップすると看板の下をくぐって全体マップへ進みます"><span class="cb-sign-spark s1" aria-hidden="true">✦</span><span class="cb-sign-spark s2" aria-hidden="true">✦</span><span class="cb-sign-spark s3" aria-hidden="true">✦</span><span class="cb-sign-spark s4" aria-hidden="true">✦</span></button>
       <div class="cb-ent-bubble" id="cbEntBubble" role="status" aria-live="polite"></div>
       <div class="cb-ent-outer" id="cbEntOuter" tabindex="0" role="application"
         aria-label="ちっびー。左右にドラッグするとゆっくり歩いて回転し、押さえている間はその向きで手を振ります。指を離すとくるっと回って前を向きます。上へ持ち上げると背中の羽ですぐ飛び、指の動きに合わせて画面の中を自由に飛び回ります。指を離すと元の場所へふわっと戻って着地します。タップするといろいろな反応をします。">
@@ -2533,6 +2537,7 @@ window.__resetToEntrance=function(){
   enteredVillage=false;
   if(entranceTimer){clearTimeout(entranceTimer);entranceTimer=null}
   current={fac:null,page:0};
+  if(window.__cbStopEntrance)window.__cbStopEntrance();
   if(window.__cbStopAll)window.__cbStopAll();
   document.body.classList.remove("fac-mode");
   screenMap.classList.remove("on");
@@ -3081,20 +3086,26 @@ var entranceStage = document.getElementById("cbEntStage");
           entReminderTimer = setTimeout(function () {
             entReminderTimer = null;
             if (!entActive) return;
-            say("はじまりの村の看板をタップしてね♪", 5200);
+            say("はじまりの村の看板をタップしてね♪", 15000);
             scheduleSignReminder(17000);
           }, delayMs);
         }
-        function startEntrance() {
+        function startEntrance(force) {
           entActive = true;
           measure();
+          if (force) {
+            /* 再ログイン時など、挨拶を必ず最初から再生する */
+            cancelIntro();
+            if (entReminderTimer) { clearTimeout(entReminderTimer); entReminderTimer = null; }
+            entranceStarted = false;
+          }
           if (entranceStarted) return;
           entranceStarted = true;
           introTimers = [
-            setTimeout(function () { if (entActive) say("こんにちは〜♡争奪戦オプチャへようこそ！", 3400); }, 600),
-            setTimeout(function () { if (entActive) say("一緒にがんばろうね♡", 3000); }, 4300)
+            setTimeout(function () { if (entActive) say("こんにちは〜♡争奪戦オプチャへようこそ！", 3800); }, 500),
+            setTimeout(function () { if (entActive) say("一緒にがんばろうね♡", 3600); }, 4700)
           ];
-          scheduleSignReminder(7600);
+          scheduleSignReminder(8700);
         }
         function stopEntrance() {
           entActive = false;
@@ -3945,10 +3956,20 @@ var entranceStage = document.getElementById("cbEntStage");
 
         
   window.__cbStopEntrance = stopEntrance;
-  window.__cbStartEntrance = function () {
+  window.__cbStartEntrance = function (force) {
     if (document.body.classList.contains("locked")) return;
     if (!document.getElementById("screenEntrance").classList.contains("on")) return;
-    startEntrance();
+    if (!force) { startEntrance(); return; }
+    /* 入口が実際に表示されてから挨拶を始める（ログイン処理中に進んで終わらないように） */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        setTimeout(function () {
+          if (document.body.classList.contains("locked")) return;
+          if (!document.getElementById("screenEntrance").classList.contains("on")) return;
+          startEntrance(true);
+        }, 120);
+      });
+    });
   };
   /* 入口カギが開いたら挨拶を始め、閉じたら全部止める */
   new MutationObserver(function () {
@@ -4044,9 +4065,18 @@ async function unlock(user,role){
   $("logoutBtn").hidden=false;
   $("adminPanelBtn").hidden=!isAdmin;
   window.dispatchEvent(new Event("resize"));
+  if(window.__cbStartEntrance)window.__cbStartEntrance(true);
   if(loadFailed&&window.__hajimariToast)window.__hajimariToast("リンク設定を読み込めませんでした。少し待って開き直してね🌿");
 }
-async function checkUser(user){
+let checkPromise=null,checkKey=null;
+function checkUser(user){
+  const key=user?user.uid:"none";
+  if(checkPromise&&checkKey===key)return checkPromise;
+  checkKey=key;
+  checkPromise=checkUserInner(user).finally(()=>{if(checkKey===key){checkPromise=null;checkKey=null}});
+  return checkPromise;
+}
+async function checkUserInner(user){
   if(!user){lock();$("gateStatus").textContent="メンバー名と暗証番号を入れてください。";return false}
   if(user.isAnonymous){try{await signOut(auth)}catch(e){} lock();return false}
   try{
