@@ -1111,6 +1111,56 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   body:not(.fac-mode) #logoutBtn{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   body:not(.fac-mode) #adminPanelBtn{bottom:calc(54px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 </style>
+
+<style>
+  /* ===== 見えている範囲に収める（アプリ内ブラウザのバー対策） =====
+     visualViewport の高さ・位置を JS が --vvh / --vvtop / --vvbottom に入れ、
+     LINE等のアプリ内ブラウザではバーがかぶさる分を --top-reserve /
+     --bottom-reserve として空ける。内容はその内側に収まる。 */
+  :root{--vvh:100dvh;--vvtop:0px;--vvbottom:0px;--top-reserve:0px;--bottom-reserve:0px;
+    --vis-h:calc(var(--vvh) - var(--top-reserve) - var(--bottom-reserve))}
+  .phone{position:fixed;left:50%;transform:translateX(-50%);
+    top:calc(var(--vvtop) + var(--top-reserve));width:min(620px,100%);
+    height:var(--vis-h);max-height:var(--vis-h)}
+  /* 入口：ステージを見える高さに合わせて中央へ。ヒントと村から出るは重ねない */
+  .cb-ent-stage{width:min(100%,calc((var(--vis-h) - 118px)*0.75))}
+  .entrance-img{width:min(100%,calc((var(--vis-h) - 118px)*0.75))}
+  .entrance-hint{bottom:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  /* 全体マップ：看板→マップ→おすすめルートを見える範囲いっぱいに配る */
+  #screenMap.on{height:100%;justify-content:flex-start;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 10px
+      calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #screenMap .scene{margin:auto;width:min(100%,calc((var(--vis-h) - 226px
+      - env(safe-area-inset-top,0px)
+      - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))*0.878))}
+  .map-route{margin-top:0}
+  /* 施設：見える高さの中で画像と上下バーを収める */
+  .facility{height:100%}
+  .page-art-wrap{--art-h:calc(var(--vis-h) - 212px - env(safe-area-inset-top,0px)
+      - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #facTop{top:calc(var(--vvtop) + var(--top-reserve))}
+  #facBottom{bottom:calc(var(--vvbottom) + var(--bottom-reserve))}
+  /* 固定ボタン・シート・拡大・入口カギも見える範囲の内側へ */
+  body:not(.fac-mode) #logoutBtn{bottom:calc(var(--vvbottom) + var(--bottom-reserve) + 10px
+      + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body:not(.fac-mode) #adminPanelBtn{bottom:calc(var(--vvbottom) + var(--bottom-reserve) + 52px
+      + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.fac-mode #logoutBtn{bottom:calc(var(--vvbottom) + var(--bottom-reserve) + 96px
+      + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.fac-mode #adminPanelBtn{bottom:calc(var(--vvbottom) + var(--bottom-reserve) + 138px
+      + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #sheet{height:min(calc(var(--vis-h) - 12px),100%);bottom:calc(var(--vvbottom) + var(--bottom-reserve))}
+  .part-sheet{max-height:calc(var(--vis-h) - 24px)}
+  #zoomClose{top:calc(var(--vvtop) + var(--top-reserve) + 12px + env(safe-area-inset-top,0px))}
+  #zoomHint{bottom:calc(var(--vvbottom) + var(--bottom-reserve) + 16px
+      + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #gateOverlay{padding-top:calc(var(--top-reserve) + 20px);
+    padding-bottom:calc(var(--bottom-reserve) + 20px)}
+  #adminOverlay{padding-top:calc(var(--top-reserve) + 16px);
+    padding-bottom:calc(var(--bottom-reserve) + 16px)}
+  .toast{bottom:calc(var(--vvbottom) + var(--bottom-reserve) + 104px
+      + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+</style>
 </head>
 <body class="locked">
 
@@ -4104,6 +4154,35 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     $("adminMsg").textContent="保存できませんでした。保存ルールの公開がまだかもしれません。";$("adminMsg2").textContent="保存できませんでした。保存ルールの公開がまだかもしれません。";
   }finally{btn.disabled=false;btn.textContent="保存する"}
 });
+</script>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  /* LINEなどのアプリ内ブラウザは上下にバーがかぶさることがあるため、
+     その分だけ内容を内側へ寄せる。通常のブラウザでは余白なし。 */
+  var inApp=/Line\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(navigator.userAgent||"");
+  if(inApp){
+    root.style.setProperty("--top-reserve","68px");
+    root.style.setProperty("--bottom-reserve","58px");
+  }
+  function syncViewport(){
+    var vv=window.visualViewport;
+    var h=vv?vv.height:window.innerHeight;
+    var top=vv?vv.offsetTop:0;
+    var bottom=Math.max(0,window.innerHeight-h-top);
+    root.style.setProperty("--vvh",h+"px");
+    root.style.setProperty("--vvtop",top+"px");
+    root.style.setProperty("--vvbottom",bottom+"px");
+  }
+  syncViewport();
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",syncViewport);
+    window.visualViewport.addEventListener("scroll",syncViewport);
+  }
+  window.addEventListener("resize",syncViewport);
+  window.addEventListener("orientationchange",function(){setTimeout(syncViewport,60)});
+})();
 </script>
 </body>
 </html>
