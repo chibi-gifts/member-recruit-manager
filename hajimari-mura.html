@@ -1090,6 +1090,26 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     .cb-fac.flying,.cb-map.flying{animation:none;opacity:1;transform:none}
     .cb-fac.hop canvas,.cb-map.hop canvas,.cb-fac.peeking canvas{animation:none}
   }
+
+  /* ===== 全体マップ：画像全体が一画面に収まる配置 =====
+     大きな案内カード（静止ちっびー）はやめ、看板の上に着地する
+     動くちっびーの小さな吹き出し案内を主役にする */
+  #screenMap{--plaza-h:0px}
+  #screenMap.on{padding:calc(10px + env(safe-area-inset-top,0px)) 10px
+    calc(54px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #screenMap .plaza{display:none}
+  #screenMap .scene{flex:0 1 auto;margin:auto;
+    width:min(100%,calc((100dvh - 212px
+      - env(safe-area-inset-top,0px)
+      - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))*0.878))}
+  .map-route{flex:none;margin:0 auto;text-align:center;width:max-content;max-width:calc(100% - 8px);
+    background:linear-gradient(180deg,#c98d4b,#a56c33);border:3px solid #8a5a2b;border-radius:16px;
+    color:#fff7e6;font-weight:900;font-size:13.5px;line-height:1.55;padding:7px 16px;
+    box-shadow:0 4px 0 #6e451f,0 10px 20px rgba(90,60,20,.3);text-shadow:0 2px 0 rgba(90,50,10,.55)}
+  .map-route small{display:block;font-size:11.5px;color:#ffe9b8}
+  /* 施設画面以外では下バーがないので、村から出る／リンク設定は画面下に置く */
+  body:not(.fac-mode) #logoutBtn{bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body:not(.fac-mode) #adminPanelBtn{bottom:calc(54px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 </style>
 </head>
 <body class="locked">
@@ -1181,17 +1201,17 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     <span class="smoke s2" aria-hidden="true"></span>
     <span class="smoke s3" aria-hidden="true"></span>
     <button type="button" class="map-hotspot" data-scroll="fac-warp" aria-label="③ワープゲートの説明へ移動する" style="left:7%;top:4%;width:29%;height:26%">
-      <span class="num" style="left:0;top:0;background:linear-gradient(180deg,#4db2f0,#2478b8);animation-delay:.6s" aria-hidden="true">3</span>
+      <span class="num" style="left:0;top:12px;background:linear-gradient(180deg,#4db2f0,#2478b8);animation-delay:.6s" aria-hidden="true">3</span>
       <span class="spark" style="left:2px;top:42px" aria-hidden="true">✦</span>
       <span class="spark" style="right:2px;top:8px;animation-delay:.5s" aria-hidden="true">✦</span>
     </button>
     <button type="button" class="map-hotspot" data-scroll="fac-rules" aria-label="①ルールの館の説明へ移動する" style="left:40%;top:0;width:36%;height:27%">
-      <span class="num" style="left:2px;top:4px;background:linear-gradient(180deg,#b18ae8,#7c4fc0)" aria-hidden="true">1</span>
+      <span class="num" style="left:2px;top:12px;background:linear-gradient(180deg,#b18ae8,#7c4fc0)" aria-hidden="true">1</span>
       <span class="spark" style="left:0;top:46px;animation-delay:.2s" aria-hidden="true">✦</span>
       <span class="spark" style="right:0;top:14px;animation-delay:.7s" aria-hidden="true">✦</span>
     </button>
     <button type="button" class="map-hotspot" data-scroll="fac-library" aria-label="② 新ふみログ図書館の説明へ移動する" style="left:69%;top:9%;width:30%;height:28%">
-      <span class="num" style="left:-4px;top:0;background:linear-gradient(180deg,#ff7fab,#d94f82);animation-delay:.3s" aria-hidden="true">2</span>
+      <span class="num" style="left:-4px;top:12px;background:linear-gradient(180deg,#ff7fab,#d94f82);animation-delay:.3s" aria-hidden="true">2</span>
       <span class="spark" style="left:4px;top:38px;animation-delay:.4s" aria-hidden="true">✦</span>
       <span class="spark" style="right:4px;top:4px;animation-delay:.9s" aria-hidden="true">✦</span>
     </button>
@@ -1216,6 +1236,8 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     </div>
     <p class="scene-hint">👆 施設タップで中へ入るよ・地面タップでお散歩♪</p>
   </div>
+
+  <p class="map-route"><small>🌸 はじめての人へ・おすすめルート 🌸</small>① ルールの館 → ② 図書館 → ③ ワープゲート</p>
 
   <section class="plaza" aria-label="ちっびーの案内">
     <p class="route-sign"><small>🌸 はじめての人へ・おすすめルート 🌸</small>① ルールの館 → ② 図書館 → ③ ワープゲート</p>
