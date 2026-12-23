@@ -987,25 +987,14 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   .entrance-img{display:block;width:min(100%,calc(100dvh*0.75));height:auto;aspect-ratio:1086/1448;
     object-fit:cover;box-shadow:0 18px 44px rgba(50,80,20,.45);
     transform-origin:50% 41%;will-change:transform,filter}
-  .entrance-hint{position:absolute;z-index:2;left:50%;
-    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    transform:translateX(-50%);pointer-events:none;white-space:nowrap;max-width:calc(100% - 24px);
-    background:linear-gradient(180deg,#c98d4b,#a56c33);color:#fff7e6;font-weight:900;
-    font-size:clamp(15px,4.4vw,18px);padding:12px 26px;border-radius:999px;
-    border:3.5px solid #8a5a2b;box-shadow:0 6px 0 #6e451f,0 14px 28px rgba(60,40,10,.4);
-    text-shadow:0 2px 0 rgba(90,50,10,.6);animation:entranceHintBob 1.9s ease-in-out infinite}
-  @keyframes entranceHintBob{0%,100%{transform:translateX(-50%) translateY(0)}
-    50%{transform:translateX(-50%) translateY(-6px)}}
   .entrance-flash{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;
     background:radial-gradient(circle at 50% 42%,#fff 0,rgba(255,246,214,.92) 45%,transparent 80%)}
   /* 看板の下をくぐる：門の開口部（中央やや上）へ進んでいくように拡大する */
   #screenEntrance.entering .entrance-img{transform:scale(3.1) translateY(2.5%);
     filter:brightness(1.24) saturate(1.12);
     transition:transform 1.15s cubic-bezier(.5,0,.9,.55),filter 1.15s ease}
-  #screenEntrance.entering .entrance-hint{opacity:0;transition:opacity .25s ease}
   #screenEntrance.entering .entrance-flash{opacity:.95;transition:opacity .34s ease .8s}
   @media (prefers-reduced-motion:reduce){
-    .entrance-hint{animation:none}
     #screenEntrance.entering .entrance-img,#screenEntrance.entering .entrance-flash{transition:none}
   }
   @media (max-width:699px) and (min-height:780px){
@@ -1061,6 +1050,13 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     border-radius:24px;padding:0;-webkit-tap-highlight-color:transparent;cursor:pointer}
   .cb-sign-hotspot:active{background:rgba(255,255,255,.18)}
   .cb-sign-hotspot:focus-visible{outline:3px dashed #fff;outline-offset:-6px}
+  .cb-sign-hotspot::before,.cb-sign-hotspot::after{content:"✨";position:absolute;pointer-events:none;
+    font-size:clamp(14px,4cqw,20px);opacity:.85;animation:cbSignSparkle 2.2s ease-in-out infinite}
+  .cb-sign-hotspot::before{left:6%;top:12%}
+  .cb-sign-hotspot::after{right:6%;top:38%;animation-delay:1.1s}
+  @keyframes cbSignSparkle{0%,100%{opacity:.35;transform:scale(.8) rotate(0deg)}
+    50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+  @media (prefers-reduced-motion:reduce){.cb-sign-hotspot::before,.cb-sign-hotspot::after{animation:none;opacity:.7}}
   .cb-ent-outer{position:absolute;z-index:3;left:58.9%;top:62.2%;width:32.2%;touch-action:none;cursor:grab;
     outline:none;will-change:transform;-webkit-tap-highlight-color:transparent;opacity:0}
   .cb-ent-outer.ready{opacity:1}
@@ -1085,7 +1081,6 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     border-bottom-right-radius:3px;transform:translateX(-50%) rotate(45deg)}
   .cb-heart{position:absolute;z-index:6;pointer-events:none;color:#ef6a9a;font-weight:900;
     text-shadow:0 1px 0 #fff,0 3px 8px rgba(217,79,130,.45)}
-  button.entrance-hint{cursor:pointer;font-family:inherit}
   @media (prefers-reduced-motion:reduce){
     .cb-fac.flying,.cb-map.flying{animation:none;opacity:1;transform:none}
     .cb-fac.hop canvas,.cb-map.hop canvas,.cb-fac.peeking canvas{animation:none}
@@ -1122,10 +1117,9 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   .phone{position:fixed;left:50%;transform:translateX(-50%);
     top:calc(var(--vvtop) + var(--top-reserve));width:min(620px,100%);
     height:var(--vis-h);max-height:var(--vis-h)}
-  /* 入口：ステージを見える高さに合わせて中央へ。ヒントと村から出るは重ねない */
+  /* 入口：ステージを見える高さに合わせて中央へ。村から出ると重ねない */
   .cb-ent-stage{width:min(100%,calc((var(--vis-h) - 118px)*0.75))}
   .entrance-img{width:min(100%,calc((var(--vis-h) - 118px)*0.75))}
-  .entrance-hint{bottom:calc(52px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   /* 全体マップ：看板→マップ→おすすめルートを見える範囲いっぱいに配る */
   #screenMap.on{height:100%;justify-content:flex-start;
     padding:calc(8px + env(safe-area-inset-top,0px)) 10px
@@ -1219,7 +1213,6 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
       </div>
     </div>
   </div>
-  <button type="button" class="entrance-hint" id="cbEnterBtn">👆 看板をタップして村へ入ろう♪</button>
   <div class="entrance-flash" aria-hidden="true"></div>
 </section>
 
@@ -2549,7 +2542,6 @@ window.__resetToEntrance=function(){
   screenEntrance.classList.add("on");
 };
 document.getElementById("cbSignBtn").addEventListener("click",enterVillageTap);
-document.getElementById("cbEnterBtn").addEventListener("click",enterVillageTap);
 function navigateScroll(id,btn){
   closeSheet(true);closeZoom();
   if(id==="top"){if(current.fac)goToMap();return}
