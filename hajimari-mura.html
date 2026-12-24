@@ -4281,9 +4281,13 @@ $("adminSaveBtn").addEventListener("click",async()=>{
 <script>
 (function(){
   var root=document.documentElement;
-  /* LINEなどのアプリ内ブラウザは上下にバーがかぶさることがあるため、
-     その分だけ内容を内側へ寄せる。通常のブラウザでは余白なし。 */
-  var inApp=/Line\/|Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(navigator.userAgent||"");
+  /* アプリ内ブラウザは上下にバーがかぶさることがあるため、
+     その分だけ内容を内側へ寄せる。通常のブラウザでは余白なし。
+     ただしLINEは上下のバーが画面の外にあり、見えている高さ
+     （visualViewport）にすでに含まれていない。ここでさらに引くと
+     二重に小さくなるため、LINEでは余白を空けない。 */
+  var ua=navigator.userAgent||"";
+  var inApp=!/Line\//i.test(ua)&&/Instagram|FBAN|FBAV|Twitter|MicroMessenger/i.test(ua);
   if(inApp){
     root.style.setProperty("--top-reserve","68px");
     root.style.setProperty("--bottom-reserve","58px");
