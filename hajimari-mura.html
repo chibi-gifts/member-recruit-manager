@@ -1135,8 +1135,8 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
       - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))*0.878))}
   .map-route{margin-top:0}
   /* 施設：見える高さの中で画像と上下バーを収める */
-  .facility{height:100%}
-  .page-art-wrap{--art-h:calc(var(--vis-h) - 212px - env(safe-area-inset-top,0px)
+  .facility{height:100%;padding-top:calc(104px + env(safe-area-inset-top,0px))}
+  .page-art-wrap{--art-h:calc(var(--vis-h) - 260px - env(safe-area-inset-top,0px)
       - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #facTop{top:calc(var(--vvtop) + var(--top-reserve))}
   #facBottom{bottom:calc(var(--vvbottom) + var(--bottom-reserve))}
@@ -1169,6 +1169,31 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     text-align:center;pointer-events:none;
     box-shadow:0 3px 0 rgba(255,160,198,.45),0 8px 16px rgba(120,70,40,.18)}
   #screenEntrance.entering .cb-ent-hint{opacity:0;transition:opacity .3s ease}
+
+  /* 今いる場所が分かる札＋入口の看板案内（管理メンバーの感想反映） */
+  .cb-ent-topguide{position:absolute;z-index:5;left:50%;transform:translateX(-50%);
+    top:calc(8px + env(safe-area-inset-top,0px));width:max-content;max-width:calc(100% - 20px);
+    margin:0;padding:6px 18px 8px;border-radius:999px;text-align:center;pointer-events:none;
+    background:rgba(255,255,255,.94);border:3px solid #ffb7d5;color:#c2517d;
+    box-shadow:0 3px 0 rgba(255,160,198,.5),0 10px 22px rgba(90,60,20,.25);line-height:1.35}
+  .cb-ent-topguide small{display:block;font-size:11.5px;font-weight:900;color:#8a5a2b;letter-spacing:.04em}
+  .cb-ent-topguide strong{display:block;font-size:clamp(16px,4.6vw,19px);font-weight:900;white-space:nowrap}
+  #screenEntrance.entering .cb-ent-topguide{opacity:0;transition:opacity .3s ease}
+  .where-chip{position:absolute;z-index:4;left:12px;bottom:-46px;pointer-events:none;
+    background:linear-gradient(180deg,#5fce7c,#35854a);color:#fff;border:3px solid #fff;
+    border-radius:999px;padding:5px 14px;font-size:14.5px;font-weight:900;line-height:1.3;
+    box-shadow:0 3px 0 #27683a,0 8px 16px rgba(40,90,50,.4);white-space:nowrap}
+  /* 施設：上バー中央を施設ごとの色の札にして、ページが変わったことが分かるように */
+  #facTop{flex-wrap:wrap;row-gap:6px}
+  #facBack{order:1}#facTop #btnNext{order:2;margin-left:auto}
+  .fac-info{order:3;flex:1 1 100%;flex-direction:row;align-items:center;justify-content:center;gap:8px;
+    border-radius:999px;padding:3px 12px 4px;
+    border:2.5px solid rgba(255,255,255,.9);box-shadow:0 3px 0 rgba(90,60,20,.35),0 6px 14px rgba(90,60,20,.25);
+    transition:background .3s ease}
+  #facName{color:#fff;font-size:clamp(13px,3.8vw,15.5px);line-height:1.3;
+    text-shadow:0 1.5px 0 rgba(0,0,0,.28)}
+  #facPageNo{background:rgba(255,255,255,.94);border:none;color:#5a3a16;
+    padding:0 10px;font-size:12.5px;line-height:1.5;margin-top:0;white-space:nowrap}
 </style>
 </head>
 <body class="locked">
@@ -1214,6 +1239,7 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
 </div>
 <main class="phone" id="top">
 <section id="screenEntrance" class="screen on" aria-label="はじまりの村の入り口">
+  <p class="cb-ent-topguide"><small>🚪 はじまりの村 入口</small><strong>👆 はじまりの村の看板をタップしてね♪</strong></p>
   <div class="cb-ent-wrap">
     <div class="cb-ent-stage" id="cbEntStage">
       <img class="entrance-img" id="cbEntBg" data-img="7e66b7b4e33c" draggable="false"
@@ -1239,6 +1265,7 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
       <h1 class="sign-title">はじまり<span class="no">の</span><span class="mura">村</span></h1>
     </div>
     <span class="progress-pill" id="progressPill">🏡 読んだ施設<br>0 / 5</span>
+    <span class="where-chip">🗺️ 全体マップ</span>
   </header>
 
 
@@ -1889,7 +1916,7 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
 <header id="facTop" aria-label="施設の案内バー">
   <button type="button" id="facBack">🏡 全体マップへ戻る</button>
   <button type="button" id="btnNext">次の施設へ →</button>
-  <span class="fac-info"><span id="facName"></span><span id="facPageNo"></span></span>
+  <span class="fac-info" id="facInfo"><span id="facName"></span><span id="facPageNo"></span></span>
 </header>
 <nav id="facBottom" aria-label="ページの操作">
   <button type="button" id="btnPrev" aria-label="前のページへ">‹ 前へ</button>
@@ -2386,15 +2413,15 @@ function strollOnMap(){
 /* ---------- 一画面ナビゲーション（マップ⇄施設・扉／渦の演出・文字シート） ---------- */
 var FAC_ORDER=["rules","library","warp","guild","station"];
 var FAC_META={
-  rules:{name:"📖 ルールの館",short:"ルールの館",type:"door",sign:"📖 ルールの館",enter:[58,29],
+  rules:{name:"📖 ルールの館",short:"ルールの館",icon:"📖",color:"#7c4fc0",type:"door",sign:"📖 ルールの館",enter:[58,29],
     caption:"扉が開くよ…ルールの館へ入ろう♪"},
-  library:{name:"📕 新ふみログ図書館",short:"図書館",type:"door",sign:"📕 新ふみログ図書館",enter:[84,38],
+  library:{name:"📚 新ふみログ図書館",short:"新ふみログ図書館",icon:"📚",color:"#d94f82",type:"door",sign:"📕 新ふみログ図書館",enter:[84,38],
     caption:"扉が開くよ…図書館へ入ろう♪"},
-  warp:{name:"🌀 ワープゲート",short:"ワープゲート",type:"warp",sign:"🌀 ワープゲート",enter:[23,30],
+  warp:{name:"🌀 ワープゲート",short:"ワープゲート",icon:"🌀",color:"#2478b8",type:"warp",sign:"🌀 ワープゲート",enter:[23,30],
     caption:"渦に吸い込まれるよ…ワープ！🌀"},
-  guild:{name:"🎁 ギルド受付",short:"ギルド受付",type:"door",sign:"🎁 ギルド受付",enter:[84,68],
+  guild:{name:"🎁 ギルド受付",short:"ギルド受付",icon:"🎁",color:"#d98a00",type:"door",sign:"🎁 ギルド受付",enter:[84,68],
     caption:"扉が開くよ…ギルド受付へ入ろう♪"},
-  station:{name:"🚃 おたすけ駅",short:"おたすけ駅",type:"train",sign:"🚃 おたすけ駅",enter:[24,60],
+  station:{name:"🚃 おたすけ駅",short:"おたすけ駅",icon:"🚃",color:"#35854a",type:"train",sign:"🚃 おたすけ駅",enter:[24,60],
     caption:"電車の扉が開くよ…おたすけ駅へ入ろう♪"}
 };
 var GO_PAGES={rules:["rules",0],library1:["library",0],library2:["library",1],library3:["library",2],
@@ -2467,8 +2494,11 @@ function showPage(fac,page){
     document.getElementById("fac-"+f).classList.toggle("on",f===fac);
     PAGES[f].forEach(function(pg,i){pg.block.classList.toggle("on",f===fac&&i===page)});
   });
-  facName.textContent=FAC_META[fac].short;
-  facPageNo.textContent=(page+1)+" / "+PAGES[fac].length;
+  facName.textContent=FAC_META[fac].icon+" "+FAC_META[fac].short;
+  facPageNo.textContent=["①","②","③","④","⑤"][page]+" / "+PAGES[fac].length+" ページ";
+  document.getElementById("facInfo").style.background=
+    "linear-gradient(180deg,"+FAC_META[fac].color+","+FAC_META[fac].color+")";
+  document.getElementById("facTop").style.borderBottomColor=FAC_META[fac].color;
   btnLinks.hidden=!PAGES[fac][page].actions;
   btnNext.textContent=nextLabel();
   markVisited(fac);
