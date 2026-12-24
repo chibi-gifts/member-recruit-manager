@@ -1218,6 +1218,25 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   .art-caption{padding:2px 8px 0;font-size:11.5px}
   .page-art-wrap{--art-h:calc(var(--vis-h) - 198px - env(safe-area-inset-top,0px)
       - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+
+  /* 施設ごとに画像の周りの色を変える（管理メンバーの感想反映）。
+     画像そのものの色は変えず、背景・上下バー・画像の枠を
+     施設の建物の色に合わせてうっすら色づけ、ページが変わったことが
+     一目で分かるようにする。入口と全体マップは今の雰囲気のまま。 */
+  body[data-fac="rules"]{--fac-bg1:#e3d4fb;--fac-bg2:#f4efff;--fac-bar:rgba(237,228,255,.96);--fac-frame:#7c4fc0}
+  body[data-fac="library"]{--fac-bg1:#ffd9e8;--fac-bg2:#fff1f7;--fac-bar:rgba(255,230,240,.96);--fac-frame:#d94f82}
+  body[data-fac="warp"]{--fac-bg1:#cde9ff;--fac-bg2:#ecf7ff;--fac-bar:rgba(224,242,255,.96);--fac-frame:#2478b8}
+  body[data-fac="guild"]{--fac-bg1:#ffe2b8;--fac-bg2:#fff5e2;--fac-bar:rgba(255,238,212,.96);--fac-frame:#c77400}
+  body[data-fac="station"]{--fac-bg1:#cfeed4;--fac-bg2:#edf9ef;--fac-bar:rgba(226,246,230,.96);--fac-frame:#35854a}
+  body.fac-mode{background:linear-gradient(180deg,var(--fac-bg1) 0,var(--fac-bg2) 55%,var(--fac-bg1) 100%);
+    background-attachment:fixed;transition:background .35s ease}
+  body.fac-mode .facility{background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.55),transparent 60%)}
+  body.fac-mode #facTop{background:var(--fac-bar)}
+  body.fac-mode #facBottom{background:var(--fac-bar);border-top-color:var(--fac-frame)}
+  body.fac-mode .page-art img{border-color:var(--fac-frame);
+    box-shadow:0 10px 24px rgba(50,40,20,.35),0 0 0 3px rgba(255,255,255,.75)}
+  body.fac-mode .page-title{color:var(--fac-frame)}
+  body.fac-mode #sheet{border-color:var(--fac-frame)}
 </style>
 </head>
 <body class="locked">
@@ -2502,6 +2521,7 @@ function showMap(){
   current={fac:null,page:0};
   if(window.__cbOnMap)window.__cbOnMap();
   document.body.classList.remove("fac-mode");
+  delete document.body.dataset.fac;
   screenEntrance.classList.remove("on");
   screenMap.classList.add("on");
   FAC_ORDER.forEach(function(f){
@@ -2514,6 +2534,7 @@ function showPage(fac,page){
   screenEntrance.classList.remove("on");
   screenMap.classList.remove("on");
   document.body.classList.add("fac-mode");
+  document.body.dataset.fac=fac;
   FAC_ORDER.forEach(function(f){
     document.getElementById("fac-"+f).classList.toggle("on",f===fac);
     PAGES[f].forEach(function(pg,i){pg.block.classList.toggle("on",f===fac&&i===page)});
@@ -2604,6 +2625,7 @@ window.__resetToEntrance=function(){
   if(window.__cbStopEntrance)window.__cbStopEntrance();
   if(window.__cbStopAll)window.__cbStopAll();
   document.body.classList.remove("fac-mode");
+  delete document.body.dataset.fac;
   screenMap.classList.remove("on");
   FAC_ORDER.forEach(function(f){
     document.getElementById("fac-"+f).classList.remove("on");
