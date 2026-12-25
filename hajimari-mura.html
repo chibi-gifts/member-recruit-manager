@@ -980,9 +980,8 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     font-size:clamp(12.5px,4vw,15px);padding:8px 4px;
     border:2.5px solid #a8732f;background:#fffdf7;color:#6b4514;box-shadow:0 3px 0 #a8732f;white-space:nowrap}
   #facBottom button:active{transform:translateY(2px);box-shadow:0 1px 0 #a8732f}
-  #btnPrev{flex:.72 1 0}
-  #btnText{flex:1.12 1 0;background:linear-gradient(180deg,#ff8fab,#e8507c);border-color:#b02c52;color:#fff;box-shadow:0 3px 0 #b02c52}
-  #btnLinks{flex:1.38 1 0;background:linear-gradient(180deg,#ffb03a,#f58a1f);border-color:#c96a0d;color:#fff;box-shadow:0 3px 0 #c96a0d}
+  #btnPrev{flex:.8 1 0}
+  #btnLinks{flex:1.5 1 0;background:linear-gradient(180deg,#ffb03a,#f58a1f);border-color:#c96a0d;color:#fff;box-shadow:0 3px 0 #c96a0d}
   #btnLinks[hidden]{display:none}
 
   /* 文字・リンクの重ねシート */
@@ -1380,14 +1379,12 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   .spot-dots{display:flex;gap:6px;flex:none}
   .spot-dots i{width:9px;height:9px;border-radius:50%;background:var(--sp-soft)}
   .spot-dots i.on{background:var(--sp-close);transform:scale(1.3)}
-  #btnSpot{flex:1.25 1 0;background:linear-gradient(180deg,#4db2f0,#2478b8);
+  #btnSpot{flex:1.35 1 0;background:linear-gradient(180deg,#4db2f0,#2478b8);
     border-color:#1a5c8c;color:#fff;box-shadow:0 3px 0 #1a5c8c}
   #btnSpot[hidden]{display:none}
-  body.spot-page #facBottom button{font-size:12px;padding:5px 2px}
-  body.spot-page #btnPrev{flex:.62 1 0}
-  body.spot-page #btnText{flex:1.15 1 0}
-  body.spot-page #btnSpot{flex:1.1 1 0}
-  body.spot-page #btnLinks{flex:1.45 1 0}
+  body.spot-page #btnPrev{flex:.8 1 0}
+  body.spot-page #btnSpot{flex:1.35 1 0}
+  body.spot-page #btnLinks{flex:1.5 1 0}
   @media (prefers-reduced-motion:reduce){
     .spot-badge,.spot-spark,.spot-card,.spot-guide img{animation:none}
     .spot-light{transition:none}
@@ -2130,7 +2127,6 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
 </header>
 <nav id="facBottom" aria-label="ページの操作">
   <button type="button" id="btnPrev" aria-label="前のページへ">‹ 前へ</button>
-  <button type="button" id="btnText">📖 文字で読む</button>
   <button type="button" id="btnSpot" hidden>▶ 順番に読む</button>
   <button type="button" id="btnLinks">🔗 リンク・アプリ</button>
 </nav>
@@ -2329,7 +2325,7 @@ document.querySelectorAll("[data-copy-url]").forEach(function(b){
 var MESSAGES=[
   "ようこそ！わたしは案内役のちっびーだよ♪ 施設をタップすると、扉が開いて中へ入れるよ！",
   "はじめての人は、①ルールの館 → ②図書館 → ③ワープゲートの順番がおすすめ！",
-  "施設の中では、画像が大きく見られるよ📖 文字でゆっくり読みたいときは、下の「文字で読む」を押してね♪",
+  "施設の中では、目印をタップするとその部分が大きく読めるよ✦「順番に読む」では、わたしが案内しながら1つずつ照らすよ♪",
   "ワープゲートでは、今のメイン垢はゆかさん垢だよ🌸 絵をタップすると、名前を確認してからリンクがコピーできるよ🔗",
   "電車が線路を行ったり来たりしてるよ🚃 地面をタップすると、歩く子がお散歩するよ👣"
 ];
@@ -2662,7 +2658,7 @@ var current={fac:null,page:0};
 var screenMap=document.getElementById("screenMap");
 var screenEntrance=document.getElementById("screenEntrance");
 var facName=document.getElementById("facName"),facPageNo=document.getElementById("facPageNo");
-var btnPrev=document.getElementById("btnPrev"),btnText=document.getElementById("btnText"),
+var btnPrev=document.getElementById("btnPrev"),
     btnLinks=document.getElementById("btnLinks"),btnNext=document.getElementById("btnNext");
 
 function nextTarget(){
@@ -3025,7 +3021,6 @@ function closeSheet(instant){
   if(!instant&&sheetReturnFocus&&sheetReturnFocus.focus)sheetReturnFocus.focus({preventScroll:true});
   sheetReturnFocus=null;
 }
-btnText.addEventListener("click",function(){openSheet("text",btnText)});
 btnLinks.addEventListener("click",function(){openSheet("links",btnLinks)});
 document.getElementById("sheetClose").addEventListener("click",function(){closeSheet()});
 document.getElementById("sheetClose2").addEventListener("click",function(){closeSheet()});
