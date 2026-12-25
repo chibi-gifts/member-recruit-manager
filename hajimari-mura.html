@@ -1304,6 +1304,86 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     padding:12px 26px;box-shadow:0 8px 22px rgba(40,25,0,.4)}
   #pinchReset[hidden]{display:none}
 </style>
+
+<style>
+  /* ===== タップ＆スポットライト案内（全施設） =====
+     画像の項目に番号・目印を付け、タップするとその部分だけ大きく
+     開いて読める。「順番に読む」ではちっびーが案内しながら
+     1つずつスポットライトで照らす。試作で確認済みの項目・切り取り・
+     暗さ・目印・吹き出しをそのまま使う。 */
+  body[data-fac="rules"]{--sp-border:#c3a6e8;--sp-title:#7c4dbd;--sp-close:#8e5bd6;--sp-soft:#ddd0f5;
+    --sp-badge:radial-gradient(circle at 35% 30%,#e3d4ff,#8e5bd6)}
+  body[data-fac="library"]{--sp-border:#f5a8c6;--sp-title:#c24b7c;--sp-close:#ff5c93;--sp-soft:#f3c4d8;
+    --sp-badge:radial-gradient(circle at 35% 30%,#ffd1e3,#ff5c93)}
+  body[data-fac="warp"]{--sp-border:#8ec9f2;--sp-title:#1d6fb8;--sp-close:#1d8fe0;--sp-soft:#bcdcf5;
+    --sp-badge:linear-gradient(#8fd0ff,#1d8fe0)}
+  body[data-fac="guild"]{--sp-border:#f2b98e;--sp-title:#c25e1d;--sp-close:#e87a1e;--sp-soft:#f5d3bc;
+    --sp-badge:linear-gradient(#ffc38f,#e87a1e)}
+  body[data-fac="station"]{--sp-border:#9fd3ae;--sp-title:#1e7a46;--sp-close:#1e8a4c;--sp-soft:#cdeed6;
+    --sp-badge:linear-gradient(#a8e0ba,#1e8a4c)}
+  .spot-hot{position:absolute;z-index:1;background:transparent;border:none;padding:0;
+    border-radius:12px;cursor:pointer}
+  .spot-badge{position:absolute;z-index:5;border:2.5px solid #fff;color:#fff;font-weight:900;
+    background:var(--sp-badge);box-shadow:0 3px 8px rgba(90,50,60,.45);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+  .spot-badge.num{width:34px;height:34px;border-radius:50%;font-size:17px}
+  .spot-badge.pill{border-radius:999px;font-size:13px;padding:7px 11px;white-space:nowrap}
+  .spot-badge.corner{margin:-14px 0 0 -14px;animation:spotPulse 1.6s ease-in-out infinite}
+  .spot-badge.center{transform:translate(-50%,-50%);animation:spotPulseC 1.6s ease-in-out infinite}
+  @keyframes spotPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+  @keyframes spotPulseC{0%,100%{transform:translate(-50%,-50%) scale(1)}
+    50%{transform:translate(-50%,-50%) scale(1.08)}}
+  .spot-spark{position:absolute;z-index:5;font-size:16px;color:#ffd94d;pointer-events:none;
+    text-shadow:0 0 8px #ffb703;animation:spotTw 1.1s ease-in-out infinite}
+  @keyframes spotTw{0%,100%{opacity:.25;transform:scale(.7) rotate(0)}
+    50%{opacity:1;transform:scale(1.25) rotate(25deg)}}
+  .spot-light{position:absolute;z-index:4;border-radius:14px;pointer-events:none;display:none;
+    box-shadow:0 0 0 3px #ffd94d,0 0 26px 8px rgba(255,217,77,.85),0 0 0 9999px rgba(45,20,35,.80);
+    transition:all .6s cubic-bezier(.34,1.3,.5,1)}
+  .spot-card{position:absolute;z-index:7;left:2.5%;right:2.5%;bottom:2.5%;display:none;
+    max-height:96%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    background:#fffdf7;border:3px solid var(--sp-border);border-radius:20px;
+    padding:10px 12px 12px;box-shadow:0 16px 36px rgba(70,40,60,.55);
+    animation:spotPop .45s cubic-bezier(.34,1.5,.5,1)}
+  @keyframes spotPop{from{transform:scale(.7) translateY(30px);opacity:0}
+    to{transform:scale(1) translateY(0);opacity:1}}
+  .spot-crop{margin:0 auto;border-radius:12px;background-repeat:no-repeat;
+    box-shadow:inset 0 0 0 2px var(--sp-soft)}
+  .spot-card h2{margin:8px 2px 2px;font-size:17px;line-height:1.4;color:var(--sp-title)}
+  .spot-guide{display:flex;align-items:flex-end;gap:6px;margin-top:4px}
+  .spot-guide img{width:60px;height:78px;object-fit:contain;flex:none;
+    border:none!important;box-shadow:none!important;border-radius:0;cursor:default;
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));animation:guideBob 2.8s ease-in-out infinite}
+  .spot-bubble{position:relative;flex:1;background:#fff;border:2.5px solid var(--sp-border);
+    border-radius:16px;padding:8px 12px;font-size:15.5px;line-height:1.5;font-weight:700;
+    color:#4a3421;box-shadow:0 4px 0 var(--sp-soft)}
+  .spot-bubble:before{content:"";position:absolute;left:-11px;bottom:18px;
+    border:6px solid transparent;border-right:8px solid var(--sp-border)}
+  .spot-close{position:absolute;top:6px;right:6px;width:38px;height:38px;border-radius:50%;
+    border:2.5px solid #fff;background:var(--sp-close);color:#fff;font-size:18px;font-weight:900;
+    box-shadow:0 4px 10px rgba(90,50,60,.45);z-index:8;padding:0}
+  .spot-nav{display:none;gap:10px;align-items:center;margin-top:10px}
+  .spot-nav.on{display:flex}
+  .spot-nav button{flex:1;border:none;border-radius:999px;padding:11px 6px;font-size:16px;
+    font-weight:800;background:var(--sp-badge);color:#fff;box-shadow:0 4px 0 rgba(90,50,60,.35)}
+  .spot-nav button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(90,50,60,.35)}
+  .spot-nav button:disabled{opacity:.35}
+  .spot-dots{display:flex;gap:6px;flex:none}
+  .spot-dots i{width:9px;height:9px;border-radius:50%;background:var(--sp-soft)}
+  .spot-dots i.on{background:var(--sp-close);transform:scale(1.3)}
+  #btnSpot{flex:1.25 1 0;background:linear-gradient(180deg,#4db2f0,#2478b8);
+    border-color:#1a5c8c;color:#fff;box-shadow:0 3px 0 #1a5c8c}
+  #btnSpot[hidden]{display:none}
+  body.spot-page #facBottom button{font-size:12px;padding:5px 2px}
+  body.spot-page #btnPrev{flex:.62 1 0}
+  body.spot-page #btnText{flex:1.15 1 0}
+  body.spot-page #btnSpot{flex:1.1 1 0}
+  body.spot-page #btnLinks{flex:1.45 1 0}
+  @media (prefers-reduced-motion:reduce){
+    .spot-badge,.spot-spark,.spot-card,.spot-guide img{animation:none}
+    .spot-light{transition:none}
+  }
+</style>
 </head>
 <body class="locked">
 
@@ -2030,6 +2110,7 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
 <nav id="facBottom" aria-label="ページの操作">
   <button type="button" id="btnPrev" aria-label="前のページへ">‹ 前へ</button>
   <button type="button" id="btnText">📖 文字で読む</button>
+  <button type="button" id="btnSpot" hidden>▶ 順番に読む</button>
   <button type="button" id="btnLinks">🔗 リンク・アプリ</button>
 </nav>
 
@@ -2584,6 +2665,7 @@ function nextLabel(){
   return"次へ →";
 }
 function showMap(){
+  if(window.__spotHide)window.__spotHide();
   current={fac:null,page:0};
   if(window.__cbOnMap)window.__cbOnMap();
   document.body.classList.remove("fac-mode");
@@ -2611,6 +2693,7 @@ function showPage(fac,page){
     "linear-gradient(180deg,"+FAC_META[fac].color+","+FAC_META[fac].color+")";
   document.getElementById("facTop").style.borderBottomColor=FAC_META[fac].color;
   btnLinks.hidden=!PAGES[fac][page].actions;
+  if(window.__spotOnPage)window.__spotOnPage(fac,page);
   btnNext.textContent=nextLabel();
   markVisited(fac);
   if(window.__cbOnPage)window.__cbOnPage(fac,page);
@@ -2839,6 +2922,7 @@ function enterVillageTap(){
 /* ログインしたあとは全体マップではなく入口から始める。
    村から出る（ログアウト）→再ログインでも、入口→看板タップ→全体マップの流れに戻す */
 window.__resetToEntrance=function(){
+  if(window.__spotHide)window.__spotHide();
   enteredVillage=false;
   if(entranceTimer){clearTimeout(entranceTimer);entranceTimer=null}
   current={fac:null,page:0};
@@ -2893,6 +2977,7 @@ var sheetBackdrop=document.getElementById("sheetBackdrop"),sheetTitle=document.g
     sheetBody=document.getElementById("sheetBody"),sheetNext=document.getElementById("sheetNext");
 var sheetNode=null,sheetReturnFocus=null;
 function openSheet(kind,returnFocus){
+  if(window.__spotClose)window.__spotClose();
   if(!current.fac)return;
   var pg=PAGES[current.fac][current.page];
   var node=kind==="links"?pg.actions:pg.textWrap;
@@ -2935,6 +3020,7 @@ sheetNext.addEventListener("click",function(){
 var zoomOverlay=document.getElementById("zoomOverlay"),zoomScroll=document.getElementById("zoomScroll"),
     zoomImg=document.getElementById("zoomImg");
 function openZoom(img,px,py){
+  if(window.__spotClose)window.__spotClose();
   zoomImg.src=img.getAttribute("src");zoomImg.alt=img.alt;
   zoomOverlay.hidden=false;
   function place(){
@@ -4681,7 +4767,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
       e.preventDefault();e.stopPropagation();return;
     }
     if(e.target.closest&&e.target.closest(
-      "#cbSignBtn,.map-hotspot,#facBack,#btnNext,#btnPrev,#logoutBtn,[data-scroll],[data-go]")){
+      "#cbSignBtn,.map-hotspot,#facBack,#btnNext,#btnPrev,#btnSpot,#logoutBtn,[data-scroll],[data-go]")){
       resetAll();
     }
     /* 施設画像タップの拡大表示は、いつも同じ大きさから開く */
@@ -4801,7 +4887,9 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     if(target.closest("input,textarea,select,a"))return true;
     var btn=target.closest("button");
     if(btn&&!btn.classList.contains("img-hotspot")&&
-       !btn.classList.contains("map-hotspot")&&btn.id!=="cbSignBtn")return true;
+       !btn.classList.contains("map-hotspot")&&
+       !btn.classList.contains("spot-hot")&&
+       !btn.classList.contains("spot-badge")&&btn.id!=="cbSignBtn")return true;
     return false;
   }
   function currentScreen(){
@@ -4815,6 +4903,8 @@ $("adminSaveBtn").addEventListener("click",async()=>{
   function navigate(dir){
     var screen=currentScreen();
     if(screen==="facility"){
+      /* スポットライトで読んでいる間は、次の項目へ進む */
+      if(window.__spotSwipe&&window.__spotSwipe(dir))return true;
       var btn=document.getElementById(dir<0?"btnNext":"btnPrev");
       if(btn)btn.click();
       return true;
@@ -4866,6 +4956,220 @@ $("adminSaveBtn").addEventListener("click",async()=>{
       e.preventDefault();e.stopPropagation();
     }
   },true);
+})();
+</script>
+
+<script>
+/* ===== タップ＆スポットライト案内（全施設） =====
+   試作で確認済みの項目・切り取り・暗さ・目印・吹き出しをそのまま
+   本番の施設ページへ入れたもの。図書館1ページ目は今のまま。
+   ページめくりはそのまま残し、スポットライトで読んでいる間は
+   スワイプで次の項目へ、閉じればスワイプでページめくりできる。 */
+(function(){
+  "use strict";
+  var SPOT = {"rules:0":{"cap":34,"count":1,"items":[{"x":2.5,"y":36.3,"w":46,"h":19.2,"t":"① 固定参加のお約束","s":"イベント期間中は、最初から最後まで固定で参加してね♪","cx":0.5,"cy":35,"cw":49.2,"ch":20.4},{"x":51.5,"y":36.3,"w":46,"h":19.2,"t":"② 参加後の流れ","s":"参加したら数日後に垢を登録して、その後は自動でカウントされるよ♪","cx":46.8,"cy":35,"cw":52,"ch":20.4},{"x":2.5,"y":56.3,"w":46,"h":24.7,"t":"③ 報酬について","s":"報酬はイベント終了後、集計が終わり次第のお渡しだよ♪","cx":0.5,"cy":55.2,"cw":49.2,"ch":25.8},{"x":51.5,"y":56.3,"w":46,"h":24.7,"t":"④ チームの基本方針","s":"基本方針と、最終日のポイントもここで確認してね♪","cx":46.8,"cy":55.2,"cw":52,"ch":25.8},{"x":13,"y":81.8,"w":84.5,"h":16.8,"t":"⑤ 禁止事項・注意点","s":"みんなが気持ちよく参加できるよう、禁止事項を守ってね♪","cx":16.2,"cy":80.2,"cw":56.8,"ch":18.8}]},"library:1":{"cap":34,"count":1,"items":[{"x":2,"y":18.6,"w":47,"h":23.6,"t":"① 履歴画面を開こう！","s":"まずは下の「履歴」をタップしてね♪"},{"x":51,"y":18.6,"w":47,"h":23.6,"t":"② 絞り込みをタップ！","s":"履歴画面の上にある「絞り込み」を開くよ♪"},{"x":2,"y":43,"w":47,"h":22.4,"t":"③ 条件を選んで探そう！","s":"参加先・日付・持ち主を選んでね。「持ち主なし」が探しやすいよ♪"},{"x":51,"y":43,"w":47,"h":22.4,"t":"④ 絞り込みを閉じよう！","s":"条件を選んだら、下のボタンで閉じてね♪"},{"x":2,"y":66.2,"w":47,"h":21.4,"t":"⑤ 自分の垢を探そう！","s":"出てきた履歴の中から、自分の垢を見つけてね♪"},{"x":51,"y":66.2,"w":47,"h":21.4,"t":"⑥ 「これは私の垢」をタップ！","s":"間違いなければ、ここをタップして名乗ろう♪"}]},"library:2":{"cap":34,"count":1,"items":[{"x":2,"y":16,"w":96,"h":15.6,"t":"① 「これは私の垢」をタップ！","s":"自分の垢だと確認できたら、名乗りを行うよ♪"},{"x":2,"y":32.4,"w":96,"h":15.4,"t":"② まずは「名乗り中」になるよ！","s":"名乗った直後は、一時的にこの状態になるの♪"},{"x":2,"y":48.6,"w":96,"h":19,"t":"③ 履歴の更新後に本登録！","s":"最初の履歴更新のタイミングで登録されるよ。だいたい1日1回だね♪"},{"x":2,"y":68.4,"w":96,"h":19.4,"t":"④ 間違えて名乗られていても大丈夫！","s":"見つからないときは「初登場」でも確認してみてね♪"}]},"warp:0":{"cap":34,"items":[{"x":3.5,"y":57.5,"w":93,"h":28.5,"cx":2.5,"cy":58.6,"cw":95,"ch":28.2,"t":"参加までのステップ","s":"URLをコピーして開いて、そのまま参加してね。参加後は垢登録も忘れずに♪","mx":50,"my":95.2,"b":"✦ タップして読む"}]},"warp:1":{"cap":34,"items":[{"x":2.5,"y":60.5,"w":27,"h":20,"cx":1.5,"cy":59.8,"cw":29,"ch":22.6,"t":"臨時ワープの使い方","s":"売り先と条件を確認して、参加したら垢名・時間などを報告しよう♪","mx":5,"my":61.5,"b":"1"},{"x":7,"y":80.5,"w":65,"h":13.5,"cx":7.8,"cy":81,"cw":64.5,"ch":15.8,"scale":0.96,"t":"臨時ワープ参加時のお願い","s":"垢名報告と、条件をよく確認してルールを守って参加してね♪","mx":5.5,"my":82.6,"b":"2"}]},"guild:0":{"cap":42,"items":[{"x":4.5,"y":23.6,"w":91,"h":10,"cx":4.5,"cy":23.6,"cw":91,"ch":10,"t":"ちょきん額を確認","s":"まずは台帳アプリで、今のちょきん額を確認しよう♪","mx":6,"my":25,"b":"1"},{"x":4.5,"y":33.9,"w":91,"h":11.6,"cx":4.5,"cy":33.9,"cw":91,"ch":11.6,"t":"受取申請する","s":"台帳アプリで申請したら、発行されたコードを伝えてね♪","mx":6,"my":34.800000000000004,"b":"2"},{"x":4.5,"y":45.4,"w":91,"h":11.4,"cx":4.5,"cy":45.4,"cw":91,"ch":11.4,"t":"呼ばれるまで待とう","s":"順番が来たらお知らせするよ。急ぎの人は申請時にチェックを入れてね♪","mx":6,"my":46.6,"b":"3"},{"x":4.5,"y":57.4,"w":91,"h":10.4,"cx":4.5,"cy":57.4,"cw":91,"ch":10.4,"t":"専用部屋で受け取る","s":"案内された専用部屋へ移動して、報酬を受け取ろう♪","mx":6,"my":58.6,"b":"4"},{"x":4.5,"y":68.4,"w":91,"h":13.4,"cx":4.5,"cy":68.4,"cw":91,"ch":13.4,"t":"受け取ったらアプリで最終確認","s":"受け取った金額を台帳アプリで確認して、間違いがなければ確認ボタンを押してね♪","mx":6,"my":69.60000000000001,"b":"5"},{"x":3.5,"y":82.6,"w":46,"h":12.2,"cx":3.5,"cy":82.6,"cw":46,"ch":12.2,"t":"ぺぺ希望の方へ","s":"可能な方は、15,000でまとめて申請してもらえると助かるよ♪","mx":5,"my":83.8,"b":"6"},{"x":50.5,"y":82.6,"w":46,"h":12.2,"cx":50.5,"cy":82.6,"cw":46,"ch":12.2,"t":"困ったときは？","s":"分からないことがあれば、いつでも気軽に聞いてね♪","mx":52,"my":83.8,"b":"7"}]},"guild:1":{"cap":42,"items":[{"x":7.5,"y":29.8,"w":42,"h":11.2,"cx":7.5,"cy":29.8,"cw":42,"ch":11.2,"t":"PayPayポイントコード","s":"PayPayポイントコードは、3,000円・5,000円・15,000円で交換できるよ♪","mx":9,"my":31,"b":"1"},{"x":7.5,"y":41.6,"w":43,"h":38.2,"cx":7.5,"cy":41.6,"cw":43,"ch":38.2,"t":"えらべるPay（左のページ）","s":"えらべるPayで交換できるアイテムがたくさんあるよ。数字は交換の単位だよ♪","mx":9,"my":42.800000000000004,"b":"2"},{"x":50.5,"y":41.6,"w":43,"h":38.2,"cx":50.5,"cy":41.6,"cw":43,"ch":38.2,"t":"えらべるPay（右のページ）","s":"右のページにも交換できるアイテムが並んでいるよ♪","mx":52,"my":42.800000000000004,"b":"3"},{"x":16,"y":80.6,"w":68,"h":14.6,"cx":16,"cy":80.6,"cw":68,"ch":14.6,"t":"交換するときのポイント！","s":"アイテムによって交換単位や受け取れる金額が違うから、確認してね♪","mx":17.5,"my":81.8,"b":"4"}]},"station:0":{"cap":42,"items":[{"x":2.8,"y":39.7,"w":23.4,"h":22.7,"cx":2.8,"cy":39.7,"cw":23.4,"ch":22.7,"t":"Q1 初心者・初参加でも大丈夫？","s":"初心者さんも大参加さんも大丈夫だよ♪ 分からないことはいつでも聞いてね！","mx":4.4,"my":41.1,"b":"1"},{"x":26.6,"y":39.7,"w":23.2,"h":22.7,"cx":26.6,"cy":39.7,"cw":23.2,"ch":22.7,"t":"Q2 垢数が少なくても参加できる？","s":"垢数の多さは問わないよ。大切なのは毎日固定で参加してくれることだよ♪","mx":28.2,"my":41.1,"b":"2"},{"x":50.2,"y":39.7,"w":23.4,"h":22.7,"cx":50.2,"cy":39.7,"cw":23.4,"ch":22.7,"t":"Q3 毎日必ず参加しないといけない？","s":"開催期間中は原則、毎日固定で参加してね。途中抜けや急な垢数減少はNGだよ。","mx":51.8,"my":41.1,"b":"3"},{"x":2.8,"y":62.9,"w":23.4,"h":25.2,"cx":2.8,"cy":62.9,"cw":23.4,"ch":25.2,"t":"Q4 報告はどのようにする？","s":"新ふみログアプリで報告してね。使い方は図書館で確認できるよ♪","mx":4.4,"my":64.3,"b":"4"},{"x":26.6,"y":62.9,"w":23.2,"h":25.2,"cx":26.6,"cy":62.9,"cw":23.2,"ch":25.2,"t":"Q5 イベント期間中にリンクは変わる？","s":"基本は変わらないよ。変わる場合はできるだけ早めに案内するね♪","mx":28.2,"my":64.3,"b":"5"},{"x":50.2,"y":62.9,"w":23.4,"h":25.2,"cx":50.2,"cy":62.9,"cw":23.4,"ch":25.2,"t":"Q6 「起動済み」もカウントされる？","s":"はい！「起動済み」の5点分も含めて、すべてカウントしているよ♪","mx":51.8,"my":64.3,"b":"6"}]},"station:1":{"cap":42,"items":[{"x":10.8,"y":24,"w":70.7,"h":26.2,"cx":10.8,"cy":24,"cw":70.7,"ch":26.2,"t":"Q7 報酬について教えてください","s":"イベント終了後、約1週間で集計するよ。台帳アプリでちょきん額を確認できるよ♪","mx":12.4,"my":25.4,"b":"1"},{"x":4.3,"y":50.6,"w":24.7,"h":24.8,"cx":4.3,"cy":50.6,"cw":24.7,"ch":24.8,"t":"Q8 なぜ余った分を他へ売るの？","s":"余剰分を高値で売却して、部屋全体の単価を上げる方針だよ♪","mx":5.9,"my":52,"b":"2"},{"x":29.6,"y":50.6,"w":24.6,"h":24.8,"cx":29.6,"cy":50.6,"cw":24.6,"ch":24.8,"t":"Q9 売る時に必要な報告は何？","s":"踏んだ「時間」と「垢名」の報告が必要だよ。売り専用アプリで報告してね♪","mx":31.2,"my":52,"b":"3"},{"x":54.8,"y":50.6,"w":26.2,"h":24.8,"cx":54.8,"cy":50.6,"cw":26.2,"ch":24.8,"t":"Q10 アプリに反映されていない場合は？","s":"まずは履歴を確認してね。見当たらなければ再読み込み対応するよ♪","mx":56.4,"my":52,"b":"4"},{"x":9.8,"y":75.8,"w":65.2,"h":16.6,"cx":9.8,"cy":75.8,"cw":65.2,"ch":16.6,"t":"Q11 友達を招待したい時は？","s":"大歓迎だよ！招待の前に、隊長へ一声かけてからお願いね♪","mx":11.4,"my":77.2,"b":"5"}]}};
+  var btnSpot=document.getElementById("btnSpot");
+  var state={open:false,guide:false,fac:null,page:0,i:-1};
+  var pending=null; /* ページをまたぐ順番案内の続き */
+  var els={}; /* "fac:page" -> {art,img,light,card,crop,title,bubble,nav,prev,next,dots} */
+
+  function keyOf(fac,page){return fac+":"+page}
+  function itemsOf(fac,page){var d=SPOT[keyOf(fac,page)];return d?d.items:null}
+  function firstSpotPage(fac){
+    for(var p=0;p<10;p++){if(SPOT[keyOf(fac,p)])return p}
+    return -1;
+  }
+  function lastSpotPage(fac){
+    var last=-1;
+    for(var p=0;p<10;p++){if(SPOT[keyOf(fac,p)])last=p}
+    return last;
+  }
+
+  Object.keys(SPOT).forEach(function(key){
+    var art=document.querySelector('.page-art[data-page="'+key+'"]');
+    if(!art)return;
+    var img=art.querySelector("img:not(.cb-fg)");
+    var items=SPOT[key].items;
+    items.forEach(function(it,k){
+      var hot=document.createElement("button");
+      hot.type="button";hot.className="spot-hot";
+      hot.style.left=it.x+"%";hot.style.top=it.y+"%";
+      hot.style.width=it.w+"%";hot.style.height=it.h+"%";
+      hot.setAttribute("aria-label",it.t+"を大きく読む");
+      hot.addEventListener("click",function(e){
+        e.stopPropagation();
+        var parts=key.split(":");
+        openItem(parts[0],+parts[1],k,false);
+      });
+      art.appendChild(hot);
+      var badge=document.createElement("button");
+      var label=it.b||String(k+1);
+      badge.type="button";
+      badge.className="spot-badge "+(label.length===1?"num":"pill")+
+        (typeof it.mx==="number"?" center":" corner");
+      badge.textContent=label;
+      badge.setAttribute("aria-label",it.t+"を大きく読む");
+      if(typeof it.mx==="number"){
+        badge.style.left=it.mx+"%";badge.style.top=it.my+"%";
+      }else{
+        badge.style.left=(it.x+2)+"%";badge.style.top=(it.y+2)+"%";
+        var spark=document.createElement("span");
+        spark.className="spot-spark";spark.textContent="✦";
+        spark.setAttribute("aria-hidden","true");
+        spark.style.left="calc("+(it.x+it.w)+"% - 18px)";
+        spark.style.top="calc("+it.y+"% - 4px)";
+        spark.style.animationDelay=(k*0.2)+"s";
+        art.appendChild(spark);
+      }
+      badge.addEventListener("click",function(e){
+        e.stopPropagation();
+        var parts=key.split(":");
+        openItem(parts[0],+parts[1],k,false);
+      });
+      art.appendChild(badge);
+    });
+    var light=document.createElement("div");
+    light.className="spot-light";light.setAttribute("aria-hidden","true");
+    art.appendChild(light);
+    var card=document.createElement("div");
+    card.className="spot-card";card.setAttribute("role","dialog");
+    card.setAttribute("aria-label","項目を大きく読む");
+    card.innerHTML='<button type="button" class="spot-close" aria-label="閉じる">✕</button>'+
+      '<div class="spot-crop"></div><h2></h2>'+
+      '<div class="spot-guide"><img alt="" aria-hidden="true" draggable="false">'+
+      '<div class="spot-bubble"></div></div>'+
+      '<div class="spot-nav"><button type="button" class="spot-prev">‹ 前へ</button>'+
+      '<span class="spot-dots"></span>'+
+      '<button type="button" class="spot-next">次へ ›</button></div>';
+    var guideImg=card.querySelector(".spot-guide img");
+    if(window.__IMG&&window.__IMG["ad6c83474951"])guideImg.src=window.__IMG["ad6c83474951"];
+    art.appendChild(card);
+    var entry={art:art,img:img,light:light,card:card,
+      crop:card.querySelector(".spot-crop"),title:card.querySelector("h2"),
+      bubble:card.querySelector(".spot-bubble"),nav:card.querySelector(".spot-nav"),
+      prev:card.querySelector(".spot-prev"),next:card.querySelector(".spot-next"),
+      dots:card.querySelector(".spot-dots")};
+    els[key]=entry;
+    card.querySelector(".spot-close").addEventListener("click",function(e){
+      e.stopPropagation();closeSpot();
+    });
+    entry.prev.addEventListener("click",function(e){e.stopPropagation();step(-1)});
+    entry.next.addEventListener("click",function(e){e.stopPropagation();step(1)});
+    /* 案内文をスポットライト用に差し替える */
+    var block=art.closest(".page-block");
+    var cap=block?block.querySelector(".art-caption"):null;
+    if(cap){
+      cap.textContent=key.indexOf("warp:")===0
+        ? "🔗 垢タップでコピー・目印タップで読む・スワイプで前後へ"
+        : "👆 目印をタップ／「順番に読む」で案内・2本指で拡大";
+    }
+  });
+
+  function render(){
+    var key=keyOf(state.fac,state.page),e=els[key],d=SPOT[key];
+    if(!e||!d)return;
+    var it=d.items[state.i];
+    if(!it)return;
+    e.light.style.display="block";
+    e.light.style.left=it.x+"%";e.light.style.top=it.y+"%";
+    e.light.style.width=it.w+"%";e.light.style.height=it.h+"%";
+    var card=e.card;
+    card.style.display="none";void card.offsetWidth;
+    card.style.display="block";
+    card.style.bottom=it.y<45?"2.5%":"auto";
+    card.style.top=it.y<45?"auto":"2.5%";
+    card.scrollTop=0;
+    var cx=(typeof it.cx==="number"?it.cx:it.x),
+        cy=(typeof it.cy==="number"?it.cy:it.y),
+        cw=(typeof it.cw==="number"?it.cw:it.w),
+        ch=(typeof it.ch==="number"?it.ch:it.h);
+    var ar=(e.img&&e.img.naturalWidth)?e.img.naturalWidth/e.img.naturalHeight:0.75;
+    var a=cw/ch*ar;
+    var crop=e.crop;
+    crop.style.backgroundImage='url("'+(e.img?e.img.getAttribute("src"):"")+'")';
+    crop.style.backgroundSize=(10000/cw)+"% "+(10000/ch)+"%";
+    crop.style.backgroundPosition=(cx/(100-cw)*100)+"% "+(cy/(100-ch)*100)+"%";
+    crop.style.aspectRatio=a.toFixed(3);
+    /* 背の高いパネルでも題名と吹き出しまで一画面に収まるようにする */
+    var maxCropW=Math.round(e.art.clientHeight*0.55*a);
+    crop.style.width="min("+Math.round((it.scale||1)*100)+"%, "+
+      (d.cap*a).toFixed(1)+"dvh, "+maxCropW+"px)";
+    e.title.textContent=it.t+(d.count?"（"+(state.i+1)+"/"+d.items.length+"）":"");
+    e.bubble.textContent=it.s;
+    e.nav.classList.toggle("on",state.guide);
+    e.dots.innerHTML=d.items.map(function(_,k){
+      return '<i class="'+(k===state.i?"on":"")+'"></i>';
+    }).join("");
+    e.prev.disabled=(state.page===firstSpotPage(state.fac)&&state.i<=0);
+    var isLast=(state.page===lastSpotPage(state.fac)&&state.i===d.items.length-1);
+    e.next.textContent=isLast?"おわり ♪":"次へ ›";
+  }
+
+  function openItem(fac,page,i,guide){
+    if(!itemsOf(fac,page))return;
+    if(state.open&&(state.fac!==fac||state.page!==page))hideCurrent();
+    state={open:true,guide:!!guide,fac:fac,page:page,i:i};
+    render();
+  }
+  function hideCurrent(){
+    var e=els[keyOf(state.fac,state.page)];
+    if(e){e.light.style.display="none";e.card.style.display="none"}
+  }
+  function closeSpot(){
+    if(state.open)hideCurrent();
+    state={open:false,guide:false,fac:null,page:0,i:-1};
+    pending=null;
+  }
+  function step(dir){
+    if(!state.open)return;
+    var items=itemsOf(state.fac,state.page);
+    if(!items)return;
+    var ni=state.i+dir;
+    if(ni>=0&&ni<items.length){state.i=ni;render();return}
+    if(dir>0){
+      if(state.page===lastSpotPage(state.fac)){closeSpot();return}
+      pending={fac:state.fac,page:state.page+1,i:0,guide:state.guide};
+      goToPage(state.fac,state.page+1,false);
+    }else{
+      if(state.page===firstSpotPage(state.fac))return;
+      var prevItems=itemsOf(state.fac,state.page-1);
+      if(!prevItems)return;
+      pending={fac:state.fac,page:state.page-1,i:prevItems.length-1,guide:state.guide};
+      goToPage(state.fac,state.page-1,false);
+    }
+  }
+
+  if(btnSpot)btnSpot.addEventListener("click",function(){
+    if(!current.fac)return;
+    if(state.open&&state.guide){closeSpot();return}
+    openItem(current.fac,current.page,0,true);
+  });
+
+  window.__spotOnPage=function(fac,page){
+    if(btnSpot)btnSpot.hidden=!SPOT[keyOf(fac,page)];
+    document.body.classList.toggle("spot-page",!!SPOT[keyOf(fac,page)]);
+    if(pending&&pending.fac===fac&&pending.page===page){
+      var p=pending;pending=null;
+      openItem(p.fac,p.page,p.i,p.guide);
+      return;
+    }
+    if(state.open)closeSpot();
+  };
+  window.__spotClose=function(){closeSpot()};
+  window.__spotHide=function(){
+    closeSpot();
+    if(btnSpot)btnSpot.hidden=true;
+    document.body.classList.remove("spot-page");
+  };
+  /* スワイプ: 読んでいる間は項目移動。閉じていれば通常のページめくり */
+  window.__spotSwipe=function(dir){
+    if(!state.open)return false;
+    step(dir<0?1:-1);
+    return true;
+  };
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape"&&state.open)closeSpot();
+  });
 })();
 </script>
 </body>
