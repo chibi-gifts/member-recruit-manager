@@ -1431,11 +1431,18 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   #btnSpot{flex:1.35 1 0;background:linear-gradient(180deg,#4db2f0,#2478b8);
     border-color:#1a5c8c;color:#fff;box-shadow:0 3px 0 #1a5c8c}
   #btnSpot[hidden]{display:none}
+  /* 施設に入ったとき、何を押せばいいか分かるよう「順番に読む」をふわっと光らせる */
+  #btnSpot.glow{animation:spotBtnGlow 2.2s ease-in-out infinite}
+  @keyframes spotBtnGlow{
+    0%,100%{box-shadow:0 3px 0 #a8732f,0 0 0 0 rgba(255,255,255,0);filter:brightness(1)}
+    50%{box-shadow:0 3px 0 #a8732f,0 0 22px 7px var(--sp-close,#4db2f0);
+      border-color:var(--sp-close,#4db2f0);filter:brightness(1.12)}
+  }
   body.spot-page #btnPrev{flex:.8 1 0}
   body.spot-page #btnSpot{flex:1.35 1 0}
   body.spot-page #btnLinks{flex:1.5 1 0}
   @media (prefers-reduced-motion:reduce){
-    .spot-badge,.spot-spark,.spot-card,.spot-guide img{animation:none}
+    .spot-badge,.spot-spark,.spot-card,.spot-guide img,#btnSpot.glow{animation:none}
     .spot-light{transition:none}
   }
 </style>
@@ -5266,6 +5273,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
 
   if(btnSpot)btnSpot.addEventListener("click",function(){
     if(!current.fac)return;
+    btnSpot.classList.remove("glow");
     if(state.open&&state.guide){closeSpot();return}
     openItem(current.fac,current.page,0,true);
   });
@@ -5275,15 +5283,18 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     document.body.classList.toggle("spot-page",!!SPOT[keyOf(fac,page)]);
     if(pending&&pending.fac===fac&&pending.page===page){
       var p=pending;pending=null;
+      if(btnSpot)btnSpot.classList.remove("glow");
       openItem(p.fac,p.page,p.i,p.guide);
       return;
     }
     if(state.open)closeSpot();
+    /* 施設・ページに入ったら「順番に読む」を光らせて知らせる */
+    if(btnSpot)btnSpot.classList.toggle("glow",!!SPOT[keyOf(fac,page)]);
   };
   window.__spotClose=function(){closeSpot()};
   window.__spotHide=function(){
     closeSpot();
-    if(btnSpot)btnSpot.hidden=true;
+    if(btnSpot){btnSpot.hidden=true;btnSpot.classList.remove("glow")}
     document.body.classList.remove("spot-page");
   };
   /* スワイプ: 読んでいる間は項目移動。閉じていれば通常のページめくり */
