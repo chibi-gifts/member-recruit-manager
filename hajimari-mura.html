@@ -1340,14 +1340,23 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   .spot-light{position:absolute;z-index:4;border-radius:14px;pointer-events:none;display:none;
     box-shadow:0 0 0 3px #ffd94d,0 0 26px 8px rgba(255,217,77,.85),0 0 0 9999px rgba(45,20,35,.80);
     transition:all .6s cubic-bezier(.34,1.3,.5,1)}
-  .spot-card{position:absolute;z-index:7;left:2.5%;right:2.5%;bottom:2.5%;display:none;
-    max-height:96%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+  .spot-card{position:absolute;z-index:7;left:2%;right:2%;bottom:1.5%;display:none;
+    flex-direction:column;
+    max-height:97%;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
     background:#fffdf7;border:3px solid var(--sp-border);border-radius:20px;
     padding:10px 12px 12px;box-shadow:0 16px 36px rgba(70,40,60,.55);
     animation:spotPop .45s cubic-bezier(.34,1.5,.5,1)}
+  /* 縦に長いパネルや画面が低いときは、余白や吹き出しを少し詰めて
+     「前へ／次へ」ボタンまでカードの中に収まるようにする */
+  .spot-card.compact{padding:8px 10px 10px}
+  .spot-card.compact h2{margin:6px 2px 0;font-size:15px}
+  .spot-card.compact .spot-guide img{width:48px;height:62px}
+  .spot-card.compact .spot-bubble{padding:6px 10px;font-size:14px;line-height:1.45}
+  .spot-card.compact .spot-nav{margin-top:8px}
+  .spot-card.compact .spot-nav button{padding:9px 6px;font-size:15px}
   @keyframes spotPop{from{transform:scale(.7) translateY(30px);opacity:0}
     to{transform:scale(1) translateY(0);opacity:1}}
-  .spot-crop{margin:0 auto;border-radius:12px;background-repeat:no-repeat;
+  .spot-crop{flex:none;margin:0 auto;border-radius:12px;background-repeat:no-repeat;
     box-shadow:inset 0 0 0 2px var(--sp-soft)}
   .spot-card h2{margin:8px 2px 2px;font-size:17px;line-height:1.4;color:var(--sp-title)}
   .spot-guide{display:flex;align-items:flex-end;gap:6px;margin-top:4px}
@@ -5058,6 +5067,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     art.appendChild(card);
     var entry={art:art,img:img,light:light,card:card,
       crop:card.querySelector(".spot-crop"),title:card.querySelector("h2"),
+      guide:card.querySelector(".spot-guide"),
       bubble:card.querySelector(".spot-bubble"),nav:card.querySelector(".spot-nav"),
       prev:card.querySelector(".spot-prev"),next:card.querySelector(".spot-next"),
       dots:card.querySelector(".spot-dots")};
@@ -5086,10 +5096,11 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     e.light.style.left=it.x+"%";e.light.style.top=it.y+"%";
     e.light.style.width=it.w+"%";e.light.style.height=it.h+"%";
     var card=e.card;
+    card.classList.remove("compact");
     card.style.display="none";void card.offsetWidth;
-    card.style.display="block";
-    card.style.bottom=it.y<45?"2.5%":"auto";
-    card.style.top=it.y<45?"auto":"2.5%";
+    card.style.display="flex";
+    card.style.bottom=it.y<45?"1.5%":"auto";
+    card.style.top=it.y<45?"auto":"1.5%";
     card.scrollTop=0;
     var cx=(typeof it.cx==="number"?it.cx:it.x),
         cy=(typeof it.cy==="number"?it.cy:it.y),
@@ -5102,10 +5113,6 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     crop.style.backgroundSize=(10000/cw)+"% "+(10000/ch)+"%";
     crop.style.backgroundPosition=(cx/(100-cw)*100)+"% "+(cy/(100-ch)*100)+"%";
     crop.style.aspectRatio=a.toFixed(3);
-    /* 背の高いパネルでも題名と吹き出しまで一画面に収まるようにする */
-    var maxCropW=Math.round(e.art.clientHeight*0.55*a);
-    crop.style.width="min("+Math.round((it.scale||1)*100)+"%, "+
-      (d.cap*a).toFixed(1)+"dvh, "+maxCropW+"px)";
     e.title.textContent=it.t+(d.count?"（"+(state.i+1)+"/"+d.items.length+"）":"");
     e.bubble.textContent=it.s;
     e.nav.classList.toggle("on",state.guide);
@@ -5115,6 +5122,53 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     e.prev.disabled=(state.page===firstSpotPage(state.fac)&&state.i<=0);
     var isLast=(state.page===lastSpotPage(state.fac)&&state.i===d.items.length-1);
     e.next.textContent=isLast?"おわり ♪":"次へ ›";
+    fitCrop(e,d,it,a);
+  }
+
+  /* パネル画像・題名・吹き出し・「前へ／次へ」ボタンとドットまで、
+     全部がカードの中に切れずに収まるようにパネル画像の大きさを決める。
+     縦に長いパネル（おたすけ駅など）や画面が低いとき（LINE等）は、
+     まず余白や吹き出しを少し詰め、それでも足りなければ
+     パネル画像の高さを抑えてボタンを必ず見えるようにする。 */
+  function fitCrop(e,d,it,a){
+    var card=e.card,crop=e.crop;
+    function measure(){
+      var cs=getComputedStyle(card);
+      var padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+
+        parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+      var padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight)+
+        parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth);
+      var ts=getComputedStyle(e.title);
+      var titleH=e.title.offsetHeight+
+        parseFloat(ts.marginTop)+parseFloat(ts.marginBottom);
+      var guideH=e.guide.offsetHeight+
+        parseFloat(getComputedStyle(e.guide).marginTop);
+      var navH=0;
+      if(e.nav.classList.contains("on")){
+        navH=e.nav.offsetHeight+
+          parseFloat(getComputedStyle(e.nav).marginTop);
+      }
+      return {padY:padY,padX:padX,rest:titleH+guideH+navH};
+    }
+    function sizeFor(m){
+      var maxCardH=Math.floor(e.art.clientHeight*0.97);
+      var availH=maxCardH-m.padY-m.rest-2;
+      var innerW=card.clientWidth-m.padX;
+      /* 今までの大きさ（上限）を保ちつつ、収まる範囲へ抑える */
+      var wantH=Math.min(e.art.clientHeight*0.55,
+        window.innerHeight*d.cap/100);
+      var wantW=Math.min(innerW*(it.scale||1),wantH*a);
+      var h=wantW/a;
+      if(h>availH){h=Math.max(availH,60)}
+      var w=Math.min(h*a,innerW);
+      return {w:w,h:w/a,wantH:wantW/a,availH:availH};
+    }
+    var m=measure(),s=sizeFor(m);
+    if(s.h<s.wantH*0.92&&!card.classList.contains("compact")){
+      card.classList.add("compact");
+      m=measure();s=sizeFor(m);
+    }
+    crop.style.width=Math.floor(s.w)+"px";
   }
 
   function openItem(fac,page,i,guide){
@@ -5182,6 +5236,24 @@ $("adminSaveBtn").addEventListener("click",async()=>{
   document.addEventListener("keydown",function(e){
     if(e.key==="Escape"&&state.open)closeSpot();
   });
+  /* 画面の高さが変わったら（LINEのバー等）、ボタンが切れないよう合わせ直す */
+  var refitTimer=null;
+  function refit(){
+    if(!state.open)return;
+    clearTimeout(refitTimer);
+    refitTimer=setTimeout(function(){
+      if(!state.open)return;
+      var key=keyOf(state.fac,state.page),e=els[key],d=SPOT[key];
+      if(!e||!d)return;
+      var it=d.items[state.i];if(!it)return;
+      var cw=(typeof it.cw==="number"?it.cw:it.w),
+          ch=(typeof it.ch==="number"?it.ch:it.h);
+      var ar=(e.img&&e.img.naturalWidth)?e.img.naturalWidth/e.img.naturalHeight:0.75;
+      fitCrop(e,d,it,cw/ch*ar);
+    },120);
+  }
+  window.addEventListener("resize",refit);
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",refit);
 })();
 </script>
 </body>
