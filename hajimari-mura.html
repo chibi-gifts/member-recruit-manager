@@ -1727,7 +1727,6 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     <p>読み終わったら、次は新ふみログ図書館へ進もう♪</p>
     <button class="btn pink" data-go="library1">② 新ふみログ図書館へ →</button>
   </div>
-      <div class="page-actions" data-actions="rules:0"></div>
     </div>
     <button type="button" class="btn ghost wide back-map" data-scroll="top">🏡 全体マップへ戻る</button>
   </section>
@@ -2804,7 +2803,8 @@ function showPage(fac,page){
   document.getElementById("facInfo").style.background=
     "linear-gradient(180deg,"+FAC_META[fac].color+","+FAC_META[fac].color+")";
   document.getElementById("facTop").style.borderBottomColor=FAC_META[fac].color;
-  btnLinks.hidden=!PAGES[fac][page].actions;
+  /* リンク・アプリの中身がないページ（ルールの館など）ではボタンを出さない */
+  btnLinks.hidden=!(PAGE_ACTIONS[fac+":"+page]&&PAGE_ACTIONS[fac+":"+page].length);
   if(window.__spotOnPage)window.__spotOnPage(fac,page);
   btnNext.textContent=nextLabel();
   /* 最後のページの「おしまい」は全体マップへ戻るボタンと同じ働きなので出さない */
