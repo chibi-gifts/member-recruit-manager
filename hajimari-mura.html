@@ -549,19 +549,9 @@ img{display:block;max-width:100%}
   transition:transform 1s cubic-bezier(.4,.05,.8,.9) .05s,opacity .25s ease .8s}
 .scene-transition.type-gate.run .tr-walker{transform:translate(-50%,-34dvh) scale(.5);opacity:0}
 /* ---------- 本のページめくり（同じ施設の2・3ページ目） ----------
-   紙の柔らかさが出るよう、画像を細い帯に分けて
-   角から滑らかに曲げながらめくる（帯の動きはJSで計算） */
-.page-flip{position:fixed;z-index:46;pointer-events:none;perspective:1200px;
-  filter:drop-shadow(0 16px 22px rgba(50,35,10,.35))}
-.page-flip-inner{position:absolute;inset:0;transform-style:preserve-3d}
-.page-flip-strip{position:absolute;top:0;height:100%;overflow:hidden;
-  backface-visibility:hidden;will-change:transform,filter}
-.page-flip-strip .page-flip-clone{position:absolute;top:0;height:100%}
-.page-flip-strip img{width:100%;height:100%;object-fit:cover;display:block}
-.page-flip-shade{position:absolute;inset:0;pointer-events:none;opacity:0;
-  background:linear-gradient(90deg,rgba(255,248,225,.55),rgba(90,60,20,.45) 55%,rgba(60,38,10,.6))}
-.page-flip.prev .page-flip-shade{
-  background:linear-gradient(270deg,rgba(255,248,225,.55),rgba(90,60,20,.45) 55%,rgba(60,38,10,.6))}
+   角から対角線に沿って、紙が柔らかく大きくめくれる。
+   描画は canvas（JSで計算） */
+.page-flip{position:fixed;z-index:46;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.scene-transition *{transition:none!important}
   .tr-walker{display:none}.page-flip{display:none}}
 
@@ -2657,82 +2647,144 @@ function showPageWithFlip(fac,page){
   var art=PAGES[current.fac][current.page].block.querySelector(".page-art");
   var wrap=art?art.closest(".page-art-wrap"):null;
   if(!art||(wrap&&wrap.classList.contains("pinch-zoomed"))){showPage(fac,page);return}
+  var img=art.querySelector("img:not(.cb-fg)");
   var r=art.getBoundingClientRect();
-  if(r.width<40||r.height<40){showPage(fac,page);return}
+  if(!img||!img.complete||!img.naturalWidth||r.width<40||r.height<40){showPage(fac,page);return}
   document.querySelectorAll(".page-flip").forEach(function(el){el.remove()});
   var next=page>current.page;
-  var overlay=document.createElement("div");
-  overlay.className="page-flip "+(next?"next":"prev");
-  overlay.setAttribute("aria-hidden","true");
-  overlay.style.left=r.left+"px";overlay.style.top=r.top+"px";
-  overlay.style.width=r.width+"px";overlay.style.height=r.height+"px";
-  var inner=document.createElement("div");inner.className="page-flip-inner";
-  /* 紙の柔らかさ：画像を細い帯に分け、角（自由な端）から
-     滑らかに曲げながらめくる。帯同士はつながったまま曲がる */
-  var N=16,W=r.width,sw=W/N,strips=[];
-  for(var i=0;i<N;i++){
-    var strip=document.createElement("div");strip.className="page-flip-strip";
-    var left=i*sw;
-    strip.style.left=left+"px";strip.style.width=(sw+1.5)+"px";
-    strip.style.transformOrigin=next?"left center":"right center";
-    if(i===0)strip.style.borderRadius=next?"18px 0 0 18px":"0 18px 18px 0";
-    if(i===N-1)strip.style.borderRadius=next?"0 18px 18px 0":"18px 0 0 18px";
-    var clone=art.cloneNode(true);
-    clone.classList.add("page-flip-clone");
-    clone.removeAttribute("id");
-    clone.querySelectorAll("[id]").forEach(function(el){el.removeAttribute("id")});
-    clone.querySelectorAll("img").forEach(function(im){
-      im.removeAttribute("loading");im.decoding="sync";
-    });
-    clone.style.width=W+"px";clone.style.height="100%";
-    clone.style.margin="0";clone.style.transform="none";
-    clone.style.left=(-left)+"px";
-    var shade=document.createElement("div");shade.className="page-flip-shade";
-    strip.appendChild(clone);strip.appendChild(shade);
-    inner.appendChild(strip);
-    strips.push({el:strip,shade:shade,left:left});
+  var W=r.width,H=r.height,PAD=80;
+  var canvas=document.createElement("canvas");
+  canvas.className="page-flip "+(next?"next":"prev");
+  canvas.setAttribute("aria-hidden","true");
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round((W+PAD*2)*dpr);canvas.height=Math.round((H+PAD*2)*dpr);
+  canvas.style.left=(r.left-PAD)+"px";canvas.style.top=(r.top-PAD)+"px";
+  canvas.style.width=(W+PAD*2)+"px";canvas.style.height=(H+PAD*2)+"px";
+  document.body.appendChild(canvas);
+  var ctx=canvas.getContext("2d");
+  /* object-fit:cover と同じ切り取りで今の画像を描く */
+  var iw=img.naturalWidth,ih=img.naturalHeight;
+  var sc=Math.max(W/iw,H/ih),sw=W/sc,sh=H/sc,sx=(iw-sw)/2,sy=(ih-sh)/2;
+  /* 角から対角線に沿ってめくる。進むときは右下、戻るときは左下の角 */
+  var C={x:next?W:0,y:H};
+  var L=Math.hypot(W,H),a={x:(next?-W:W)/L,y:-H/L};
+  var perp={x:-a.y,y:a.x};
+  function qOf(p){return (p.x-C.x)*a.x+(p.y-C.y)*a.y}
+  var corners=[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
+  var alongs=corners.map(function(p){return (p.x-C.x)*perp.x+(p.y-C.y)*perp.y});
+  var alongMin=Math.min.apply(null,alongs),alongMax=Math.max.apply(null,alongs);
+  function clipPoly(f,keepAbove){
+    var out=[];
+    for(var i=0;i<corners.length;i++){
+      var p=corners[i],n=corners[(i+1)%corners.length];
+      var qp=qOf(p)-f,qn=qOf(n)-f;
+      var pin=keepAbove?qp>=0:qp<=0,nin=keepAbove?qn>=0:qn<=0;
+      if(pin)out.push(p);
+      if(pin!==nin){
+        var t=qp/(qp-qn);
+        out.push({x:p.x+(n.x-p.x)*t,y:p.y+(n.y-p.y)*t});
+      }
+    }
+    return out;
   }
-  overlay.appendChild(inner);
-  document.body.appendChild(overlay);
+  function pathOf(pts){
+    ctx.beginPath();
+    pts.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
+    ctx.closePath();
+  }
+  /* めくれた紙の裏側：折り目で反射しつつ、角ほど圧縮して
+     紙が柔らかく曲がっている感じにする */
+  function flapPoint(p,f,bow){
+    var d=f-qOf(p);
+    var o=d-0.40*d*d/(d+120);
+    var along=((p.x-C.x)*perp.x+(p.y-C.y)*perp.y);
+    var lift=bow*Math.sin(Math.PI*Math.min(1,Math.max(0,d/Math.max(1,f))));
+    /* 折り目の線も真っ直ぐでなく、真ん中が少し沈む柔らかい曲線に */
+    var sNorm=Math.min(1,Math.max(0,(along-alongMin)/(alongMax-alongMin)));
+    var curve=bow*0.85*Math.sin(Math.PI*sNorm)*Math.exp(-d/90);
+    return{x:p.x+(d+o-curve)*a.x+perp.x*lift*0.25,
+           y:p.y+(d+o-curve)*a.y+perp.y*lift*0.25-lift*0.35,along:along};
+  }
+  function flapPath(f,bow){
+    var poly=clipPoly(f,false),pts=[];
+    for(var i=0;i<poly.length;i++){
+      var p=poly[i],n=poly[(i+1)%poly.length];
+      var steps=Math.max(1,Math.ceil(Math.hypot(n.x-p.x,n.y-p.y)/12));
+      for(var s=0;s<steps;s++){
+        pts.push(flapPoint({x:p.x+(n.x-p.x)*s/steps,
+                            y:p.y+(n.y-p.y)*s/steps},f,bow));
+      }
+    }
+    return pts;
+  }
+  function draw(e){
+    ctx.setTransform(dpr,0,0,dpr,PAD*dpr,PAD*dpr);
+    ctx.clearRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
+    var f=e*L*1.03;
+    var bow=30*Math.sin(Math.PI*Math.min(1,e*1.12));
+    var fc={x:C.x+f*a.x,y:C.y+f*a.y};
+    /* まだめくれていない部分に今の画像 */
+    var remain=clipPoly(f,true);
+    if(remain.length>2){
+      ctx.save();pathOf(remain);ctx.clip();
+      ctx.drawImage(img,sx,sy,sw,sh,0,0,W,H);
+      /* 折り目のすぐそばに落ちる柔らかい影 */
+      var g1=ctx.createLinearGradient(fc.x,fc.y,fc.x+a.x*52,fc.y+a.y*52);
+      g1.addColorStop(0,"rgba(74,48,16,.34)");
+      g1.addColorStop(1,"rgba(74,48,16,0)");
+      ctx.fillStyle=g1;ctx.fillRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
+      ctx.restore();
+    }
+    if(f<2)return;
+    var pts=flapPath(f,bow);
+    if(pts.length<3)return;
+    /* めくれた紙の下、次のページに落ちる柔らかい影 */
+    for(var i=6;i>=1;i--){
+      ctx.save();
+      ctx.translate(i*2.2,i*3.4);
+      pathOf(pts);
+      ctx.fillStyle="rgba(70,45,15,"+(0.045+0.012*i).toFixed(3)+")";
+      ctx.fill();ctx.restore();
+    }
+    /* 紙の裏側（白く柔らかいグラデーション） */
+    var corner=flapPoint(C,f,bow);
+    var g2=ctx.createLinearGradient(fc.x,fc.y,corner.x,corner.y);
+    g2.addColorStop(0,"#fffaf0");
+    g2.addColorStop(.42,"#fdf3df");
+    g2.addColorStop(.78,"#f0e2c8");
+    g2.addColorStop(1,"#ddc9a4");
+    ctx.save();
+    ctx.shadowColor="rgba(70,45,15,.35)";
+    ctx.shadowBlur=22;ctx.shadowOffsetX=6;ctx.shadowOffsetY=14;
+    pathOf(pts);ctx.fillStyle=g2;ctx.fill();
+    ctx.restore();
+    /* 曲がりの陰影：折り目側は暗く、真ん中は光る */
+    ctx.save();pathOf(pts);ctx.clip();
+    var g3=ctx.createLinearGradient(fc.x,fc.y,corner.x,corner.y);
+    g3.addColorStop(0,"rgba(96,66,26,.30)");
+    g3.addColorStop(.22,"rgba(255,255,255,.20)");
+    g3.addColorStop(.55,"rgba(255,255,255,0)");
+    g3.addColorStop(1,"rgba(96,66,26,.20)");
+    ctx.fillStyle=g3;ctx.fillRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
+    ctx.restore();
+    ctx.save();pathOf(pts);
+    ctx.strokeStyle="rgba(146,110,62,.35)";ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
   showPage(fac,page);
-  var DUR=980,t0=null;
+  var DUR=1150,t0=null;
   function frame(ts){
-    if(!overlay.isConnected)return;
+    if(!canvas.isConnected)return;
     if(t0===null)t0=ts;
     var t=Math.min(1,(ts-t0)/DUR);
-    var e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
-    var lift=Math.sin(Math.PI*t);
-    inner.style.opacity=t>.78?Math.max(0,1-(t-.78)/.22).toFixed(2):"1";
-    var total=162*e;
-    var x=next?0:W,z=0;
-    for(var j=0;j<N;j++){
-      var idx=next?j:(N-1-j);
-      var st=strips[idx];
-      var sPos=(j+0.5)/N;
-      var bend=Math.pow(sPos,1.35);
-      var ang=total*(0.25+0.75*bend);
-      var rad=ang*Math.PI/180;
-      var dx,dz;
-      if(next){
-        dx=x-st.left; dz=z;
-        x+=sw*Math.cos(rad); z+=sw*Math.sin(rad);
-      }else{
-        dx=x-(st.left+sw); dz=z;
-        x-=sw*Math.cos(rad); z+=sw*Math.sin(rad);
-      }
-      var dy=-lift*20*Math.pow(sPos,2);
-      var skew=(next?-1:1)*lift*7*Math.pow(sPos,1.6);
-      var rot=(next?-1:1)*ang;
-      st.el.style.transform="translate3d("+dx.toFixed(1)+"px,"+dy.toFixed(1)+"px,"+dz.toFixed(1)+"px) rotateY("+rot.toFixed(1)+"deg) skewY("+skew.toFixed(1)+"deg)";
-      var shadeAmt=Math.sin(Math.min(1,ang/120)*Math.PI)*0.75;
-      st.shade.style.opacity=shadeAmt.toFixed(2);
-      st.el.style.filter="brightness("+(1-0.16*Math.sin(Math.min(1,ang/110)*Math.PI)).toFixed(3)+")";
-    }
+    var e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+    draw(e);
     if(t<1)requestAnimationFrame(frame);
-    else overlay.remove();
+    else canvas.remove();
   }
+  draw(0);
   requestAnimationFrame(frame);
-  setTimeout(function(){overlay.remove()},DUR+250);
+  setTimeout(function(){canvas.remove()},DUR+300);
 }
 
 var pendingEnter=null;
