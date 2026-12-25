@@ -2676,8 +2676,6 @@ function showPageWithFlip(fac,page){
   function qOf(p){return (p.x-C.x)*a.x+(p.y-C.y)*a.y}
   var corners=[{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
   var L=Math.max.apply(null,corners.map(qOf));
-  var alongs=corners.map(function(p){return (p.x-C.x)*perp.x+(p.y-C.y)*perp.y});
-  var alongMin=Math.min.apply(null,alongs),alongMax=Math.max.apply(null,alongs);
   function clipPoly(f,keepAbove){
     var out=[];
     for(var i=0;i<corners.length;i++){
@@ -2697,36 +2695,47 @@ function showPageWithFlip(fac,page){
     pts.forEach(function(p,i){if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y)});
     ctx.closePath();
   }
-  /* めくれた紙の裏側：折り目で反射しつつ、角ほど圧縮して
-     紙が柔らかく曲がっている感じにする */
-  function flapPoint(p,f,bow){
-    var d=f-qOf(p);
-    var o=d-0.40*d*d/(d+120);
-    var along=((p.x-C.x)*perp.x+(p.y-C.y)*perp.y);
-    var lift=bow*Math.sin(Math.PI*Math.min(1,Math.max(0,d/Math.max(1,f))));
-    /* 折り目の線も真っ直ぐでなく、真ん中が少し沈む柔らかい曲線に */
-    var sNorm=Math.min(1,Math.max(0,(along-alongMin)/(alongMax-alongMin)));
-    var curve=bow*0.85*Math.sin(Math.PI*sNorm)*Math.exp(-d/90);
-    return{x:p.x+(d+o-curve)*a.x+perp.x*lift*0.25,
-           y:p.y+(d+o-curve)*a.y+perp.y*lift*0.25-lift*0.12,along:along};
+  /* めくれた紙の裏側は、折り目に沿った細いカールの帯にする。
+     紙全体を反射させると大きく尖った三角形が画面を覆ってしまうため、
+     角が左側の真ん中あたりへ向かう折り目の動きだけを見せる */
+  function foldSegment(f){
+    var B={x:C.x+f*a.x,y:C.y+f*a.y},tmin=-1e9,tmax=1e9;
+    [[B.x,perp.x,W],[B.y,perp.y,H]].forEach(function(s){
+      if(Math.abs(s[1])<1e-9)return;
+      var t1=(0-s[0])/s[1],t2=(s[2]-s[0])/s[1];
+      tmin=Math.max(tmin,Math.min(t1,t2));
+      tmax=Math.min(tmax,Math.max(t1,t2));
+    });
+    if(tmax<tmin)return null;
+    return[{x:B.x+perp.x*tmin,y:B.y+perp.y*tmin},
+           {x:B.x+perp.x*tmax,y:B.y+perp.y*tmax}];
   }
-  function flapPath(f,bow){
-    var poly=clipPoly(f,false),pts=[];
-    for(var i=0;i<poly.length;i++){
-      var p=poly[i],n=poly[(i+1)%poly.length];
-      var steps=Math.max(1,Math.ceil(Math.hypot(n.x-p.x,n.y-p.y)/12));
-      for(var s=0;s<steps;s++){
-        pts.push(flapPoint({x:p.x+(n.x-p.x)*s/steps,
-                            y:p.y+(n.y-p.y)*s/steps},f,bow));
-      }
-    }
-    return pts;
+  function curlPath(f,e){
+    var seg=foldSegment(f);
+    if(!seg)return null;
+    var bw=46+38*Math.sin(Math.PI*Math.min(1,e*1.05));
+    var o={x:-a.x*bw,y:-a.y*bw};
+    var p1=seg[0],p2=seg[1];
+    var mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+    /* 帯の端は細く、真ん中はふくらむ柔らかい曲線にする */
+    var e1={x:p1.x+o.x*0.55,y:p1.y+o.y*0.55};
+    var e2={x:p2.x+o.x*0.55,y:p2.y+o.y*0.55};
+    var bulge={x:mid.x+o.x*1.12,y:mid.y+o.y*1.12};
+    ctx.beginPath();
+    ctx.moveTo(p1.x,p1.y);
+    ctx.lineTo(p2.x,p2.y);
+    ctx.quadraticCurveTo(p2.x+o.x*0.35+perp.x*10,
+                         p2.y+o.y*0.35+perp.y*10,e2.x,e2.y);
+    ctx.quadraticCurveTo(bulge.x,bulge.y,e1.x,e1.y);
+    ctx.quadraticCurveTo(p1.x+o.x*0.35-perp.x*10,
+                         p1.y+o.y*0.35-perp.y*10,p1.x,p1.y);
+    ctx.closePath();
+    return{mid:mid,outer:bulge};
   }
   function draw(e){
     ctx.setTransform(dpr,0,0,dpr,PAD*dpr,PAD*dpr);
     ctx.clearRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
     var f=e*L*1.03;
-    var bow=30*Math.sin(Math.PI*Math.min(1,e*1.12));
     var fc={x:C.x+f*a.x,y:C.y+f*a.y};
     /* まだめくれていない部分に今の画像 */
     var remain=clipPoly(f,true);
@@ -2741,39 +2750,51 @@ function showPageWithFlip(fac,page){
       ctx.restore();
     }
     if(f<2)return;
-    var pts=flapPath(f,bow);
-    if(pts.length<3)return;
+    /* カールの帯は画像の範囲の中だけに描く（外へ尖ってはみ出さない） */
+    ctx.save();
+    ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+    ctx.globalAlpha=e>0.92?Math.max(0,1-(e-0.92)/0.08):1;
     /* めくれた紙の下、次のページに落ちる柔らかい影 */
-    for(var i=6;i>=1;i--){
+    for(var i=5;i>=1;i--){
       ctx.save();
-      ctx.translate(i*2.2,i*3.4);
-      pathOf(pts);
-      ctx.fillStyle="rgba(70,45,15,"+(0.045+0.012*i).toFixed(3)+")";
-      ctx.fill();ctx.restore();
+      ctx.translate(i*2.0,i*3.0);
+      if(curlPath(f,e)){
+        ctx.fillStyle="rgba(70,45,15,"+(0.035+0.010*i).toFixed(3)+")";
+        ctx.fill();
+      }
+      ctx.restore();
     }
     /* 紙の裏側（白く柔らかいグラデーション） */
-    var corner=flapPoint(C,f,bow);
-    var g2=ctx.createLinearGradient(fc.x,fc.y,corner.x,corner.y);
-    g2.addColorStop(0,"#fffaf0");
-    g2.addColorStop(.42,"#fdf3df");
-    g2.addColorStop(.78,"#f0e2c8");
-    g2.addColorStop(1,"#ddc9a4");
-    ctx.save();
-    ctx.shadowColor="rgba(70,45,15,.35)";
-    ctx.shadowBlur=22;ctx.shadowOffsetX=6;ctx.shadowOffsetY=14;
-    pathOf(pts);ctx.fillStyle=g2;ctx.fill();
-    ctx.restore();
-    /* 曲がりの陰影：折り目側は暗く、真ん中は光る */
-    ctx.save();pathOf(pts);ctx.clip();
-    var g3=ctx.createLinearGradient(fc.x,fc.y,corner.x,corner.y);
-    g3.addColorStop(0,"rgba(96,66,26,.30)");
-    g3.addColorStop(.22,"rgba(255,255,255,.20)");
-    g3.addColorStop(.55,"rgba(255,255,255,0)");
-    g3.addColorStop(1,"rgba(96,66,26,.20)");
-    ctx.fillStyle=g3;ctx.fillRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
-    ctx.restore();
-    ctx.save();pathOf(pts);
-    ctx.strokeStyle="rgba(146,110,62,.35)";ctx.lineWidth=1;ctx.stroke();
+    var info=curlPath(f,e);
+    if(info){
+      var g2=ctx.createLinearGradient(info.mid.x,info.mid.y,
+                                      info.outer.x,info.outer.y);
+      g2.addColorStop(0,"#e9dcc2");
+      g2.addColorStop(.28,"#fffaf0");
+      g2.addColorStop(.62,"#fdf3df");
+      g2.addColorStop(1,"#e2d0ab");
+      ctx.save();
+      ctx.shadowColor="rgba(70,45,15,.30)";
+      ctx.shadowBlur=18;ctx.shadowOffsetX=5;ctx.shadowOffsetY=10;
+      ctx.fillStyle=g2;ctx.fill();
+      ctx.restore();
+      /* 曲がりの陰影：折り目側は暗く、真ん中は光る */
+      ctx.save();
+      if(curlPath(f,e))ctx.clip();
+      var g3=ctx.createLinearGradient(info.mid.x,info.mid.y,
+                                      info.outer.x,info.outer.y);
+      g3.addColorStop(0,"rgba(96,66,26,.28)");
+      g3.addColorStop(.30,"rgba(255,255,255,.22)");
+      g3.addColorStop(.65,"rgba(255,255,255,0)");
+      g3.addColorStop(1,"rgba(96,66,26,.18)");
+      ctx.fillStyle=g3;ctx.fillRect(-PAD,-PAD,W+PAD*2,H+PAD*2);
+      ctx.restore();
+      ctx.save();
+      if(curlPath(f,e)){
+        ctx.strokeStyle="rgba(146,110,62,.30)";ctx.lineWidth=1;ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.restore();
   }
   showPage(fac,page);
