@@ -4965,8 +4965,8 @@ $("adminSaveBtn").addEventListener("click",async()=>{
 <script>
 /* ===== 左右スワイプでページ移動 =====
    施設ページは左スワイプで次へ、右スワイプで前へ（前へ／次へボタンと
-   同じ順番・同じ演出）。入口は左スワイプで全体マップへ、全体マップは
-   左スワイプで①ルールの館へ進む。
+   同じ順番・同じ演出）。全体マップは左スワイプで①ルールの館へ進む。
+   入口はスワイプでは入れず、木の看板をタップしたときだけ進む。
    2本指ズーム中・拡大中、文字やリンクの重なり表示、コピー確認、
    ログイン画面、入場演出中は動かさない。ちっびーやボタンから始めた
    指の動きでもページは変わらない。画面の端から始めたスワイプは
@@ -5004,7 +5004,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     if(btn&&!btn.classList.contains("img-hotspot")&&
        !btn.classList.contains("map-hotspot")&&
        !btn.classList.contains("spot-hot")&&
-       !btn.classList.contains("spot-badge")&&btn.id!=="cbSignBtn")return true;
+       !btn.classList.contains("spot-badge"))return true;
     return false;
   }
   function currentScreen(){
@@ -5022,13 +5022,6 @@ $("adminSaveBtn").addEventListener("click",async()=>{
       if(window.__spotSwipe&&window.__spotSwipe(dir))return true;
       var btn=document.getElementById(dir<0?"btnNext":"btnPrev");
       if(btn)btn.click();
-      return true;
-    }
-    if(dir<0&&screen==="entrance"){
-      var ent=document.getElementById("screenEntrance");
-      if(ent&&ent.classList.contains("entering"))return false;
-      var sign=document.getElementById("cbSignBtn");
-      if(sign)sign.click();
       return true;
     }
     if(dir<0&&screen==="map"){
@@ -5393,8 +5386,8 @@ $("adminSaveBtn").addEventListener("click",async()=>{
 
 <script>
 /* スワイプできる印の出し分け。拡大中・パネル表示中・重なり表示中・
-   ログイン画面・入場演出中は出さない。入口は次への印だけ。
-   全体マップには印を出さない（スワイプ自体は今のまま）。 */
+   ログイン画面・入場演出中は出さない。入口と全体マップには印を
+   出さない（入口は看板タップだけ、全体マップのスワイプは今のまま）。 */
 (function(){
   var L=document.getElementById("swipeHintL"),R=document.getElementById("swipeHintR");
   if(!L||!R)return;
@@ -5416,10 +5409,8 @@ $("adminSaveBtn").addEventListener("click",async()=>{
   }
   function update(){
     var fac=document.body.classList.contains("fac-mode");
-    var ent=document.getElementById("screenEntrance");
-    var onEnt=ent&&ent.classList.contains("on")&&!ent.classList.contains("entering");
-    var show=!blocked()&&(fac||onEnt);
-    L.classList.toggle("on",!!(show&&fac));
+    var show=!blocked()&&fac;
+    L.classList.toggle("on",!!show);
     R.classList.toggle("on",!!show);
   }
   setInterval(update,400);update();
