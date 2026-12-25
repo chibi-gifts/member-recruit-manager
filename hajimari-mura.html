@@ -538,12 +538,16 @@ img{display:block;max-width:100%}
 .scene-transition.type-train .tr-knob::after{bottom:-12px}
 .scene-transition.type-train .tr-door.left .tr-knob{right:20px}
 .scene-transition.type-train .tr-door.right .tr-knob{left:20px}
+/* 電車の扉も、施設の扉と同じようにゆっくり開いてゆっくり入る */
 .scene-transition.type-train.run .tr-bg{transform:scale(1.02);filter:brightness(1.05);
-  transition:transform 1.05s ease,filter 1.05s ease}
+  transition:transform 3.2s ease,filter 3.2s ease}
 .scene-transition.type-train.run .tr-door.left{transform:translateX(-103%);
-  transition:transform .82s cubic-bezier(.55,0,.25,1.12) .2s}
+  transition:transform 2.6s cubic-bezier(.72,.02,.22,1) .45s}
 .scene-transition.type-train.run .tr-door.right{transform:translateX(103%);
-  transition:transform .82s cubic-bezier(.55,0,.25,1.12) .2s}
+  transition:transform 2.6s cubic-bezier(.72,.02,.22,1) .45s}
+.scene-transition.type-train.run .tr-flash{transition:opacity .4s ease 2.75s}
+.scene-transition.type-train.run .tr-walker{transform:translate(-50%,-40dvh) scale(.42);opacity:0;
+  transition:transform 2.7s cubic-bezier(.45,.05,.7,.9) .6s,opacity .35s ease 2.85s}
 /* 看板の下をくぐる */
 .scene-transition.type-gate .tr-bg{transform:scale(1.03);filter:brightness(.96);
   transform-origin:50% 41%;object-position:50% 38%}
@@ -2779,8 +2783,8 @@ function runTransition(type,sign,caption,bgSrc,swap){
   }
   trFinish=finish;
   requestAnimationFrame(function(){requestAnimationFrame(function(){trEl.classList.add("run")})});
-  /* 古い扉はゆっくり開くので長め。演出中タップですぐ進める */
-  setTimeout(finish,type==="door"?3400:1080);
+  /* 古い扉と電車の扉はゆっくり開くので長め。演出中タップですぐ進める */
+  setTimeout(finish,(type==="door"||type==="train")?3400:1080);
 }
 trEl.addEventListener("click",function(){if(trFinish)trFinish()});
 
@@ -5163,6 +5167,18 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     var isLast=(state.page===lastSpotPage(state.fac)&&state.i===d.items.length-1);
     e.next.textContent=isLast?"おわり ♪":"次へ ›";
     fitCrop(e,d,it,a);
+    /* 最初に開いたときだけ、カードの描画が落ち着く前に測ってしまい
+       パネルが小さくなることがある（次へ進んで戻ると大きくなる）。
+       描画後とポップ演出のあとにもう一度測り直して、
+       最初から戻ってきたときと同じ大きさにする。 */
+    var fac0=state.fac,page0=state.page,i0=state.i;
+    function refitSame(){
+      if(!state.open||state.fac!==fac0||state.page!==page0||state.i!==i0)return;
+      card.classList.remove("compact");
+      fitCrop(e,d,it,a);
+    }
+    requestAnimationFrame(function(){requestAnimationFrame(refitSame)});
+    setTimeout(refitSame,500);
   }
 
   /* パネル画像・題名・吹き出し・「前へ／次へ」ボタンとドットまで、
@@ -5172,6 +5188,9 @@ $("adminSaveBtn").addEventListener("click",async()=>{
      パネル画像の高さを抑えてボタンを必ず見えるようにする。 */
   function fitCrop(e,d,it,a){
     var card=e.card,crop=e.crop;
+    /* 測る前にパネル幅を戻す。幅が決まっていない最初の表示や、
+       前の項目の幅が残っていると、カードの高さの測り方がずれる */
+    crop.style.width="0px";
     function measure(){
       var cs=getComputedStyle(card);
       var padY=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+
