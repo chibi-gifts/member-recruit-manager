@@ -1483,17 +1483,29 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   #facPageNo{background:rgba(255,255,255,.8)}
   body.fac-mode #facBottom{background:rgba(255,250,238,.6);backdrop-filter:blur(3px)}
   #facBottom button{opacity:.92}
-  /* スワイプできる印（左右の矢印）。半透明で控えめに、ゆっくり動く */
+  /* スワイプできる印（指と矢印）。半透明で控えめに、ゆっくり動く */
   .swipe-hint{position:fixed;z-index:39;top:50%;transform:translateY(-50%);
-    width:34px;height:64px;display:flex;align-items:center;justify-content:center;
-    font-size:30px;font-weight:900;color:#fff;pointer-events:none;opacity:0;
-    transition:opacity .35s ease;text-shadow:0 2px 6px rgba(90,50,20,.75),0 0 12px rgba(255,190,80,.9)}
-  .swipe-hint.on{opacity:.75}
+    width:52px;height:52px;pointer-events:none;opacity:0;
+    transition:opacity .35s ease;filter:drop-shadow(0 2px 5px rgba(90,50,20,.55))}
+  .swipe-hint svg{width:100%;height:100%;display:block}
+  .swipe-hint.on{opacity:.85}
   .swipe-hint.left{left:2px;animation:swipeHintL 1.8s ease-in-out infinite}
+  .swipe-hint.left svg{transform:scaleX(-1)}
   .swipe-hint.right{right:2px;animation:swipeHintR 1.8s ease-in-out infinite}
-  @keyframes swipeHintL{0%,100%{transform:translate(4px,-50%)}50%{transform:translate(-3px,-50%)}}
-  @keyframes swipeHintR{0%,100%{transform:translate(-4px,-50%)}50%{transform:translate(3px,-50%)}}
-  @media (prefers-reduced-motion:reduce){.swipe-hint{animation:none}}
+  @keyframes swipeHintL{0%,100%{transform:translate(5px,-50%)}50%{transform:translate(-3px,-50%)}}
+  @keyframes swipeHintR{0%,100%{transform:translate(-5px,-50%)}50%{transform:translate(3px,-50%)}}
+  /* パネルの中でもスワイプできる印。左右の端に小さく半透明で置く */
+  .spot-swipe{position:absolute;z-index:9;top:34%;width:44px;height:44px;
+    pointer-events:none;opacity:0;transition:opacity .3s ease;
+    filter:drop-shadow(0 2px 5px rgba(90,50,20,.5))}
+  .spot-swipe svg{width:100%;height:100%;display:block}
+  .spot-swipe.on{opacity:.85}
+  .spot-swipe.left{left:1px;animation:spotSwipeL 1.8s ease-in-out infinite}
+  .spot-swipe.left svg{transform:scaleX(-1)}
+  .spot-swipe.right{right:1px;animation:spotSwipeR 1.8s ease-in-out infinite}
+  @keyframes spotSwipeL{0%,100%{transform:translateX(4px)}50%{transform:translateX(-2px)}}
+  @keyframes spotSwipeR{0%,100%{transform:translateX(-4px)}50%{transform:translateX(2px)}}
+  @media (prefers-reduced-motion:reduce){.swipe-hint,.spot-swipe{animation:none}}
 </style>
 </head>
 <body class="locked">
@@ -2206,8 +2218,8 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
 </main>
 
 
-<div class="swipe-hint left" id="swipeHintL" aria-hidden="true">‹</div>
-<div class="swipe-hint right" id="swipeHintR" aria-hidden="true">›</div>
+<div class="swipe-hint left" id="swipeHintL" aria-hidden="true"><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><path d="M12 16 Q34 4 54 13" fill="none" stroke="#f5a623" stroke-width="5.5" stroke-linecap="round"/><path d="M45 6 L57 13 L47 21 Z" fill="#f5a623"/><path d="M27 66 L27 44 Q18 40 16 33 Q15 27 20 26 Q25 25 27 31 L27 24 Q27 17 32 17 Q37 17 37 24 L37 32 Q39 27 43 28 Q47 29 46 34 Q49 30 52 32 Q56 34 54 40 L52 52 Q51 62 43 66 Z" fill="rgba(255,253,247,.92)" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/></svg></div>
+<div class="swipe-hint right" id="swipeHintR" aria-hidden="true"><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><path d="M12 16 Q34 4 54 13" fill="none" stroke="#f5a623" stroke-width="5.5" stroke-linecap="round"/><path d="M45 6 L57 13 L47 21 Z" fill="#f5a623"/><path d="M27 66 L27 44 Q18 40 16 33 Q15 27 20 26 Q25 25 27 31 L27 24 Q27 17 32 17 Q37 17 37 24 L37 32 Q39 27 43 28 Q47 29 46 34 Q49 30 52 32 Q56 34 54 40 L52 52 Q51 62 43 66 Z" fill="rgba(255,253,247,.92)" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <header id="facTop" aria-label="施設の案内バー">
   <button type="button" id="facBack">🏡 全体マップへ戻る</button>
   <button type="button" id="btnNext">次の施設へ →</button>
@@ -2795,6 +2807,8 @@ function showPage(fac,page){
   btnLinks.hidden=!PAGES[fac][page].actions;
   if(window.__spotOnPage)window.__spotOnPage(fac,page);
   btnNext.textContent=nextLabel();
+  /* 最後のページの「おしまい」は全体マップへ戻るボタンと同じ働きなので出さない */
+  btnNext.hidden=!!nextTarget().map;
   markVisited(fac);
   if(window.__cbOnPage)window.__cbOnPage(fac,page);
 }
@@ -3092,6 +3106,7 @@ function openSheet(kind,returnFocus){
   sheetBody.appendChild(node);
   sheetBody.scrollTop=0;
   sheetNext.textContent=nextLabel();
+  sheetNext.hidden=!!nextTarget().map;
   sheetBackdrop.hidden=false;
   document.getElementById("sheetClose").focus({preventScroll:true});
 }
@@ -5067,7 +5082,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
    スワイプで次の項目へ、閉じればスワイプでページめくりできる。 */
 (function(){
   "use strict";
-  var SPOT = {"rules:0":{"cap":34,"count":1,"items":[{"x":2.5,"y":36.3,"w":46,"h":19.2,"t":"① 固定参加のお約束","s":"イベント期間中は、最初から最後まで固定で参加してね♪","cx":0.5,"cy":35,"cw":49.2,"ch":20.4},{"x":51.5,"y":36.3,"w":46,"h":19.2,"t":"② 参加後の流れ","s":"参加したら数日後に垢を登録して、その後は自動でカウントされるよ♪","cx":46.8,"cy":35,"cw":52,"ch":20.4},{"x":2.5,"y":56.3,"w":46,"h":24.7,"t":"③ 報酬について","s":"報酬はイベント終了後、集計が終わり次第のお渡しだよ♪","cx":0.5,"cy":55.2,"cw":49.2,"ch":25.8},{"x":51.5,"y":56.3,"w":46,"h":24.7,"t":"④ チームの基本方針","s":"基本方針と、最終日のポイントもここで確認してね♪","cx":46.8,"cy":55.2,"cw":52,"ch":25.8},{"x":13,"y":81.8,"w":84.5,"h":16.8,"t":"⑤ 禁止事項・注意点","s":"みんなが気持ちよく参加できるよう、禁止事項を守ってね♪","cx":16.2,"cy":80.2,"cw":56.8,"ch":18.8}]},"library:0":{"cap":34,"count":1,"items":[{"x":4.8,"y":24.6,"w":74.7,"h":35.2,"hw":55.5,"t":"① 暗証番号設定","s":"最初に一度だけ！4〜8桁の暗証番号をフォームから送信して、スレで報告してね♪"},{"x":5.5,"y":61.2,"w":47.8,"h":25.8,"t":"② ログインと準備","s":"同じブラウザで開いて、ログイン後は数秒待ってから操作してね♪"}]},"library:1":{"cap":34,"count":1,"items":[{"x":2,"y":18.6,"w":47,"h":23.6,"t":"① 履歴画面を開こう！","s":"まずは下の「履歴」をタップしてね♪"},{"x":51,"y":18.6,"w":47,"h":23.6,"t":"② 絞り込みをタップ！","s":"履歴画面の上にある「絞り込み」を開くよ♪"},{"x":2,"y":43,"w":47,"h":22.4,"t":"③ 条件を選んで探そう！","s":"参加先・日付・持ち主を選んでね。「持ち主なし」が探しやすいよ♪"},{"x":51,"y":43,"w":47,"h":22.4,"t":"④ 絞り込みを閉じよう！","s":"条件を選んだら、下のボタンで閉じてね♪"},{"x":2,"y":66.2,"w":47,"h":21.4,"t":"⑤ 自分の垢を探そう！","s":"出てきた履歴の中から、自分の垢を見つけてね♪"},{"x":51,"y":66.2,"w":47,"h":21.4,"t":"⑥ 「これは私の垢」をタップ！","s":"間違いなければ、ここをタップして名乗ろう♪"}]},"library:2":{"cap":34,"count":1,"items":[{"x":2,"y":16,"w":96,"h":15.6,"t":"① 「これは私の垢」をタップ！","s":"自分の垢だと確認できたら、名乗りを行うよ♪"},{"x":2,"y":32.4,"w":96,"h":15.4,"t":"② まずは「名乗り中」になるよ！","s":"名乗った直後は、一時的にこの状態になるの♪"},{"x":2,"y":48.6,"w":96,"h":19,"t":"③ 履歴の更新後に本登録！","s":"最初の履歴更新のタイミングで登録されるよ。だいたい1日1回だね♪"},{"x":2,"y":68.4,"w":96,"h":19.4,"t":"④ 間違えて名乗られていても大丈夫！","s":"見つからないときは「初登場」でも確認してみてね♪"}]},"warp:0":{"cap":34,"items":[{"x":3.5,"y":57.5,"w":93,"h":28.5,"cx":2.5,"cy":58.6,"cw":95,"ch":28.2,"t":"参加までのステップ","s":"URLをコピーして開いて、そのまま参加してね。参加後は垢登録も忘れずに♪","mx":50,"my":95.2,"b":"✦ タップして読む"}]},"warp:1":{"cap":34,"items":[{"x":2.5,"y":60.5,"w":27,"h":20,"cx":1.5,"cy":59.8,"cw":29,"ch":22.6,"t":"臨時ワープの使い方","s":"売り先と条件を確認して、参加したら垢名・時間などを報告しよう♪","mx":5,"my":61.5,"b":"1"},{"x":7,"y":80.5,"w":65,"h":13.5,"cx":7.8,"cy":81,"cw":64.5,"ch":15.8,"scale":0.96,"t":"臨時ワープ参加時のお願い","s":"垢名報告と、条件をよく確認してルールを守って参加してね♪","mx":5.5,"my":82.6,"b":"2"}]},"guild:0":{"cap":42,"items":[{"x":4.5,"y":23.6,"w":91,"h":10,"cx":4.5,"cy":23.6,"cw":91,"ch":10,"t":"ちょきん額を確認","s":"まずは台帳アプリで、今のちょきん額を確認しよう♪","mx":6,"my":25,"b":"1"},{"x":4.5,"y":33.9,"w":91,"h":11.6,"cx":4.5,"cy":33.9,"cw":91,"ch":11.6,"t":"受取申請する","s":"台帳アプリで申請したら、発行されたコードを伝えてね♪","mx":6,"my":34.800000000000004,"b":"2"},{"x":4.5,"y":45.4,"w":91,"h":11.4,"cx":4.5,"cy":45.4,"cw":91,"ch":11.4,"t":"呼ばれるまで待とう","s":"順番が来たらお知らせするよ。急ぎの人は申請時にチェックを入れてね♪","mx":6,"my":46.6,"b":"3"},{"x":4.5,"y":57.4,"w":91,"h":10.4,"cx":4.5,"cy":57.4,"cw":91,"ch":10.4,"t":"専用部屋で受け取る","s":"案内された専用部屋へ移動して、報酬を受け取ろう♪","mx":6,"my":58.6,"b":"4"},{"x":4.5,"y":68.4,"w":91,"h":13.4,"cx":4.5,"cy":68.4,"cw":91,"ch":13.4,"t":"受け取ったらアプリで最終確認","s":"受け取った金額を台帳アプリで確認して、間違いがなければ確認ボタンを押してね♪","mx":6,"my":69.60000000000001,"b":"5"},{"x":3.5,"y":82.6,"w":46,"h":12.2,"cx":3.5,"cy":82.6,"cw":46,"ch":12.2,"t":"ぺぺ希望の方へ","s":"可能な方は、15,000でまとめて申請してもらえると助かるよ♪","mx":5,"my":83.8,"b":"6"},{"x":50.5,"y":82.6,"w":46,"h":12.2,"cx":50.5,"cy":82.6,"cw":46,"ch":12.2,"t":"困ったときは？","s":"分からないことがあれば、いつでも気軽に聞いてね♪","mx":52,"my":83.8,"b":"7"}]},"guild:1":{"cap":42,"items":[{"x":7.5,"y":29.8,"w":42,"h":11.2,"cx":7.5,"cy":29.8,"cw":42,"ch":11.2,"t":"PayPayポイントコード","s":"PayPayポイントコードは、3,000円・5,000円・15,000円で交換できるよ♪","mx":9,"my":31,"b":"1"},{"x":7.5,"y":41.6,"w":43,"h":38.2,"cx":7.5,"cy":41.6,"cw":43,"ch":38.2,"t":"えらべるPay（左のページ）","s":"えらべるPayで交換できるアイテムがたくさんあるよ。数字は交換の単位だよ♪","mx":9,"my":42.800000000000004,"b":"2"},{"x":50.5,"y":41.6,"w":43,"h":38.2,"cx":50.5,"cy":41.6,"cw":43,"ch":38.2,"t":"えらべるPay（右のページ）","s":"右のページにも交換できるアイテムが並んでいるよ♪","mx":52,"my":42.800000000000004,"b":"3"},{"x":16,"y":80.6,"w":68,"h":14.6,"cx":16,"cy":80.6,"cw":68,"ch":14.6,"t":"交換するときのポイント！","s":"アイテムによって交換単位や受け取れる金額が違うから、確認してね♪","mx":17.5,"my":81.8,"b":"4"}]},"station:0":{"cap":42,"items":[{"x":2.8,"y":39.7,"w":23.4,"h":22.7,"cx":2.8,"cy":39.7,"cw":23.4,"ch":22.7,"t":"Q1 初心者・初参加でも大丈夫？","s":"初心者さんも大参加さんも大丈夫だよ♪ 分からないことはいつでも聞いてね！","mx":4.4,"my":41.1,"b":"1"},{"x":26.6,"y":39.7,"w":23.2,"h":22.7,"cx":26.6,"cy":39.7,"cw":23.2,"ch":22.7,"t":"Q2 垢数が少なくても参加できる？","s":"垢数の多さは問わないよ。大切なのは毎日固定で参加してくれることだよ♪","mx":28.2,"my":41.1,"b":"2"},{"x":50.2,"y":39.7,"w":23.4,"h":22.7,"cx":50.2,"cy":39.7,"cw":23.4,"ch":22.7,"t":"Q3 毎日必ず参加しないといけない？","s":"開催期間中は原則、毎日固定で参加してね。途中抜けや急な垢数減少はNGだよ。","mx":51.8,"my":41.1,"b":"3"},{"x":2.8,"y":62.9,"w":23.4,"h":25.2,"cx":2.8,"cy":62.9,"cw":23.4,"ch":25.2,"t":"Q4 報告はどのようにする？","s":"新ふみログアプリで報告してね。使い方は図書館で確認できるよ♪","mx":4.4,"my":64.3,"b":"4"},{"x":26.6,"y":62.9,"w":23.2,"h":25.2,"cx":26.6,"cy":62.9,"cw":23.2,"ch":25.2,"t":"Q5 イベント期間中にリンクは変わる？","s":"基本は変わらないよ。変わる場合はできるだけ早めに案内するね♪","mx":28.2,"my":64.3,"b":"5"},{"x":50.2,"y":62.9,"w":23.4,"h":25.2,"cx":50.2,"cy":62.9,"cw":23.4,"ch":25.2,"t":"Q6 「起動済み」もカウントされる？","s":"はい！「起動済み」の5点分も含めて、すべてカウントしているよ♪","mx":51.8,"my":64.3,"b":"6"}]},"station:1":{"cap":42,"items":[{"x":10.8,"y":24,"w":70.7,"h":26.2,"cx":10.8,"cy":24,"cw":70.7,"ch":26.2,"t":"Q7 報酬について教えてください","s":"イベント終了後、約1週間で集計するよ。台帳アプリでちょきん額を確認できるよ♪","mx":12.4,"my":25.4,"b":"1"},{"x":4.3,"y":50.6,"w":24.7,"h":24.8,"cx":4.3,"cy":50.6,"cw":24.7,"ch":24.8,"t":"Q8 なぜ余った分を他へ売るの？","s":"余剰分を高値で売却して、部屋全体の単価を上げる方針だよ♪","mx":5.9,"my":52,"b":"2"},{"x":29.6,"y":50.6,"w":24.6,"h":24.8,"cx":29.6,"cy":50.6,"cw":24.6,"ch":24.8,"t":"Q9 売る時に必要な報告は何？","s":"踏んだ「時間」と「垢名」の報告が必要だよ。売り専用アプリで報告してね♪","mx":31.2,"my":52,"b":"3"},{"x":54.8,"y":50.6,"w":26.2,"h":24.8,"cx":54.8,"cy":50.6,"cw":26.2,"ch":24.8,"t":"Q10 アプリに反映されていない場合は？","s":"まずは履歴を確認してね。見当たらなければ再読み込み対応するよ♪","mx":56.4,"my":52,"b":"4"},{"x":9.8,"y":75.8,"w":65.2,"h":16.6,"cx":9.8,"cy":75.8,"cw":65.2,"ch":16.6,"t":"Q11 友達を招待したい時は？","s":"大歓迎だよ！招待の前に、隊長へ一声かけてからお願いね♪","mx":11.4,"my":77.2,"b":"5"}]}};
+  var SPOT = {"rules:0":{"cap":34,"count":1,"items":[{"x":2.5,"y":36.3,"w":46,"h":19.2,"t":"① 固定参加のお約束","s":"イベント期間中は、最初から最後まで固定で参加してね♪","cx":0.5,"cy":35,"cw":49.2,"ch":20.4},{"x":51.5,"y":36.3,"w":46,"h":19.2,"t":"② 参加後の流れ","s":"参加したら数日後に垢を登録して、その後は自動でカウントされるよ♪","cx":46.8,"cy":35,"cw":52,"ch":20.4},{"x":2.5,"y":56.3,"w":46,"h":24.7,"t":"③ 報酬について","s":"報酬はイベント終了後、集計が終わり次第のお渡しだよ♪","cx":0.5,"cy":55.2,"cw":49.2,"ch":25.8},{"x":51.5,"y":56.3,"w":46,"h":24.7,"t":"④ チームの基本方針","s":"基本方針と、最終日のポイントもここで確認してね♪","cx":46.8,"cy":55.2,"cw":52,"ch":25.8},{"x":13,"y":81.8,"w":84.5,"h":16.8,"t":"⑤ 禁止事項・注意点","s":"みんなが気持ちよく参加できるよう、禁止事項を守ってね♪","cx":16.2,"cy":80.2,"cw":56.8,"ch":18.8}]},"library:0":{"cap":34,"count":1,"items":[{"x":4.8,"y":24.6,"w":74.7,"h":35.2,"hw":55.5,"t":"① 暗証番号設定","s":"最初に一度だけ！4〜8桁の暗証番号をフォームから送信して、スレで報告してね♪"},{"x":5.5,"y":61.2,"w":47.8,"h":25.8,"t":"② ログインと準備","s":"同じブラウザで開いて、ログイン後は数秒待ってから操作してね♪"}]},"library:1":{"cap":34,"count":1,"items":[{"x":2,"y":18.6,"w":47,"h":23.6,"t":"① 履歴画面を開こう！","s":"まずは下の「履歴」をタップしてね♪"},{"x":51,"y":18.6,"w":47,"h":23.6,"t":"② 絞り込みをタップ！","s":"履歴画面の上にある「絞り込み」を開くよ♪"},{"x":2,"y":43,"w":47,"h":22.4,"t":"③ 条件を選んで探そう！","s":"参加先・日付・持ち主を選んでね。「持ち主なし」が探しやすいよ♪"},{"x":51,"y":43,"w":47,"h":22.4,"t":"④ 絞り込みを閉じよう！","s":"条件を選んだら、下のボタンで閉じてね♪"},{"x":2,"y":66.2,"w":47,"h":21.4,"t":"⑤ 自分の垢を探そう！","s":"出てきた履歴の中から、自分の垢を見つけてね♪"},{"x":51,"y":66.2,"w":47,"h":21.4,"t":"⑥ 「これは私の垢」をタップ！","s":"間違いなければ、ここをタップして名乗ろう♪"}]},"library:2":{"cap":34,"count":1,"items":[{"x":2,"y":16,"w":96,"h":15.6,"t":"① 「これは私の垢」をタップ！","s":"自分の垢だと確認できたら、名乗りを行うよ♪"},{"x":2,"y":32.4,"w":96,"h":15.4,"t":"② まずは「名乗り中」になるよ！","s":"名乗った直後は、一時的にこの状態になるの♪"},{"x":2,"y":48.6,"w":96,"h":19,"t":"③ 履歴の更新後に本登録！","s":"最初の履歴更新のタイミングで登録されるよ。だいたい1日1回だね♪"},{"x":2,"y":68.4,"w":96,"h":19.4,"t":"④ 間違えて名乗られていても大丈夫！","s":"見つからないときは「初登場」でも確認してみてね♪"}]},"warp:0":{"cap":34,"items":[{"x":3.5,"y":57.5,"w":93,"h":28.5,"cx":2.5,"cy":58.6,"cw":95,"ch":28.2,"t":"参加までのステップ","s":"URLをコピーして開いて、そのまま参加してね。参加後は垢登録も忘れずに♪","nb":1}]},"warp:1":{"cap":34,"items":[{"x":2.5,"y":60.5,"w":27,"h":20,"cx":1.5,"cy":59.8,"cw":29,"ch":22.6,"t":"臨時ワープの使い方","s":"売り先と条件を確認して、参加したら垢名・時間などを報告しよう♪","mx":5,"my":61.5,"b":"1"},{"x":7,"y":80.5,"w":65,"h":13.5,"cx":7.8,"cy":81,"cw":64.5,"ch":15.8,"scale":0.96,"t":"臨時ワープ参加時のお願い","s":"垢名報告と、条件をよく確認してルールを守って参加してね♪","mx":5.5,"my":82.6,"b":"2"}]},"guild:0":{"cap":42,"items":[{"x":4.5,"y":23.6,"w":91,"h":10,"cx":4.5,"cy":23.6,"cw":91,"ch":10,"t":"ちょきん額を確認","s":"まずは台帳アプリで、今のちょきん額を確認しよう♪","mx":6,"my":25,"b":"1"},{"x":4.5,"y":33.9,"w":91,"h":11.6,"cx":4.5,"cy":33.9,"cw":91,"ch":11.6,"t":"受取申請する","s":"台帳アプリで申請したら、発行されたコードを伝えてね♪","mx":6,"my":34.800000000000004,"b":"2"},{"x":4.5,"y":45.4,"w":91,"h":11.4,"cx":4.5,"cy":45.4,"cw":91,"ch":11.4,"t":"呼ばれるまで待とう","s":"順番が来たらお知らせするよ。急ぎの人は申請時にチェックを入れてね♪","mx":6,"my":46.6,"b":"3"},{"x":4.5,"y":57.4,"w":91,"h":10.4,"cx":4.5,"cy":57.4,"cw":91,"ch":10.4,"t":"専用部屋で受け取る","s":"案内された専用部屋へ移動して、報酬を受け取ろう♪","mx":6,"my":58.6,"b":"4"},{"x":4.5,"y":68.4,"w":91,"h":13.4,"cx":4.5,"cy":68.4,"cw":91,"ch":13.4,"t":"受け取ったらアプリで最終確認","s":"受け取った金額を台帳アプリで確認して、間違いがなければ確認ボタンを押してね♪","mx":6,"my":69.60000000000001,"b":"5"},{"x":3.5,"y":82.6,"w":46,"h":12.2,"cx":3.5,"cy":82.6,"cw":46,"ch":12.2,"t":"ぺぺ希望の方へ","s":"可能な方は、15,000でまとめて申請してもらえると助かるよ♪","mx":5,"my":83.8,"b":"6"},{"x":50.5,"y":82.6,"w":46,"h":12.2,"cx":50.5,"cy":82.6,"cw":46,"ch":12.2,"t":"困ったときは？","s":"分からないことがあれば、いつでも気軽に聞いてね♪","mx":52,"my":83.8,"b":"7"}]},"guild:1":{"cap":42,"items":[{"x":7.5,"y":29.8,"w":42,"h":11.2,"cx":7.5,"cy":29.8,"cw":42,"ch":11.2,"t":"PayPayポイントコード","s":"PayPayポイントコードは、3,000円・5,000円・15,000円で交換できるよ♪","mx":9,"my":31,"b":"1"},{"x":7.5,"y":41.6,"w":43,"h":38.2,"cx":7.5,"cy":41.6,"cw":43,"ch":38.2,"t":"えらべるPay（左のページ）","s":"えらべるPayで交換できるアイテムがたくさんあるよ。数字は交換の単位だよ♪","mx":9,"my":42.800000000000004,"b":"2"},{"x":50.5,"y":41.6,"w":43,"h":38.2,"cx":50.5,"cy":41.6,"cw":43,"ch":38.2,"t":"えらべるPay（右のページ）","s":"右のページにも交換できるアイテムが並んでいるよ♪","mx":52,"my":42.800000000000004,"b":"3"},{"x":16,"y":80.6,"w":68,"h":14.6,"cx":16,"cy":80.6,"cw":68,"ch":14.6,"t":"交換するときのポイント！","s":"アイテムによって交換単位や受け取れる金額が違うから、確認してね♪","mx":17.5,"my":81.8,"b":"4"}]},"station:0":{"cap":42,"items":[{"x":2.8,"y":39.7,"w":23.4,"h":22.7,"cx":2.8,"cy":39.7,"cw":23.4,"ch":22.7,"t":"Q1 初心者・初参加でも大丈夫？","s":"初心者さんも大参加さんも大丈夫だよ♪ 分からないことはいつでも聞いてね！","mx":4.4,"my":41.1,"b":"1"},{"x":26.6,"y":39.7,"w":23.2,"h":22.7,"cx":26.6,"cy":39.7,"cw":23.2,"ch":22.7,"t":"Q2 垢数が少なくても参加できる？","s":"垢数の多さは問わないよ。大切なのは毎日固定で参加してくれることだよ♪","mx":28.2,"my":41.1,"b":"2"},{"x":50.2,"y":39.7,"w":23.4,"h":22.7,"cx":50.2,"cy":39.7,"cw":23.4,"ch":22.7,"t":"Q3 毎日必ず参加しないといけない？","s":"開催期間中は原則、毎日固定で参加してね。途中抜けや急な垢数減少はNGだよ。","mx":51.8,"my":41.1,"b":"3"},{"x":2.8,"y":62.9,"w":23.4,"h":25.2,"cx":2.8,"cy":62.9,"cw":23.4,"ch":25.2,"t":"Q4 報告はどのようにする？","s":"新ふみログアプリで報告してね。使い方は図書館で確認できるよ♪","mx":4.4,"my":64.3,"b":"4"},{"x":26.6,"y":62.9,"w":23.2,"h":25.2,"cx":26.6,"cy":62.9,"cw":23.2,"ch":25.2,"t":"Q5 イベント期間中にリンクは変わる？","s":"基本は変わらないよ。変わる場合はできるだけ早めに案内するね♪","mx":28.2,"my":64.3,"b":"5"},{"x":50.2,"y":62.9,"w":23.4,"h":25.2,"cx":50.2,"cy":62.9,"cw":23.4,"ch":25.2,"t":"Q6 「起動済み」もカウントされる？","s":"はい！「起動済み」の5点分も含めて、すべてカウントしているよ♪","mx":51.8,"my":64.3,"b":"6"}]},"station:1":{"cap":42,"items":[{"x":10.8,"y":24,"w":70.7,"h":26.2,"cx":10.8,"cy":24,"cw":70.7,"ch":26.2,"t":"Q7 報酬について教えてください","s":"イベント終了後、約1週間で集計するよ。台帳アプリでちょきん額を確認できるよ♪","mx":12.4,"my":25.4,"b":"1"},{"x":4.3,"y":50.6,"w":24.7,"h":24.8,"cx":4.3,"cy":50.6,"cw":24.7,"ch":24.8,"t":"Q8 なぜ余った分を他へ売るの？","s":"余剰分を高値で売却して、部屋全体の単価を上げる方針だよ♪","mx":5.9,"my":52,"b":"2"},{"x":29.6,"y":50.6,"w":24.6,"h":24.8,"cx":29.6,"cy":50.6,"cw":24.6,"ch":24.8,"t":"Q9 売る時に必要な報告は何？","s":"踏んだ「時間」と「垢名」の報告が必要だよ。売り専用アプリで報告してね♪","mx":31.2,"my":52,"b":"3"},{"x":54.8,"y":50.6,"w":26.2,"h":24.8,"cx":54.8,"cy":50.6,"cw":26.2,"ch":24.8,"t":"Q10 アプリに反映されていない場合は？","s":"まずは履歴を確認してね。見当たらなければ再読み込み対応するよ♪","mx":56.4,"my":52,"b":"4"},{"x":9.8,"y":75.8,"w":65.2,"h":16.6,"cx":9.8,"cy":75.8,"cw":65.2,"ch":16.6,"t":"Q11 友達を招待したい時は？","s":"大歓迎だよ！招待の前に、隊長へ一声かけてからお願いね♪","mx":11.4,"my":77.2,"b":"5"}]}};
   var btnSpot=document.getElementById("btnSpot");
   var btnNext=document.getElementById("btnNext");
   /* 「おわり♪」まで読んだら「次の施設へ」を光らせて知らせる。
@@ -5110,6 +5125,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
         openItem(parts[0],+parts[1],k,false);
       });
       art.appendChild(hot);
+      if(it.nb)return; /* 目印の札を出さない項目（ワープ①のステップ） */
       var badge=document.createElement("button");
       var label=it.b||String(k+1);
       badge.type="button";
@@ -5143,6 +5159,8 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     card.className="spot-card";card.setAttribute("role","dialog");
     card.setAttribute("aria-label","項目を大きく読む");
     card.innerHTML='<button type="button" class="spot-close" aria-label="閉じる">✕</button>'+
+      '<span class="spot-swipe left" aria-hidden="true"><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><path d="M12 16 Q34 4 54 13" fill="none" stroke="#f5a623" stroke-width="5.5" stroke-linecap="round"/><path d="M45 6 L57 13 L47 21 Z" fill="#f5a623"/><path d="M27 66 L27 44 Q18 40 16 33 Q15 27 20 26 Q25 25 27 31 L27 24 Q27 17 32 17 Q37 17 37 24 L37 32 Q39 27 43 28 Q47 29 46 34 Q49 30 52 32 Q56 34 54 40 L52 52 Q51 62 43 66 Z" fill="rgba(255,253,247,.92)" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/></svg></span>'+
+      '<span class="spot-swipe right" aria-hidden="true"><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><path d="M12 16 Q34 4 54 13" fill="none" stroke="#f5a623" stroke-width="5.5" stroke-linecap="round"/><path d="M45 6 L57 13 L47 21 Z" fill="#f5a623"/><path d="M27 66 L27 44 Q18 40 16 33 Q15 27 20 26 Q25 25 27 31 L27 24 Q27 17 32 17 Q37 17 37 24 L37 32 Q39 27 43 28 Q47 29 46 34 Q49 30 52 32 Q56 34 54 40 L52 52 Q51 62 43 66 Z" fill="rgba(255,253,247,.92)" stroke="#8a5a2b" stroke-width="3" stroke-linejoin="round"/></svg></span>'+
       '<div class="spot-crop"></div><h2></h2>'+
       '<div class="spot-guide"><img alt="" aria-hidden="true" draggable="false">'+
       '<div class="spot-bubble"></div></div>'+
@@ -5157,7 +5175,9 @@ $("adminSaveBtn").addEventListener("click",async()=>{
       guide:card.querySelector(".spot-guide"),
       bubble:card.querySelector(".spot-bubble"),nav:card.querySelector(".spot-nav"),
       prev:card.querySelector(".spot-prev"),next:card.querySelector(".spot-next"),
-      dots:card.querySelector(".spot-dots")};
+      dots:card.querySelector(".spot-dots"),
+      swipeL:card.querySelector(".spot-swipe.left"),
+      swipeR:card.querySelector(".spot-swipe.right")};
     els[key]=entry;
     card.querySelector(".spot-close").addEventListener("click",function(e){
       e.stopPropagation();closeSpot();
@@ -5169,7 +5189,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     var cap=block?block.querySelector(".art-caption"):null;
     if(cap){
       cap.textContent=key.indexOf("warp:")===0
-        ? "🔗 垢タップでコピー・目印タップで読む・スワイプで前後へ"
+        ? "🔗 垢タップでコピー・「順番に読む」で案内・スワイプで前後へ"
         : "👆 目印をタップ／「順番に読む」で案内・2本指で拡大";
     }
   });
@@ -5206,8 +5226,12 @@ $("adminSaveBtn").addEventListener("click",async()=>{
     e.dots.innerHTML=d.items.map(function(_,k){
       return '<i class="'+(k===state.i?"on":"")+'"></i>';
     }).join("");
-    e.prev.disabled=(state.page===firstSpotPage(state.fac)&&state.i<=0);
+    var isFirst=(state.page===firstSpotPage(state.fac)&&state.i<=0);
+    e.prev.disabled=isFirst;
     var isLast=(state.page===lastSpotPage(state.fac)&&state.i===d.items.length-1);
+    /* パネルの中のスワイプ印。行けない向きは出さない */
+    if(e.swipeL)e.swipeL.classList.toggle("on",!isFirst);
+    if(e.swipeR)e.swipeR.classList.toggle("on",!isLast);
     e.next.textContent=isLast?"おわり ♪":"次へ ›";
     if(state.guide)setNextGlow(isLast);
     fitCrop(e,d,it,a);
