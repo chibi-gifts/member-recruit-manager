@@ -5393,7 +5393,8 @@ $("adminSaveBtn").addEventListener("click",async()=>{
 
 <script>
 /* スワイプできる印の出し分け。拡大中・パネル表示中・重なり表示中・
-   ログイン画面・入場演出中は出さない。入口と全体マップは次への印だけ。 */
+   ログイン画面・入場演出中は出さない。入口は次への印だけ。
+   全体マップには印を出さない（スワイプ自体は今のまま）。 */
 (function(){
   var L=document.getElementById("swipeHintL"),R=document.getElementById("swipeHintR");
   if(!L||!R)return;
@@ -5415,11 +5416,9 @@ $("adminSaveBtn").addEventListener("click",async()=>{
   }
   function update(){
     var fac=document.body.classList.contains("fac-mode");
-    var map=document.getElementById("screenMap");
     var ent=document.getElementById("screenEntrance");
-    var onMap=map&&map.classList.contains("on");
     var onEnt=ent&&ent.classList.contains("on")&&!ent.classList.contains("entering");
-    var show=!blocked()&&(fac||onMap||onEnt);
+    var show=!blocked()&&(fac||onEnt);
     L.classList.toggle("on",!!(show&&fac));
     R.classList.toggle("on",!!show);
   }
