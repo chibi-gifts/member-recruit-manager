@@ -1384,6 +1384,16 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     .spot-light{transition:none}
   }
 </style>
+<style>
+  /* リンク設定／村から出るは全体マップだけ、おすすめルートの下の空き場所に並べる */
+  .map-actions{flex:none;display:flex;justify-content:center;gap:10px;margin-top:10px;padding:0 6px}
+  .map-actions #logoutBtn,.map-actions #adminPanelBtn{position:static;left:auto;bottom:auto;
+    min-height:44px;padding:9px 20px;font-size:14px;line-height:1.2;white-space:nowrap}
+  .map-actions #logoutBtn:active,.map-actions #adminPanelBtn:active{transform:translateY(2px)}
+  #screenMap.on{padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  /* 入口の一言は、となりボタンがなくなったので下中央に置く */
+  .cb-ent-hint{left:8px;right:8px;max-width:430px;margin:0 auto}
+</style>
 </head>
 <body class="locked">
 
@@ -1410,8 +1420,6 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
     </form>
   </div>
 </div>
-<button type="button" id="adminPanelBtn" hidden>🔧 リンク設定</button>
-<button type="button" id="logoutBtn" hidden>🚪 村から出る</button>
 <div id="adminOverlay" hidden>
   <div class="admin-card">
     <h2>🔧 リンク設定（管理者だけ）</h2>
@@ -1513,6 +1521,10 @@ body.locked main,body.locked #sheetBackdrop,body.locked #zoomOverlay,body.locked
   </div>
 
   <p class="map-route"><small>🌸 はじめての人へ・おすすめルート 🌸</small>① ルールの館 → ② 図書館 → ③ ワープゲート</p>
+  <div class="map-actions">
+    <button type="button" id="adminPanelBtn" hidden>🔧 リンク設定</button>
+    <button type="button" id="logoutBtn" hidden>🚪 村から出る</button>
+  </div>
 
   <section class="plaza" aria-label="ちっびーの案内">
     <p class="route-sign"><small>🌸 はじめての人へ・おすすめルート 🌸</small>① ルールの館 → ② 図書館 → ③ ワープゲート</p>
@@ -4767,7 +4779,7 @@ $("adminSaveBtn").addEventListener("click",async()=>{
       e.preventDefault();e.stopPropagation();return;
     }
     if(e.target.closest&&e.target.closest(
-      "#cbSignBtn,.map-hotspot,#facBack,#btnNext,#btnPrev,#btnSpot,#logoutBtn,[data-scroll],[data-go]")){
+      "#cbSignBtn,.map-hotspot,#facBack,#btnNext,#btnPrev,#btnSpot,#logoutBtn,#adminPanelBtn,[data-scroll],[data-go]")){
       resetAll();
     }
     /* 施設画像タップの拡大表示は、いつも同じ大きさから開く */
