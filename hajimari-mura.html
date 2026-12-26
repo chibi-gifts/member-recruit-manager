@@ -2320,10 +2320,10 @@ var PAGE_ACTIONS = {
       url: "" }
   ],
   "warp:1": [
-    { icon: "🌀", color: "#2478b8", title: "うり垢 ①", key: "uri1", ownerKey: "uri1Owner", owner: "し..う(アイコン⑧)", ownerExact: true,
-      desc: "⚠️ うり①を踏んでいる人は全員、うり②へ移動してください。今から変更です（12/26から）", mode: "copy",
-      notice: "⚠️ うり①を踏んでいる人は全員、うり②へ移動してください。今から変更です（12/26から）\n踏める人の条件も確認してね。指定メンバー、または「毎日安定して踏める垢があり、状況に合わせてすぐにリンク変更できる人」は踏んでOKです。\nどちらにも当てはまらない人は、コピーしないでね。",
-      done: "🌀 うり垢 ①のリンクをコピーしたよ！うり①を踏んでいる人は全員、うり②へ移動してください。今から変更です（12/26から）⚠️",
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ①", key: "uri1", ownerKey: "uri1Owner", owner: "し..う(アイコン⑧)", ownerExact: true, blocked: true,
+      desc: "⚠️ うり①は踏まないでください。うり②へ移動してください。今から変更です（12/26から）", mode: "copy",
+      notice: "⚠️ うり①は踏まないでください。うり①を踏んでいる人は全員、うり②へ移動してください。今から変更です（12/26から）",
+      done: "⚠️ うり①は踏まないでください。うり②へ移動してください。",
       url: "" },
     { icon: "🌀", color: "#2478b8", title: "うり垢 ②", key: "uri2", ownerKey: "uri2Owner", ownerExact: true, owner: "し..う(アイコン⑦)",
       desc: "⚠️ うり①を踏んでいる人は全員、うり②へ移動してください。今から変更です（12/26から）", mode: "copy",
@@ -2502,7 +2502,11 @@ function renderActions(container,list){
       var copy=document.createElement("button");copy.type="button";copy.className="btn";
       copy.style.background="linear-gradient(180deg,"+a.color+","+a.color+")";
       copy.style.boxShadow="0 5px 0 rgba(90,45,0,.4)";
-      if(a.url){
+      if(a.blocked){
+        copy.textContent="⚠️ "+a.title+"は踏まないでください（うり②へ移動）";
+        copy.setAttribute("aria-label",a.title+"は踏まないでください。うり②へ移動してください");
+        copy.addEventListener("click",function(){showToast(a.notice||"⚠️ うり①は踏まないでください。うり②へ移動してください")});
+      }else if(a.url){
         copy.textContent="🔗 "+copyLabel(a)+"のリンクをコピー";
         copy.setAttribute("aria-label",copyLabel(a)+"のリンクをコピーするか確認する");
         copy.addEventListener("click",function(){openCopyConfirm(a,copy)});
@@ -2594,14 +2598,15 @@ Object.keys(IMG_HOTSPOTS).forEach(function(pageKey){
     var b=document.createElement("button");b.type="button";b.className="img-hotspot";
     b.style.left=r.left+"%";b.style.top=r.top+"%";
     b.style.width=r.width+"%";b.style.height=r.height+"%";
-    b.setAttribute("aria-label",a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中");
+    b.setAttribute("aria-label",a.blocked?a.title+"は踏まないでください。うり②へ移動してください":(a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中"));
     var pill=document.createElement("span");
-    pill.className="copy-pill"+(a.url?"":" off");
-    pill.textContent=a.url?"🔗 コピー":"準備中";
+    pill.className="copy-pill"+(a.url&&!a.blocked?"":" off");
+    pill.textContent=a.blocked?"⚠️ 踏まないで":(a.url?"🔗 コピー":"準備中");
     pill.setAttribute("aria-hidden","true");b.appendChild(pill);
     b.addEventListener("click",function(e){
       e.stopPropagation();
-      if(a.url)openCopyConfirm(a,b);
+      if(a.blocked)showToast(a.notice||"⚠️ うり①は踏まないでください。うり②へ移動してください");
+      else if(a.url)openCopyConfirm(a,b);
       else showToast(hasOwner(a)&&!a.owner
         ?"🌀 "+a.title+"は、名前もリンクも準備中だよ。決まったら、名前を確認してからコピーできるようになるよ♪"
         :"🌀 "+copyLabel(a)+"のリンクは準備中だよ。決まったら、ここをタップでコピーできるようになるよ♪");
@@ -3184,7 +3189,7 @@ window.__applyHajimariLinks=function(cfg){
   if(typeof qrcode==="undefined"){var t=setInterval(function(){if(typeof qrcode!=="undefined"){clearInterval(t);window.__applyHajimariLinks(__lastLinkCfg)}},300);setTimeout(function(){clearInterval(t)},15000)}
   Object.keys(PAGE_ACTIONS).forEach(function(pageKey){
     (PAGE_ACTIONS[pageKey]||[]).forEach(function(a){
-      if(a.key)a.url=cfg[a.key]||"";
+      if(a.key)a.url=a.blocked?"":(cfg[a.key]||"");
       if(a.qrKey)a.qr=cfg[a.qrKey]?makeQrDataUrl(cfg[a.qrKey]):"";
       if(a.ownerKey&&typeof cfg[a.ownerKey]==="string"&&cfg[a.ownerKey])a.owner=cfg[a.ownerKey];
     });
@@ -3202,9 +3207,9 @@ window.__applyHajimariLinks=function(cfg){
     var spots=art.querySelectorAll(".img-hotspot");
     copies.forEach(function(a,i){
       var b=spots[i];if(!b)return;
-      b.setAttribute("aria-label",a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中");
+      b.setAttribute("aria-label",a.blocked?a.title+"は踏まないでください。うり②へ移動してください":(a.url?copyLabel(a)+"のリンクをコピーするか確認する":copyLabel(a)+"のリンクは準備中"));
       var pill=b.querySelector(".copy-pill");
-      if(pill){pill.textContent=a.url?"🔗 コピー":"準備中";pill.classList.toggle("off",!a.url)}
+      if(pill){pill.textContent=a.blocked?"⚠️ 踏まないで":(a.url?"🔗 コピー":"準備中");pill.classList.toggle("off",!a.url||!!a.blocked)}
     });
   });
   var pinBtn=document.getElementById("pinFormBtn");
