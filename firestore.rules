@@ -302,6 +302,172 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ===== わたしの箱庭ガーデン（追加分・未公開候補） =====
+    // 既存ルールは一切変更せず、ここから catch-all の直前までが追加分です。
+
+    function canUseHakoniwa() {
+      return isAdmin() || isCaptain() || hasMemberAccess();
+    }
+
+    function validGarden(data) {
+      return data.keys().hasOnly(['ownerUid', 'displayName', 'level', 'revision', 'stateJson', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.level is int && data.level >= 1 && data.level <= 100
+        && data.revision is int && data.revision >= 1
+        && data.stateJson is string && data.stateJson.size() <= 200000
+        && data.updatedAt == request.time;
+    }
+
+    // 1人1庭。本人だけ書ける。入口を通ったメンバーは訪問のため読める。
+    match /hakoniwaGardens/{uid} {
+      allow get: if canUseHakoniwa();
+      allow list: if false; // 一覧は directory 要約だけを使う（無料枠対策）
+      allow create: if canUseHakoniwa()
+        && request.auth.uid == uid
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.revision == 1
+        && validGarden(request.resource.data);
+      allow update: if canUseHakoniwa()
+        && request.auth.uid == uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.revision == resource.data.revision + 1
+        && validGarden(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // お友達一覧用の要約（名前・レベルだけ）
+    match /hakoniwaDirectory/{uid} {
+      allow read: if canUseHakoniwa();
+      allow create, update: if canUseHakoniwa()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'level', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 50
+        && request.resource.data.level is int
+        && request.resource.data.level >= 1 && request.resource.data.level <= 100
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // 連投対策（吹き出しは3秒に1回まで）。メッセージ作成と同じ batch で更新する。
+    match /hakoniwaRate/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create: if canUseHakoniwa() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastMessageAt'])
+        && request.resource.data.lastMessageAt == request.time;
+      allow update: if canUseHakoniwa() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lastMessageAt'])
+        && request.resource.data.lastMessageAt == request.time
+        && request.time > resource.data.lastMessageAt + duration.value(3, 's');
+      allow list, delete: if false;
+    }
+
+    function rateUpdated() {
+      let p = /databases/$(database)/documents/hakoniwaRate/$(request.auth.uid);
+      return existsAfter(p) && getAfter(p).data.lastMessageAt == request.time;
+    }
+
+    // 同じ庭にいる人同士のリアルタイム吹き出し（30字まで）
+    match /hakoniwaRooms/{gardenUid}/messages/{msgId} {
+      allow read: if canUseHakoniwa();
+      allow create: if canUseHakoniwa()
+        && request.resource.data.keys().hasOnly(['authorUid', 'displayName', 'text', 'createdAt'])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 50
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 30
+        && !request.resource.data.text.matches('(?i).*(https?://|www\\.).*')
+        && request.resource.data.createdAt == request.time
+        && rateUpdated();
+      allow update: if false;
+      allow delete: if isAdmin() || isCaptain()
+        || (canUseHakoniwa() && resource.data.authorUid == request.auth.uid);
+    }
+
+    // お手伝い（水やり等）は相手の庭を直接変えず、event に記録して本人が反映する
+    match /hakoniwaHelp/{gardenUid}/events/{eventId} {
+      allow read: if canUseHakoniwa()
+        && (request.auth.uid == gardenUid || isAdmin() || isCaptain());
+      allow create: if canUseHakoniwa()
+        && request.auth.uid != gardenUid
+        && request.resource.data.keys().hasOnly(['fromUid', 'displayName', 'kind', 'plantKey', 'createdAt'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 50
+        && request.resource.data.kind in ['water', 'heart']
+        && request.resource.data.plantKey is string
+        && request.resource.data.plantKey.size() <= 64
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin()
+        || (canUseHakoniwa() && request.auth.uid == gardenUid);
+    }
+
+    function validTrade(data) {
+      return data.keys().hasOnly(['ownerUid', 'displayName', 'offerItem', 'wantItem',
+          'status', 'accepterUid', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 50
+        && data.offerItem is string && data.offerItem.size() >= 1 && data.offerItem.size() <= 64
+        && data.wantItem is string && data.wantItem.size() >= 1 && data.wantItem.size() <= 64
+        && data.status in ['open', 'accepted', 'cancelled', 'done']
+        && (data.accepterUid == null
+          || (data.accepterUid is string && data.accepterUid.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // 交換ボード（2段階方式。状態遷移だけを許可し、他人の庭は触れない）
+    match /hakoniwaTrades/{tradeId} {
+      allow read: if canUseHakoniwa();
+      allow create: if canUseHakoniwa()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status == 'open'
+        && request.resource.data.accepterUid == null
+        && request.resource.data.createdAt == request.time
+        && validTrade(request.resource.data);
+      allow update: if canUseHakoniwa() && validTrade(request.resource.data)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.offerItem == resource.data.offerItem
+        && request.resource.data.wantItem == resource.data.wantItem
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          // 出品者が open の間に取り消す
+          (resource.data.status == 'open'
+            && request.resource.data.status == 'cancelled'
+            && request.auth.uid == resource.data.ownerUid
+            && request.resource.data.accepterUid == null)
+          // 相手が open を受け入れる（自分自身の出品は不可）
+          || (resource.data.status == 'open'
+            && request.resource.data.status == 'accepted'
+            && request.auth.uid != resource.data.ownerUid
+            && request.resource.data.accepterUid == request.auth.uid)
+          // 出品者が受け取りを終えて done にする
+          || (resource.data.status == 'accepted'
+            && request.resource.data.status == 'done'
+            && request.auth.uid == resource.data.ownerUid
+            && request.resource.data.accepterUid == resource.data.accepterUid)
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /hakoniwaAvatars/{uid} {
+      allow get: if canUseHakoniwa();
+      allow list: if false;
+      allow create, update: if canUseHakoniwa()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dataUrl', 'updatedAt'])
+        && request.resource.data.dataUrl is string
+        && request.resource.data.dataUrl.size() <= 900000
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if canUseHakoniwa() && request.auth.uid == uid;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
