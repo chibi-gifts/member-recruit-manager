@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="light">
+<meta name="hakoniwa-version" content="20261230auto1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<!-- 自動更新: 公開のたびに上の hakoniwa-version を新しい値に変えること。開いたときに最新版の印を取り直して比べ、古ければ新しい印のURLへ1回だけ自動で開き直す。通信失敗時はそのまま遊べる。 -->
+<script>(function(){try{var cur="20261230auto1";if(!window.fetch||!window.URL)return;var key="hakoniwa-autoupdate:"+location.pathname;fetch(location.pathname+"?_vcheck="+Date.now(),{cache:"no-store",headers:{"Range":"bytes=0-4095"}}).then(function(r){return r.ok?r.text():"";}).then(function(t){var m=t.match(/name="hakoniwa-version"\s+content="([^"]+)"/);if(!m)return;var latest=m[1];if(latest===cur)return;var tried="";try{tried=sessionStorage.getItem(key)||"";}catch(e){}if(tried===latest)return;try{sessionStorage.setItem(key,latest);}catch(e){}var u=new URL(location.href);u.searchParams.set("v",latest);u.searchParams.delete("_vcheck");location.replace(u.toString());}).catch(function(){});}catch(e){}})();</script>
 <meta name="description" content="奥に自分の家があるぷっくり立体の箱庭で、木や花や野菜を植え、家具や飾りを置いて自分だけのお庭を作る育成ゲームです。チームのメンバーさんだけのお庭です。">
 <link rel="icon" href="data:,">
 <title>わたしの箱庭ガーデン</title>
@@ -12,7 +16,7 @@
 </head>
 <body>
 <div id="root"></div>
-<script src="./hakoniwa-garden-bgm.js"></script>
+<script src="./hakoniwa-garden-bgm.js?v=704af120"></script>
 <script src="./hakoniwa-prod-assets-1.js?v=4767f371"></script>
 <script src="./hakoniwa-prod-assets-2.js?v=1ba2ddc7"></script>
 <script src="./hakoniwa-prod-assets-3.js?v=c0f04523"></script>
