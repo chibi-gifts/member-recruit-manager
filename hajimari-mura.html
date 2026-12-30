@@ -3233,14 +3233,15 @@ var CB_SHEETS = {
   flyDiag:{cols:8,group:4}, flySide:{cols:8,group:4}, flyBdiag:{cols:8,group:4}, flyBack:{cols:8,group:4},
   facFly:{cols:6,group:5}, facIdle:{cols:6,group:5}, facShy:{cols:6,group:5},
   facSurprise:{cols:6,group:5}, facTickle:{cols:6,group:5}, facTurn:{cols:6,group:5},
-  facTurnaway:{cols:6,group:5}, facPeek:{cols:6,group:5}
+  facTurnaway:{cols:6,group:5}, facPeek:{cols:6,group:5},
+  staFly:{cols:6,group:7}, staIdle:{cols:6,group:7}, staHop:{cols:6,group:7}
 };
 var CB_IMG = {}, CB_READY = {}, CB_GROUP_STATE = {};
 function loadCbGroup(n, cb) {
   if (CB_GROUP_STATE[n] === "done") { if (cb) cb(); return; }
   if (CB_GROUP_STATE[n]) { CB_GROUP_STATE[n].push(cb); return; }
   CB_GROUP_STATE[n] = [cb];
-  var files = ({1:[1],2:[2],3:[3,7],4:[4],5:[5,8],6:[6,9]})[n] || [n];
+  var files = ({1:[1],2:[2],3:[3,7],4:[4],5:[5,8],6:[6,9],7:[10]})[n] || [n];
   (function loadFile(i) {
     if (i >= files.length) { groupLoaded(); return; }
     var s = document.createElement("script");
@@ -3300,7 +3301,11 @@ function applyCbImages() {
     facSurprise:{count:22,interval:200,loop:false,still:11},
     facTickle:{interval:150,loop:false,still:15,frames:[0,1,2,3,4,5,6,7,9,11,13,14,15,16,17,18,19]},
     facTurnaway:{count:25,interval:110,loop:false},
-    facTurnback:{count:25,interval:110,loop:false,file:"facTurn"}
+    facTurnback:{count:25,interval:110,loop:false,file:"facTurn"},
+    /* おたすけ駅だけ駅員さんの服（飛来・待機・タップ反応） */
+    staFly:{count:35,interval:77,loop:false},
+    staIdle:{count:64,interval:125,loop:true},
+    staHop:{count:17,interval:70,loop:false,still:8}
   };
   var SPECIALS = ["facShy","facSurprise","facTickle"];
   var FIRST_SPECIAL_MS = 9000, GAP_MIN = 16000, GAP_SPREAD = 9000;
@@ -3400,7 +3405,18 @@ function applyCbImages() {
       if (facLanded && facKey) playFacSpecial(chooseSpecial());
     }, delay);
   }
+  function isStation() { return !!facKey && facKey.indexOf("station:") === 0; }
   function startFacIdle(firstDelay) {
+    if (isStation()) {
+      /* 駅員服の待機は手振り・首かしげ入りなので、追加の反応ポーズは出さない */
+      if (reduced) {
+        cur().player.still("staIdle", 0);
+        loadCbGroup(7, function () { if (facLanded && isStation()) cur().player.still("staIdle", 0); });
+        return;
+      }
+      cur().player.play("staIdle");
+      return;
+    }
     if (reduced) { cur().player.still("facIdle", 32); return; }
     cur().player.play("facIdle");
     scheduleFacSpecial(firstDelay != null ? firstDelay : GAP_MIN + Math.random() * GAP_SPREAD);
@@ -3473,6 +3489,13 @@ function applyCbImages() {
     }
     if (cur().pos.warp) return;
     hopOnce(cur().el);
+    if (isStation()) {
+      if (reduced) { cur().player.still("staHop", SEQ.staHop.still); return; }
+      cur().player.play("staHop", function () {
+        if (facLanded && isStation()) startFacIdle();
+      });
+      return;
+    }
     playFacSpecial(chooseSpecial());
   }
   window.__cbOnPage = function (fac, page) {
@@ -3482,13 +3505,24 @@ function applyCbImages() {
     if (!facEls[facKey]) { facKey = null; return; }
     loadCbGroup(5, function () {});
     loadCbGroup(6, function () { applyCbImages(); });
+    loadCbGroup(7, function () {}); /* 駅員服コマを先読み（おたすけ駅で使う） */
     if (reduced) { facLand(); return; }
-    facLater(function () {
-      if (!facKey) return;
-      cur().player.play("facFly");
+    var myKey = facKey, started = false;
+    function startFly() {
+      if (started || facKey !== myKey) return;
+      started = true;
+      cur().player.play(isStation() ? "staFly" : "facFly");
       void cur().el.offsetWidth;
       cur().el.classList.add("flying");
-      facLater(function () { if (facKey) facLand(); }, FLY_MS);
+      facLater(function () { if (facKey === myKey) facLand(); }, FLY_MS);
+    }
+    facLater(function () {
+      if (facKey !== myKey) return;
+      if (isStation()) {
+        /* 駅員服コマの読み込みを待ってから飛んでくる（最大3.5秒） */
+        loadCbGroup(7, startFly);
+        facLater(startFly, 3500);
+      } else startFly();
     }, WAIT_MS);
   };
 
