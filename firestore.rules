@@ -538,20 +538,21 @@ service cloud.firestore {
       allow create: if canUseHakoniwa()
         && request.resource.data.keys().hasOnly(['tradeId', 'fromUid', 'fromName', 'toUid', 'text', 'createdAt'])
         && request.resource.data.tradeId is string
-        && request.resource.data.tradeId.size() >= 1
         && request.resource.data.tradeId.size() <= 128
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.fromName is string
         && request.resource.data.fromName.size() >= 1
         && request.resource.data.fromName.size() <= 50
         && request.resource.data.toUid is string
+        && request.resource.data.toUid.size() >= 1
         && request.resource.data.toUid.size() <= 128
         && request.resource.data.toUid != request.auth.uid
         && validShortText(request.resource.data.text)
         && request.resource.data.createdAt == request.time
-        && exists(tradePath(request.resource.data.tradeId))
-        && (get(tradePath(request.resource.data.tradeId)).data.ownerUid == request.resource.data.toUid
-          || get(tradePath(request.resource.data.tradeId)).data.ownerUid == request.auth.uid)
+        && (request.resource.data.tradeId == ""
+          || (exists(tradePath(request.resource.data.tradeId))
+            && (get(tradePath(request.resource.data.tradeId)).data.ownerUid == request.resource.data.toUid
+              || get(tradePath(request.resource.data.tradeId)).data.ownerUid == request.auth.uid)))
         && rateUpdated();
       allow update: if false;
       allow delete: if isAdmin() || isCaptain()
