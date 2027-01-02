@@ -2319,15 +2319,15 @@ var PAGE_ACTIONS = {
       qrLead: "📷 初めて開く人は、このQRコードを長押しして招待を受けてね🌸 もう開ける人は下のボタンからどうぞ♪", qrKey: "fumilogInvite",
       url: "" }
   ],
-  /* うり①②は当面 preparing:true で「準備中」固定。Firestoreに古いリンクが残っていても受け取らない。
-     将来うりが決まったら preparing を外し、リンク設定に新しいリンクを入れると再開できる。 */
+  /* うり①②は当面 preparing:true で「準備中」固定。Firestoreに古いリンク・名前が残っていても受け取らない。
+     将来うりが決まったら preparing を外し、リンク設定に新しい名前・リンクを入れると再開できる。 */
   "warp:1": [
-    { icon: "🌀", color: "#2478b8", title: "うり垢 ①", key: "uri1", ownerKey: "uri1Owner", owner: "し..う(アイコン⑧)", ownerExact: true, preparing: true,
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ①", key: "uri1", ownerKey: "uri1Owner", owner: "", ownerExact: true, preparing: true,
       desc: "準備中です♪", mode: "copy",
       notice: "🌀 うり垢 ①は準備中だよ♪",
       done: "🌀 うり垢 ①は準備中だよ♪",
       url: "" },
-    { icon: "🌀", color: "#2478b8", title: "うり垢 ②", key: "uri2", ownerKey: "uri2Owner", ownerExact: true, owner: "し..う(アイコン⑦)", preparing: true,
+    { icon: "🌀", color: "#2478b8", title: "うり垢 ②", key: "uri2", ownerKey: "uri2Owner", ownerExact: true, owner: "", preparing: true,
       desc: "準備中です♪", mode: "copy",
       notice: "🌀 うり垢 ②は準備中だよ♪",
       done: "🌀 うり垢 ②は準備中だよ♪",
@@ -3188,7 +3188,8 @@ window.__applyHajimariLinks=function(cfg){
     (PAGE_ACTIONS[pageKey]||[]).forEach(function(a){
       if(a.key)a.url=a.preparing?"":(cfg[a.key]||""); /* preparing中は古いリンクが残っていてもコピー不可 */
       if(a.qrKey)a.qr=cfg[a.qrKey]?makeQrDataUrl(cfg[a.qrKey]):"";
-      if(a.ownerKey&&typeof cfg[a.ownerKey]==="string"&&cfg[a.ownerKey])a.owner=cfg[a.ownerKey];
+      if(a.preparing)a.owner=""; /* preparing中は古い名前が残っていても表示しない */
+      else if(a.ownerKey&&typeof cfg[a.ownerKey]==="string"&&cfg[a.ownerKey])a.owner=cfg[a.ownerKey];
     });
   });
   document.querySelectorAll("[data-actions]").forEach(function(c){
@@ -4564,8 +4565,8 @@ const LINK_FIELDS=[
  ["mainAccount","メイン垢① 参加リンク"],["mainOwner","メイン垢① 名前（例：ゆかのに）"],
  ["subAccount","サブ垢② 参加リンク"],["subOwner","サブ垢② 名前"],
  ["borderAccount","ボーダー垢③ 参加リンク"],["borderOwner","ボーダー垢③ 名前"],
- ["uri1","うり垢① 参加リンク（準備中・空欄でOK）"],["uri1Owner","うり垢① 名前"],
- ["uri2","うり垢② 参加リンク（準備中・空欄でOK）"],["uri2Owner","うり垢② 名前"],
+ ["uri1","うり垢① 参加リンク（準備中・空欄でOK）"],["uri1Owner","うり垢① 名前（準備中・空欄でOK）"],
+ ["uri2","うり垢② 参加リンク（準備中・空欄でOK）"],["uri2Owner","うり垢② 名前（準備中・空欄でOK）"],
  ["uri3","うり垢③ 参加リンク"],["uri3Owner","うり垢③ 名前"],
  ["uri4","うり垢④ 参加リンク"],["uri4Owner","うり垢④ 名前"],
  ["uriApp","うりアプリ"],["moneyApp","おかね台帳アプリ"],
